@@ -87,6 +87,20 @@ function paraGerador(c){if(!c.repr)return c;return Object.assign({id:c.id},c.rep
 const zapDe=c=>{let d=String((c.repr&&c.rep?c.rep.tel:c.tel)||'').replace(/\D/g,'');if(d.length<10)return '';if(!d.startsWith('55')||d.length<12)d='55'+d;return d};
 const mkDe=c=>(c.marcas||[]).filter(k=>window.MARCAS&&MARCAS[k]);
 const ZAP_SVG='<svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.5 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>';
+let grp=(()=>{try{return localStorage.getItem('cli.grupo')||'sa'}catch(e){return 'sa'}})();const grpFech=new Set();
+const tipoDe=c=>(c.beneficios&&c.beneficios[0])||'Sem serviço definido';
+const andDe=c=>{const a=atualDe(c);return a?a.e:'Sem andamento'};
+function agrupa(f,itemH){
+  if(grp==='n')return f.map(itemH).join('');
+  const ordEt=(()=>{const o=[];(typeof ETAPAS!=='undefined'?ETAPAS:[]).forEach(([g,L])=>L.forEach(n=>o.push(n)));return o})();
+  const por=(arr,fn,tipoAnd)=>{const m=new Map();arr.forEach(c=>{const k=fn(c);if(!m.has(k))m.set(k,[]);m.get(k).push(c)});
+    return [...m.entries()].sort((x,y)=>{const sx=/^Sem /.test(x[0]),sy=/^Sem /.test(y[0]);if(sx!==sy)return sx?1:-1;
+      if(tipoAnd){const i=ordEt.indexOf(x[0]),j=ordEt.indexOf(y[0]);if(i!==j)return (i<0?999:i)-(j<0?999:j)}
+      return y[1].length-x[1].length||x[0].localeCompare(y[0],'pt-BR')})};
+  const cab=(key,tit,n,nv)=>`<button type="button" class="gh g${nv}" data-gk="${esc(key)}" aria-expanded="${!grpFech.has(key)}"><span class="gs">${grpFech.has(key)?'▸':'▾'}</span> ${esc(tit)} <i>${n}</i></button>`;
+  if(grp==='s')return por(f,tipoDe).map(([t,L])=>cab('S:'+t,t,L.length,1)+(grpFech.has('S:'+t)?'':L.map(itemH).join(''))).join('');
+  if(grp==='a')return por(f,andDe,true).map(([a,L])=>cab('A:'+a,a,L.length,1)+(grpFech.has('A:'+a)?'':L.map(itemH).join(''))).join('');
+  return por(f,tipoDe).map(([t,L])=>{const k='S:'+t;let h=cab(k,t,L.length,1);if(!grpFech.has(k))h+=por(L,andDe,true).map(([a,M])=>{const k2=k+'|A:'+a;return cab(k2,a,M.length,2)+(grpFech.has(k2)?'':M.map(itemH).join(''))}).join('');return h}).join('')}
 function lista(){
   const t=$('#busca').value.trim().toLowerCase(),d=t.replace(/\D/g,'');
   const base=clientes.filter(c=>verExcl?!!c.excluido:!c.excluido),nExcl=clientes.filter(c=>c.excluido).length;
@@ -95,7 +109,10 @@ function lista(){
   if($('#fMks')){$('#fMks').innerHTML=disp.length?disp.map(k=>`<button type="button" class="mkf${fMk.has(k)?' on':''}" data-fmk="${k}" title="Filtrar: ${esc(MARCAS[k].nome)}" aria-label="${esc(MARCAS[k].nome)}" aria-pressed="${fMk.has(k)}">${MARCAS[k].svg}</button>`).join('')+(fMk.size?'<button type="button" class="mkf lim" id="fMkLimpa" title="Limpar filtro">×</button>':''):'';
     $('#fMks').querySelectorAll('[data-fmk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fmk,tinha=fMk.has(k);fMk.clear();if(!tinha)fMk.add(k);sel=null;lista();painel()});if($('#fMkLimpa'))$('#fMkLimpa').onclick=()=>{fMk.clear();sel=null;lista();painel()}}
   const f=base.filter(c=>[...fMk].every(k=>mkDe(c).includes(k))).filter(c=>!t||(c.nome||'').toLowerCase().includes(t)||((c.rep&&c.rep.nome)||'').toLowerCase().includes(t)||(d&&(String(c.cpf||'')+String((c.rep&&c.rep.cpf)||'')).replace(/\D/g,'').includes(d)));
-  $('#lista').innerHTML=(f.length?f.map(c=>`<div class="itemw"><button class="item ${c.id===sel?'on':''}${zapDe(c)||mkDe(c).length?' cz':''}" style="--pl:${(zapDe(c)?25:0)+mkDe(c).length*25+(zapDe(c)||mkDe(c).length?1:0)}px" data-id="${c.id}"><b>${pn(c.nome)}</b>${atualDe(c)?`<span style="display:block;color:var(--ouro2)">● ${esc(atualDe(c).e)}</span>`:''}</button>${zapDe(c)||mkDe(c).length?`<div class="mk">${zapDe(c)?`<a class="zap" href="https://wa.me/${zapDe(c)}" target="_blank" rel="noopener" title="Falar com ${c.repr?'o(a) representante':'este cliente'} no WhatsApp" aria-label="WhatsApp">${ZAP_SVG}</a>`:''}${mkDe(c).map(k=>`<span class="mki" title="${esc(MARCAS[k].nome)}">${MARCAS[k].svg}</span>`).join('')}</div>`:''}</div>`).join(''):`<div class="vazio">${base.length?'Nenhum cliente encontrado.':'Nenhum cliente ainda.<br>Eles entram aqui quando você gerar um contrato e escolher “Salvar cliente”, ou pelo botão “+ Novo”.'}</div>`)+(nExcl||verExcl?`<div style="margin-top:8px;font-size:12px"><a href="#" id="lnkExcl" style="color:var(--ouro2)">${verExcl?'← Voltar à lista':'Ver excluídos ('+nExcl+')'}</a></div>`:'');
+  const itemH=c=>`<div class="itemw"><button class="item ${c.id===sel?'on':''}${zapDe(c)||mkDe(c).length?' cz':''}" style="--pl:${(zapDe(c)?25:0)+mkDe(c).length*25+(zapDe(c)||mkDe(c).length?1:0)}px" data-id="${c.id}"><b>${pn(c.nome)}</b>${atualDe(c)?`<span style="display:block;color:var(--ouro2)">● ${esc(atualDe(c).e)}</span>`:''}</button>${zapDe(c)||mkDe(c).length?`<div class="mk">${zapDe(c)?`<a class="zap" href="https://wa.me/${zapDe(c)}" target="_blank" rel="noopener" title="Falar com ${c.repr?'o(a) representante':'este cliente'} no WhatsApp" aria-label="WhatsApp">${ZAP_SVG}</a>`:''}${mkDe(c).map(k=>`<span class="mki" title="${esc(MARCAS[k].nome)}">${MARCAS[k].svg}</span>`).join('')}</div>`:''}</div>`;
+  $('#lista').innerHTML=(f.length?agrupa(f,itemH):`<div class="vazio">${base.length?'Nenhum cliente encontrado.':'Nenhum cliente ainda.<br>Eles entram aqui quando você gerar um contrato e escolher “Salvar cliente”, ou pelo botão “+ Novo”.'}</div>`)+(nExcl||verExcl?`<div style="margin-top:8px;font-size:12px"><a href="#" id="lnkExcl" style="color:var(--ouro2)">${verExcl?'← Voltar à lista':'Ver excluídos ('+nExcl+')'}</a></div>`:'');
+  $('#lista').querySelectorAll('[data-gk]').forEach(b=>b.onclick=()=>{const k=b.dataset.gk;grpFech.has(k)?grpFech.delete(k):grpFech.add(k);lista()});
+  const sg=$('#selGrupo');if(sg){sg.value=grp;sg.onchange=()=>{grp=sg.value;try{localStorage.setItem('cli.grupo',grp)}catch(e){}grpFech.clear();lista()}}
   if($('#lnkExcl'))$('#lnkExcl').onclick=e=>{e.preventDefault();verExcl=!verExcl;sel=null;lista();painel()};
   $('#lista').querySelectorAll('.item').forEach(b=>b.onclick=()=>{if(mod&&b.dataset.id!==sel&&!confirm('Há alterações não salvas neste cliente. Descartar e trocar?'))return;sel=b.dataset.id;mostraSenha=false;novoSel();lista();painel()});
   calendario();
