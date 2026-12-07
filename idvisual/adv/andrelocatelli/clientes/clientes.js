@@ -340,7 +340,7 @@ async function painel(){
   </div></div>
 
   <div class="tabp${aba==='andamento'?' on':''}" data-tab="andamento"><div class="duo">
-   ${EC('and','Histórico de andamentos',A.length?`<div class="tlh">${A.map((x,i)=>`<div class="tl ${i===A.length-1?'atual':''}"><b>${esc(x.e)}</b><small>${i===A.length-1?'atual · ':''}${new Date(x.t).toLocaleDateString('pt-BR')}</small>${x.x?`<small style="display:block;color:var(--tx)">${esc(x.x)}</small>`:''}<button class="x" data-andx="${i}" title="Remover este andamento">×</button></div>`).join('')}</div>`:'<div class="vazio" style="padding:8px">Nenhum andamento registrado.</div>')}
+   ${EC('and','Histórico de andamentos',A.length?`<div class="tlv">${A.map((x,i)=>[x,i]).reverse().map(([x,i])=>`<div class="tli${i===A.length-1?' atual':''}"><b>${esc(x.e)}</b><small>${i===A.length-1?'atual · ':''}${new Date(x.t).toLocaleDateString('pt-BR')}</small>${x.x?`<small style="display:block;color:var(--tx)">${esc(x.x)}</small>`:''}<button class="x" data-andx="${i}" title="Remover este andamento">×</button></div>`).join('')}</div>`:'<div class="vazio" style="padding:8px">Nenhum andamento registrado.</div>')}
    <div class="card"><h2>Novo andamento</h2>
     <label style="margin-top:0">O que aconteceu <span style="font-weight:400;color:var(--mut)">(texto livre)</span></label>
     <input type="text" id="outroAnd" placeholder="ex.: perícia remarcada para dia 12, INSS pediu exigência…">

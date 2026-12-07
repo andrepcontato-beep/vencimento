@@ -54,7 +54,7 @@ body.blur #cal .dppn{filter:blur(7px);user-select:none;-webkit-user-select:none}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}.duo .card{min-width:0}@media(max-width:1000px){.duo{grid-template-columns:1fr}}
 .tlv{position:relative;padding-left:22px;margin-left:4px}.tlv::before{content:'';position:absolute;left:5px;top:8px;bottom:8px;width:3px;background:var(--ouro);border-radius:2px}
 .tli{position:relative;padding:0 26px 16px 0}.tli:last-child{padding-bottom:2px}.tli::before{content:'';position:absolute;left:-22px;top:5px;width:11px;height:11px;border-radius:50%;background:var(--ouro);box-shadow:0 0 0 3px var(--card,#fff)}
-.tli b{display:block;font-weight:700;font-size:15px}.tli small{color:var(--mut);font-size:13px}.tli .x{position:absolute;top:0;right:0;background:none;border:0;color:var(--mut);padding:0 6px;font-size:16px;font-weight:400}
+.tli.atual::before{background:var(--ouro2);box-shadow:0 0 0 3px var(--card,#fff),0 0 0 5px var(--ouro)}.tli b{display:block;font-weight:700;font-size:15px}.tli small{color:var(--mut);font-size:13px}.tli .x{position:absolute;top:0;right:0;background:none;border:0;color:var(--mut);padding:0 6px;font-size:16px;font-weight:400}
 .tlh{display:flex;flex-wrap:wrap;gap:10px 18px}
 .tl{position:relative;background:var(--sel);border:1px solid var(--ouro);border-radius:10px;padding:7px 26px 7px 11px;font-size:13px;line-height:1.25}.tl b{display:block;font-weight:600;color:var(--ouro2)}.tl small{color:var(--mut);font-size:11px}
 .tl:not(:last-child)::after{content:'›';position:absolute;right:-14px;top:50%;transform:translateY(-52%);color:var(--mut);font-size:18px}
@@ -227,15 +227,15 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="gerador/ocr/tesseract.min.js"></script>
 <script src="gerador/ocr/pdf.min.js"></script>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="gerador/sexo.js?v=202612071230"></script>
-<script src="gerador/extrair.js?v=202612071230"></script>
-<script src="cofre/cofre.js?v=202612071230"></script>
-<script src="cofre/supabase-config.js?v=202612071230"></script>
-<script src="cofre/sync.js?v=202612071230"></script>
-<script src="clientes/marcas.js?v=202612071230"></script>
+<script src="gerador/sexo.js?v=202612071330"></script>
+<script src="gerador/extrair.js?v=202612071330"></script>
+<script src="cofre/cofre.js?v=202612071330"></script>
+<script src="cofre/supabase-config.js?v=202612071330"></script>
+<script src="cofre/sync.js?v=202612071330"></script>
+<script src="clientes/marcas.js?v=202612071330"></script>
 <script>window.SHELL=true</script>
-<script src="clientes/clientes.js?v=202612071230"></script>
+<script src="clientes/clientes.js?v=202612071330"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="shell.js?v=202612071230"></script>
+<script src="shell.js?v=202612071330"></script>
 </body></html>
