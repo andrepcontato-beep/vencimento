@@ -74,6 +74,8 @@ async function entra(){
     const r={};['nome','cpf','rg','tel','nac','ec','prof','sexo','end','cep','cid'].forEach(k=>{if(c[k])r[k]=c[k];delete c[k]});
     Object.assign(c,{repr:true,rep:r,nome:c.fnome||'',cpf:c.fcpf||'',nasc:c.fnasc||'',sexo:c.fsexo||'',cond:c.fcond||'menor'});['fnome','fcpf','fnasc','fsexo','fcond'].forEach(k=>delete c[k]);await COFRE.salvar(c,{semHistorico:true})}}
   for(const c of clientes){if(c.etapa!==undefined){if(c.etapa&&!(c.andamento||[]).length)c.andamento=[{e:c.etapa,t:c.atualizado||Date.now()}];delete c.etapa;delete c.fluxo;await COFRE.salvar(c,{semHistorico:true})}}
+  /* juntada de documento não é andamento: tira dos andamentos já gravados (fica no histórico de alterações) */
+  for(const c of clientes){if((c.andamento||[]).some(x=>ehJuntada(x.e))){c.andamento=c.andamento.filter(x=>!ehJuntada(x.e));await COFRE.salvar(c)}}
   for(const c of clientes){let mud=false;(c.andamento||[]).forEach(x=>{const pd=padronizaAnd(x.e);if(pd.mapped&&pd.e!==x.e){x.e=pd.e;mud=true}});if(mud)await COFRE.salvar(c,{semHistorico:true})}
   clientes=await COFRE.listar();
   const q=new URLSearchParams(location.search).get('id');
@@ -235,6 +237,7 @@ function padronizaAnd(txt){const o=String(txt||'').trim(),n=semAc(o);if(!n)retur
   const ex=ANDAMENTOS.find(x=>semAc(x)===n);if(ex)return{e:ex,mapped:true};
   for(const [re,v] of SINON)if(re.test(n))return{e:v,mapped:true};
   return{e:o.charAt(0).toUpperCase()+o.slice(1),mapped:false}}
+const ehJuntada=t=>/juntad/.test(semAc(t||''));
 const atualDe=c=>{const a=c.andamento||[];return a.length?a[a.length-1]:null};
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const numBR=t=>{t=String(t||'').replace(/[R$\s]/g,'');if(!t)return NaN;if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');return Number(t)};
@@ -288,7 +291,6 @@ async function painel(){
     (c.lembretes||[]).forEach(l=>{if(l.d)T.push({t:tD(l.d),i:l.ok?'✅':'🗓',x:l.t+(l.ok?' (feito)':'')})});
     if(c.dpp)T.push({t:tD(c.dpp),i:'🤰',x:'Parto previsto'});
     (c.tlNotas||[]).forEach(n=>T.push({t:tD(n.d||hoje()),i:'📝',x:n.t,nid:n.id}));
-    arqs.forEach(a=>T.push({t:a.data,i:'📎',x:'Arquivo: '+a.nome}));
     if(c.criado)T.push({t:c.criado,i:'👤',x:'Cadastro criado'});
     T.sort((a,b)=>b.t-a.t);const ag=Date.now();
     return T.length?`<div class="tlh">${T.slice(0,60).map(x=>`<div class="tl"><b>${x.i} ${esc(x.x)}</b><small>${new Date(x.t).toLocaleDateString('pt-BR')}${x.t>ag+43200000?' · agendado':''}</small>${x.nid?`<button class="x" data-tlx="${x.nid}" title="Remover anotação">×</button>`:''}</div>`).join('')}</div>`:'<div class="vazio" style="padding:8px">Nada ainda.</div>'})();
@@ -402,7 +404,7 @@ async function painel(){
   const salvaHon=async(f)=>{dados();c.honorarios=c.honorarios||{};f(c.honorarios);await COFRE.salvar(c);clientes=await COFRE.listar();painel()};
   $('#bPagMais').onclick=()=>{const v=numBR($('#pagVal').value);if(!(v>0))return toast('Informe o valor pago');const d=$('#pagData').value||hoje(),o=$('#pagObs').value.trim();salvaHon(h=>{(h.pagamentos=h.pagamentos||[]).push({id:COFRE.uid(),v,d,o})});toast('Pagamento registrado')};
   P.querySelectorAll('[data-pagx]').forEach(b=>b.onclick=()=>{if(!confirm('Remover este pagamento?'))return;salvaHon(h=>{h.pagamentos.splice(+b.dataset.pagx,1)})});
-  const addAnd=async(n,txt)=>{const pd=padronizaAnd(n);if(!pd.e)return toast('Escreva o andamento ou escolha a etapa');dados();const it={e:pd.e,t:Date.now()};if(txt&&semAc(txt)!==semAc(pd.e))it.x=txt;(c.andamento=c.andamento||[]).push(it);await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel();toast(pd.mapped&&semAc(n)!==semAc(pd.e)?'Padronizado como: '+pd.e:'Andamento: '+pd.e)};
+  const addAnd=async(n,txt)=>{const pd=padronizaAnd(n);if(!pd.e)return toast('Escreva o andamento ou escolha a etapa');if(ehJuntada(n)||ehJuntada(txt))return toast('Juntada de documento não entra como andamento');dados();const it={e:pd.e,t:Date.now()};if(txt&&semAc(txt)!==semAc(pd.e))it.x=txt;(c.andamento=c.andamento||[]).push(it);await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel();toast(pd.mapped&&semAc(n)!==semAc(pd.e)?'Padronizado como: '+pd.e:'Andamento: '+pd.e)};
   $('#detAnd').ontoggle=e=>{andAberto=e.target.open};
   P.querySelectorAll('[data-andadd]').forEach(b=>b.onclick=()=>addAnd(b.dataset.andadd));
   const sug=()=>{const v=$('#outroAnd').value,pd=padronizaAnd(v);$('#andSug').innerHTML=!v.trim()?'A etapa padronizada é sugerida conforme o texto.':pd.mapped?`Etapa sugerida: <b style="color:var(--tx)">${esc(pd.e)}</b>`:'Sem etapa correspondente — será registrado como digitado (ou escolha a etapa abaixo).'};
