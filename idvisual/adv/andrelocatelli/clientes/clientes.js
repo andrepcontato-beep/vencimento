@@ -89,14 +89,16 @@ function paraGerador(c){if(!c.repr)return c;return Object.assign({id:c.id},c.rep
 const zapDe=c=>{let d=String((c.repr&&c.rep?c.rep.tel:c.tel)||'').replace(/\D/g,'');if(d.length<10)return '';if(!d.startsWith('55')||d.length<12)d='55'+d;return d};
 const mkDe=c=>(c.marcas||[]).filter(k=>window.MARCAS&&MARCAS[k]);
 const ZAP_SVG='<svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.5 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>';
-/* lista sem abas: só aproxima os parecidos — 1º pelo ícone (tipo), 2º pelo andamento atual */
+/* lista sem abas: 1º andamento (todo Protocolo junto), 2º ícone (tipo), 3º nome */
 const andDe=c=>{const a=atualDe(c);return a?a.e:''};
 function agrupa(f,itemH){
   const ordM=Object.keys(window.MARCAS||{}),ordE=[];(typeof ETAPAS!=='undefined'?ETAPAS:[]).forEach(([g,L])=>L.forEach(n=>ordE.push(n)));
   const kM=c=>{const m=mkDe(c).map(k=>ordM.indexOf(k)).filter(i=>i>=0).sort((x,y)=>x-y);return m.length?m:[999]};
   const cmpM=(x,y)=>{for(let i=0;i<Math.max(x.length,y.length);i++){const a=x[i]===undefined?-1:x[i],b=y[i]===undefined?-1:y[i];if(a!==b)return a-b}return 0};
+  const protoL=((ETAPAS.find(g=>g[0]==='Protocolo')||[0,[]])[1]),protoI=ordE.indexOf(protoL[0]);
   const kE=c=>{const e=andDe(c),i=ordE.indexOf(e);return e?(i<0?998:i):999};
-  return [...f].sort((a,b)=>cmpM(kM(a),kM(b))||kE(a)-kE(b)||andDe(a).localeCompare(andDe(b),'pt-BR')||(a.nome||'').localeCompare(b.nome||'','pt-BR')).map(itemH).join('')}
+  const kG=c=>protoL.includes(andDe(c))?protoI:kE(c);   /* tudo que é Protocolo fica junto, num bloco só */
+  return [...f].sort((a,b)=>kG(a)-kG(b)||cmpM(kM(a),kM(b))||kE(a)-kE(b)||(a.nome||'').localeCompare(b.nome||'','pt-BR')).map(itemH).join('')}
 function lista(){
   const t=$('#busca').value.trim().toLowerCase(),d=t.replace(/\D/g,'');
   const base=clientes.filter(c=>verExcl?!!c.excluido:!c.excluido),nExcl=clientes.filter(c=>c.excluido).length;
