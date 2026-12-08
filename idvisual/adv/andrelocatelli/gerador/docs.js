@@ -186,6 +186,9 @@ async function contratoSM(v,data){
   subst(32,sub(ps[32],'Piracanjuba, 16 de novembro de 2026.',`${ou(v,'local','Piracanjuba/GO')}, ${dataExt(data)}.`));
   subst(34,sub(ps[34],'DAYANNE MOREIRA DA SILVA',q.nome));
   subst(38,ps[38].replace('w:before="760"','w:before="1300"'));
+  /* sem testemunhas: tira a menção na cláusula final, a observação da rogo e o bloco TESTEMUNHAS */
+  subst(31,sub(ps[31],', na presença de 02 (duas) testemunhas',''));
+  [37,41,42,43].forEach(i=>subst(i,''));
   subst(36,sub(ps[36],'064.420.551-24',ou(v,'cpf',B)));
   zip.file('word/document.xml',x);
   return zip.generateAsync({type:'arraybuffer',compression:'DEFLATE'});
