@@ -40,7 +40,7 @@ async function inicia(){
   ['#s0','#s2'].forEach(s=>$(s).onkeydown=e=>{if(e.key==='Enter')$('#bTrava').click()});
 }
 /* ---- sincronização com a nuvem ---- */
-function statusNuvem(t,cor){const e=$('#stNuvem');if(e){e.textContent=t;e.style.color=cor||''}}
+function statusNuvem(t,cor,tip){const e=$('#stNuvem');if(e){e.textContent=t;e.style.color=cor||'';e.title=tip||''}}
 const hhmm=t=>new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 /* embaçador: dados dos clientes ficam borrados até clicar no olho */
 const EYE_ON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.9 10.9 0 0 1 12 19C5 19 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9M9.9 5.1A10.4 10.4 0 0 1 12 5c7 0 11 7 11 7a18.6 18.6 0 0 1-2.2 3.2M1 1l22 22"/></svg>';
@@ -55,10 +55,10 @@ function ligaNuvem(){ligaOlho();
   SYNC.aoMudarEstado(async(tipo,x)=>{
     if(tipo==='inicio')statusNuvem('Sincronizando…');
     else if(tipo==='prog')statusNuvem('Sincronizando… '+x);
-    else if(tipo==='erro')statusNuvem('⚠ '+(x&&x.message==='SEM_CONFIG'?'nuvem não configurada':'falha ao sincronizar'),'var(--red)');
+    else if(tipo==='erro'){const lim=x&&/MAIOR que o limite|plano da nuvem encheu/.test(x.message||'');statusNuvem('⚠ '+(x&&x.message==='SEM_CONFIG'?'nuvem não configurada':lim?'limite da nuvem atingido':'falha ao sincronizar'),'var(--red)',x&&x.message);if(lim&&!window.__avL){window.__avL=1;toast('Nuvem: '+x.message)}}
     else if(tipo==='fim'){
       if(x&&x.precisaEntrar)return statusNuvem('Nuvem: não conectado');
-      if(x&&x.falhas&&x.falhas.length){const F=x.falhas,big=F.reduce((m,f)=>Math.max(m,f.mb),0);statusNuvem('⚠ '+F.length+' arquivo(s) não subiram (maior: '+big+' MB) — limite da nuvem','var(--red)');
+      if(x&&x.falhas&&x.falhas.length){const F=x.falhas,big=F.reduce((m,f)=>Math.max(m,f.mb),0);statusNuvem('⚠ '+F.length+' arquivo(s) não subiram (maior: '+big+' MB) — limite da nuvem','var(--red)',F[0].msg);
         console.warn('Arquivos que a nuvem recusou:',F);if(!window.__avF){window.__avF=1;toast('A nuvem recusou '+F.length+' arquivo(s): "'+F[0].msg+'" ('+F[0].mb+' MB). O restante foi sincronizado.')}}
       else statusNuvem('☁ Sincronizado às '+hhmm(Date.now())+(x&&(x.subiu||x.baixou)?` (↑${x.subiu} ↓${x.baixou})`:''));
       if(x&&x.baixou){clientes=await COFRE.listar();const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()}

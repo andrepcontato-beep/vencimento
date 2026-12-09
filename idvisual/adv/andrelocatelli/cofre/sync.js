@@ -46,7 +46,7 @@ async function sincronizar(T,prog){
     const r=remA.get(l.id);remA.delete(l.id);
     if(!r||forca){say('Enviando arquivo…');const tam=ab(l.d.ct).byteLength;
       try{await T.blobPut(l.id,new Uint8Array(ab(l.d.ct)));await T.gravar('arquivos',{id:l.id,cid:l.cid,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
-      catch(e){(st.falhas=st.falhas||[]).push({id:l.id,mb:Math.round(tam/1048576*10)/10,msg:(e&&e.message)||String(e)})}}   /* um arquivo que não sobe não trava o resto da sincronização */
+      catch(e){(st.falhas=st.falhas||[]).push({id:l.id,mb:Math.round(tam/1048576*10)/10,msg:explica((e&&e.message)||String(e))})}}   /* um arquivo que não sobe não trava o resto da sincronização */
     else if((r.u||0)<l.u){await T.gravar('arquivos',{...r,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
     else if((r.u||0)>l.u){await R.put('arquivos',{...l,u:r.u,h:{iv:r.hiv,ct:deb64(r.hct).buffer}});st.baixou++}
   }
@@ -104,21 +104,31 @@ async function transporteSupabase(entrar){
 }
 
 /* ---------- controle (botão, status, automático) ---------- */
-let T=null,rodando=false,agenda=null,ultima=0;const ouvintes=[];
+let T=null,rodando=false,agenda=null,ultima=0,passo='';const ouvintes=[];
 const emite=(tipo,x)=>ouvintes.forEach(f=>{try{f(tipo,x)}catch(e){}});
+/* traduz o erro cru do Supabase para algo que dá para agir em cima (o texto original vai junto) */
+function explica(msg){msg=String(msg||'');const m=msg.toLowerCase();let t='';
+  if(/exceeded the maximum allowed size|payload too large|entity too large|\b413\b/.test(m))t='um arquivo é MAIOR que o limite por arquivo da nuvem (padrão do Supabase: 50 MB). Aumente em Supabase → Storage → Settings → "Global file size limit", ou use um arquivo menor.';
+  else if(/quota|storage.*(full|limit)|exceed.*(storage|space|limit)|insufficient|no space|disk|egress|too many (rows|objects)/.test(m))t='o plano da nuvem encheu (gratuito: 1 GB de arquivos e 500 MB de banco). Veja Supabase → Settings → Usage; apague arquivos que não precisa mais ou aumente o plano.';
+  else if(/rate limit|too many requests|\b429\b/.test(m))t='a nuvem limitou as requisições (muitas seguidas). Espere 1–2 minutos e sincronize de novo.';
+  else if(/jwt expired|invalid jwt|not authenticated/.test(m))t='a sessão da nuvem expirou: clique no ☁ e entre de novo.';
+  else if(/failed to fetch|networkerror|network request failed|load failed/.test(m))t='sem conexão com a nuvem (internet ou bloqueio do navegador).';
+  return t?t+' [original: '+msg+']':msg}
+
 const SYNC={
   sincronizar,
+  explica,
   configurado:()=>!!window.SUPABASE_CONFIG&&!(window.COFRE&&COFRE.demo),
   aoMudarEstado:f=>ouvintes.push(f),
   usarTransporte:t=>{T=t},
   ultima:()=>ultima,
   /* entrar=true abre a janelinha de login (clique do usuário) */
   async executar(entrar){
-    if(rodando)return null;rodando=true;emite('inicio');
+    if(rodando)return null;rodando=true;passo='';emite('inicio');
     try{
       if(!T||T.__sb){const t=await transporteSupabase(!!entrar);if(!t){emite('fim',{precisaEntrar:true});return null}t.__sb=true;T=t}
-      const st=await sincronizar(T,x=>emite('prog',x));ultima=Date.now();emite('fim',st);return st;
-    }catch(e){emite('erro',e);throw e}finally{rodando=false}
+      const st=await sincronizar(T,x=>{passo=x;emite('prog',x)});ultima=Date.now();emite('fim',st);return st;
+    }catch(e){if(e&&e.message&&e.message!=='SEM_CONFIG'&&!e.__ex){e.message=explica(e.message)+(passo?' (etapa: '+passo.replace(/…$/,'')+')':'');e.__ex=1}emite('erro',e);throw e}finally{rodando=false}
   },
   /* chamado quando algo muda no cofre: sincroniza sozinho depois de alguns segundos, se já houver login */
   agendar(){clearTimeout(agenda);agenda=setTimeout(()=>{if(SYNC.configurado()||T)SYNC.executar(false).catch(()=>{})},4000)},
