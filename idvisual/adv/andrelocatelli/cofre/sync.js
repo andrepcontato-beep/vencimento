@@ -44,7 +44,9 @@ async function sincronizar(T,prog){
   for(const l of await R.todos('arquivos')){
     if(!l.u){l.u=Date.now();await R.put('arquivos',l)}
     const r=remA.get(l.id);remA.delete(l.id);
-    if(!r||forca){say('Enviando arquivo…');await T.blobPut(l.id,new Uint8Array(ab(l.d.ct)));await T.gravar('arquivos',{id:l.id,cid:l.cid,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
+    if(!r||forca){say('Enviando arquivo…');const tam=ab(l.d.ct).byteLength;
+      try{await T.blobPut(l.id,new Uint8Array(ab(l.d.ct)));await T.gravar('arquivos',{id:l.id,cid:l.cid,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
+      catch(e){(st.falhas=st.falhas||[]).push({id:l.id,mb:Math.round(tam/1048576*10)/10,msg:(e&&e.message)||String(e)})}}   /* um arquivo que não sobe não trava o resto da sincronização */
     else if((r.u||0)<l.u){await T.gravar('arquivos',{...r,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
     else if((r.u||0)>l.u){await R.put('arquivos',{...l,u:r.u,h:{iv:r.hiv,ct:deb64(r.hct).buffer}});st.baixou++}
   }
