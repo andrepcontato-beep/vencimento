@@ -135,7 +135,7 @@ async function homeRender(){
   const V=visiveis(),hj=isoD(new Date()),mes=hj.slice(0,7),nm=c=>esc(c.nome||'(sem nome)');
   const at=c=>{const a=atualDe(c);return !a||!FINAIS.includes(a.e)};
   const ativos=V.filter(at),aguard=V.filter(c=>{const a=atualDe(c);return a&&a.e==='Aguardando docs do cliente'});
-  let rec=0,aberto=0;V.forEach(c=>{const H=c.honorarios||{},P=H.pagamentos||[];P.forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0});aberto+=Math.max(0,(Number(H.valor)||0)-P.reduce((a,x)=>a+(Number(x.v)||0),0))});
+  let rec=0,aberto=0;V.forEach(c=>{const H=c.honorarios||{},P=H.pagamentos||[];P.forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0});aberto+=Math.max(0,honTotal(c)-P.reduce((a,x)=>a+(Number(x.v)||0),0))});
   try{(await COFRE.avulsos()).forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0})}catch(e){}
   $('#hKpis').innerHTML=`<div class="card kpi"><b>${ativos.length}</b><span>casos ativos</span></div><div class="card kpi warn"><b>${aguard.length}</b><span>aguardando documentos</span></div><div class="card kpi ok"><b>${brl(rec)}</b><span>recebido neste mês</span></div><div class="card kpi red"><b>${brl(aberto)}</b><span>em aberto (honorários a receber)</span></div>`;
   const ag=[];dppLista().filter(c=>c.dpp===hj).forEach(c=>ag.push({c,t:'Parto previsto hoje',cor:'d-r'}));lembAtivos().filter(x=>!x.l.ok&&x.l.d===hj).forEach(x=>ag.push({c:x.c,t:x.l.t,cor:'d-w'}));
@@ -243,6 +243,16 @@ function padronizaAnd(txt){const o=String(txt||'').trim(),n=semAc(o);if(!n)retur
   return{e:o.charAt(0).toUpperCase()+o.slice(1),mapped:false}}
 const ehJuntada=t=>/juntad/.test(semAc(t||''));
 const atualDe=c=>{const a=c.andamento||[];return a.length?a[a.length-1]:null};
+/* salário mínimo nacional por vigência (usado nos honorários adicionais) */
+const SM_TAB=[['2016-01-01',880],['2017-01-01',937],['2018-01-01',954],['2019-01-01',998],['2020-01-01',1039],['2020-02-01',1045],['2021-01-01',1100],['2022-01-01',1212],['2023-01-01',1302],['2023-05-01',1320],['2024-01-01',1412],['2025-01-01',1518],['2026-01-01',1621]];
+const isoDe=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const smEm=t=>{const i=isoDe(t);let v=SM_TAB[0][1];for(const [d,x] of SM_TAB)if(d<=i)v=x;return v};
+/* regra: salário-maternidade URBANO com andamento "Protocolado" → soma 30% do salário mínimo vigente na data do protocolo aos honorários a receber */
+const honExtra=c=>{
+  if(!(c.beneficios||[]).some(b=>/^salario maternidade urbano/.test(semAc(b))))return null;
+  const P=(c.andamento||[]).filter(x=>/^protocolad/.test(semAc(x.e))).sort((a,b)=>a.t-b.t)[0];
+  if(!P)return null;const sm=smEm(P.t);return{v:Math.round(sm*30)/100,sm,t:P.t}};
+const honTotal=c=>{const x=honExtra(c);return (Number((c.honorarios||{}).valor)||0)+(x?x.v:0)};
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const numBR=t=>{t=String(t||'').replace(/[R$\s]/g,'');if(!t)return NaN;if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');return Number(t)};
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -268,9 +278,9 @@ async function painel(){
   const docs=c.repr?DOCS.filter(d=>d[0]==='previdenciario-incapaz'):DOCS;
   const EC=(k,tit,corpo,cls)=>`<div class="card ec${cls?' '+cls:''}${ed.has(k)?'':' lock'}" data-ec="${k}"><h2>${tit}<span class="esp"></span><button type="button" class="sec mini nolock" data-edit="${k}"${k==='serv'?' id="bSrvEd"':''}>${ed.has(k)?'▴ Fechar':'✎ Editar'}</button></h2>${corpo}</div>`;
   const A=c.andamento||[],atual=A.length?A[A.length-1]:null;
-  const Hn=c.honorarios||{},Pg=Hn.pagamentos||[],pago=Pg.reduce((a,x)=>a+(Number(x.v)||0),0),falta=(Number(Hn.valor)||0)-pago;
+  const Hn=c.honorarios||{},Pg=Hn.pagamentos||[],pago=Pg.reduce((a,x)=>a+(Number(x.v)||0),0),hx=honExtra(c),tot=honTotal(c),falta=tot-pago;
   const zap=zapDe(c),mks=mkDe(c);
-  const sumHon=`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px"><span>Combinado: <b>${brl(Hn.valor)}</b></span><span>Pago: <b>${brl(pago)}</b></span><span style="color:${Hn.valor&&falta<=0?'#2e7d32':'var(--ouro2)'}">${Hn.valor?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span></div>`;
+  const sumHon=`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px"><span>Combinado: <b>${brl(Hn.valor)}</b></span>${hx?`<span title="Salário-maternidade urbano protocolado: 30% do salário mínimo vigente na data do protocolo (${brl(hx.sm)} em ${new Date(hx.t).toLocaleDateString('pt-BR')})">+ Adicional (30% do SM): <b>${brl(hx.v)}</b></span><span>Total: <b>${brl(tot)}</b></span>`:''}<span>Pago: <b>${brl(pago)}</b></span><span style="color:${tot&&falta<=0?'#2e7d32':'var(--ouro2)'}">${tot?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span></div>${hx?`<div style="font-size:12px;color:var(--mut);margin-top:4px">Adicional automático: salário-maternidade urbano protocolado em ${new Date(hx.t).toLocaleDateString('pt-BR')} — 30% de ${brl(hx.sm)} (salário mínimo vigente na data).</div>`:''}`;
   const pagLista=Pg.length?Pg.map((x,i)=>`<div class="arq"><div class="t"><b>${brl(x.v)}</b><span>${x.d?new Date(x.d+'T12:00:00').toLocaleDateString('pt-BR'):''}${x.o?' · '+esc(x.o):''}</span></div><button class="perigo mini" data-pagx="${i}" title="Remover pagamento">−</button></div>`).join(''):'<div class="vazio" style="padding:6px">Nenhum pagamento registrado.</div>';
   const D=c.docs||[];
   const chkLista=D.length?`<div class="bar" style="height:8px;background:var(--bd);border-radius:5px;overflow:hidden;margin-bottom:6px"><i style="display:block;height:100%;background:var(--ouro);width:${Math.round(D.filter(x=>x.ok).length/D.length*100)}%"></i></div>`+D.map(x=>`<div class="arq"><label style="flex:1;display:flex;gap:8px;align-items:center;cursor:pointer;${x.ok?'text-decoration:line-through;color:var(--mut)':''}"><input type="checkbox" data-docok="${x.id}" ${x.ok?'checked':''}> ${esc(x.t)}</label><button class="perigo mini" data-docx="${x.id}" title="Remover">−</button></div>`).join(''):'<div class="vazio" style="padding:8px">Nenhum documento na lista.</div>';
@@ -320,7 +330,7 @@ async function painel(){
       <div class="card"><h2>Prazos e agenda</h2>${prazos.length?prazos.join(''):'<div class="vazio" style="padding:8px">Nada agendado.</div>'}</div>
       <div class="card"><h2>Checklist de documentos</h2>${chkAnexos}</div></div>
     <div><div class="card"><h2>Honorários</h2>
-      ${Hn.valor||Hn.obs?`<div style="font-size:13px">${Hn.obs?esc(Hn.obs):''}</div>`:''}${pagLista}${sumHon}</div>
+      ${Hn.valor||Hn.obs||hx?`<div style="font-size:13px">${Hn.obs?esc(Hn.obs):''}</div>`:''}${pagLista}${sumHon}</div>
       <div class="card"><h2>Linha do tempo <span class="esp"></span></h2>${tlItens}
         <div class="linha" style="margin-top:10px"><input type="text" id="tlTxt" placeholder="Anotar na linha do tempo (ligação, visita, observação…)" style="flex:2 1 200px;min-width:0"><input type="date" id="tlData" value="${hoje()}" style="flex:1 1 130px;min-width:0"><button class="mini" id="bTlAdd" title="Adicionar anotação">+</button></div></div></div>
    </div>
@@ -520,7 +530,7 @@ $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();els
 
 /* ---- ligação com a casca (index.html) ---- */
 const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.ir('clientes')}catch(e){}};
-window.CLI={entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+window.CLI={honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();
