@@ -137,7 +137,8 @@ async function homeRender(){
   const ativos=V.filter(at),aguard=V.filter(c=>{const a=atualDe(c);return a&&a.e==='Aguardando docs do cliente'});
   let rec=0,aberto=0;V.forEach(c=>{const H=c.honorarios||{},P=H.pagamentos||[];P.forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0});aberto+=Math.max(0,honTotal(c)-P.reduce((a,x)=>a+(Number(x.v)||0),0))});
   try{(await COFRE.avulsos()).forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0})}catch(e){}
-  $('#hKpis').innerHTML=`<div class="card kpi"><b>${ativos.length}</b><span>casos ativos</span></div><div class="card kpi warn"><b>${aguard.length}</b><span>aguardando documentos</span></div><div class="card kpi ok"><b>${brl(rec)}</b><span>recebido neste mês</span></div><div class="card kpi red"><b>${brl(aberto)}</b><span>em aberto (honorários a receber)</span></div>`;
+  $('#hKpis').innerHTML=`<div class="card kpi"><b>${ativos.length}</b><span>casos ativos</span></div><div class="card kpi warn"><b>${aguard.length}</b><span>aguardando documentos</span></div><div class="card kpi ok"><b>${brl(rec)}</b><span>recebido neste mês</span></div><div class="card kpi red" id="kAberto" style="cursor:pointer" title="Clique para ver por cliente e a projeção por mês"><b>${brl(aberto)}</b><span>TOTAL a receber (honorários) · ver projeção ›</span></div>`;
+  $('#kAberto').onclick=()=>abreReceber(V);
   const ag=[];dppLista().filter(c=>c.dpp===hj).forEach(c=>ag.push({c,t:'Parto previsto hoje',cor:'d-r'}));lembAtivos().filter(x=>!x.l.ok&&x.l.d===hj).forEach(x=>ag.push({c:x.c,t:x.l.t,cor:'d-w'}));
   lembAtivos().filter(x=>!x.l.ok&&x.l.d&&x.l.d<hj).forEach(x=>ag.push({c:x.c,t:x.l.t+' (atrasado)',cor:'d-r'}));
   const lk=c=>`<a data-hc="${c.id}" style="text-decoration:underline">${nm(c)}</a>`;
@@ -148,7 +149,7 @@ async function homeRender(){
   const pa=V.filter(at).map(c=>{const a=atualDe(c);return a?{c,a,d:Math.floor((Date.now()-a.t)/864e5)}:null}).filter(x=>x&&x.d>30).sort((a,b)=>b.d-a.d);
   $('#hParados').innerHTML=pa.length?pa.slice(0,12).map(x=>`<div class="hrow"><span class="dot ${x.d>60?'d-r':'d-w'}"></span><div class="t"><b>${lk(x.c)}</b><small>${esc(x.a.e)} · há ${x.d} dias</small></div>${zapDe(x.c)?`<a class="zap" href="https://wa.me/${zapDe(x.c)}" target="_blank" rel="noopener" title="WhatsApp" style="width:26px;height:26px">${ZAP_SVG}</a>`:''}</div>`).join('')+(pa.length>12?`<div class="vazio" style="padding:6px">+ ${pa.length-12} outros</div>`:''):'<div class="vazio" style="padding:10px">Nenhum caso parado.</div>';
   const h=new Date().getHours(),sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
-  $('#hAvTxt').innerHTML=`☀ ${sd}, André. Hoje: <b>${ag.length} compromisso(s)</b> · <b>${pa.length} caso(s) parado(s) há mais de 30 dias</b> · <b>${brl(aberto)}</b> a receber em honorários`;
+  $('#hAvTxt').innerHTML=`☀ ${sd}, André. Hoje: <b>${ag.length} compromisso(s)</b> · <b>${pa.length} caso(s) parado(s) há mais de 30 dias</b> · <b>${brl(aberto)}</b> a receber em honorários (total)`;
   const aud=lembAtivos().filter(x=>!x.l.ok&&/audi[eê]ncia/i.test(x.l.t||'')).map(x=>({...x,n:diasAte(x.l.d)})).filter(x=>x.n>=0&&x.n<=60).sort((a,b)=>a.n-b.n);
   if($('#hAudi'))$('#hAudi').innerHTML=aud.length?aud.map(x=>`<div class="hrow"><span class="dot ${x.n<=7?'d-r':'d-w'}"></span><div class="t"><b>${esc(x.l.t)}</b><small>${lk(x.c)} · ${brDia(x.l.d)} · ${x.n===0?'HOJE':'em '+x.n+' dia(s)'}</small></div></div>`).join(''):'<div class="vazio" style="padding:10px">Nenhuma audiência prevista. (Cadastre como lembrete com "audiência" no título.)</div>';
   const lb=lembAtivos().filter(x=>!x.l.ok).map(x=>({...x,n:diasAte(x.l.d)})).filter(x=>x.n>=0&&x.n<=30).sort((a,b)=>a.n-b.n);
@@ -258,6 +259,28 @@ const honExtra=c=>{
   const sm=smEm(G.t),base=bv||sm,por=/^protocolad/.test(semAc(G.e))?'protocolo':/^guia/.test(semAc(G.e))?'guia paga':'aguardando parto (guia paga)';
   return{v:Math.round(base*parc*30)/100,sm,t:G.t,parc,base,por}};
 const honTotal=c=>{const x=honExtra(c);return (Number((c.honorarios||{}).valor)||0)+(x?x.v:0)};
+
+/* projeção do que falta receber: o valor combinado fica "sem data"; o adicional do salário-maternidade vira N parcelas mensais (30% de cada), começando no mês informado na ficha ou, se vazio, no mês seguinte ao gatilho (estimativa) */
+const addMes=(ym,n)=>{let [y,m]=ym.split('-').map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12)+1;return y+'-'+String(m).padStart(2,'0')};
+const projecaoCli=c=>{
+  const H=c.honorarios||{},pago=(H.pagamentos||[]).reduce((a,x)=>a+(Number(x.v)||0),0),val=Number(H.valor)||0,hx=honExtra(c);
+  const pagoCombinado=Math.min(pago,val),sobra=Math.max(0,pago-val);
+  const semData=Math.max(0,val-pagoCombinado),meses={};let extraFalta=0;
+  if(hx){const parcelaFee=hx.base*0.3,ini=/^\d{4}-\d{2}$/.test(H.smInicio||'')?H.smInicio:addMes(isoDe(hx.t).slice(0,7),1);let abate=sobra;
+    for(let i=0;i<hx.parc;i++){let v=parcelaFee;const d=Math.min(v,abate);v-=d;abate-=d;v=Math.round(v*100)/100;if(v>0){meses[addMes(ini,i)]=v;extraFalta+=v}}}
+  return{c,val,pago,hx,semData,meses,falta:semData+extraFalta}};
+function abreReceber(V){
+  const L=V.map(projecaoCli).filter(x=>x.falta>0.004).sort((a,b)=>b.falta-a.falta);
+  const tot=L.reduce((a,x)=>a+x.falta,0),M={};let sd=0;L.forEach(x=>{sd+=x.semData;for(const k in x.meses)M[k]=(M[k]||0)+x.meses[k]});
+  const ks=Object.keys(M).sort(),mn=k=>{const [y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})};
+  const m=document.createElement('div');m.className='hmod';m.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto';
+  m.innerHTML=`<div class="card" style="max-width:760px;width:100%;background:var(--card,#fff)"><div style="display:flex;gap:10px;align-items:center"><h2 style="flex:1;margin:0">Honorários a receber — total ${brl(tot)}</h2><button id="rcFecha">Fechar ✕</button></div>
+   <div class="tabs" style="margin-top:10px"><button class="tab on" data-rc="cli">Por cliente</button><button class="tab" data-rc="mes">Projeção por mês</button></div>
+   <div data-rcp="cli">${L.length?`<table class="ent" style="width:100%"><tr><th>Cliente</th><th class="v">Combinado</th><th class="v">Adicional 30%</th><th class="v">Pago</th><th class="v">Falta</th></tr>${L.map(x=>`<tr><td class="sens" style="text-transform:uppercase">${esc(x.c.nome||'(sem nome)')}</td><td class="v sens">${brl(x.val)}</td><td class="v sens">${x.hx?brl(x.hx.v):'—'}</td><td class="v sens">${brl(x.pago)}</td><td class="v sens"><b>${brl(x.falta)}</b></td></tr>`).join('')}<tr><td colspan="4"><b>Total</b></td><td class="v sens"><b>${brl(tot)}</b></td></tr></table>`:'<div class="vazio">Nada a receber.</div>'}</div>
+   <div data-rcp="mes" hidden><table class="ent" style="width:100%"><tr><th>Mês</th><th class="v">Previsto</th></tr>${ks.map(k=>`<tr><td>${mn(k)}</td><td class="v sens">${brl(M[k])}</td></tr>`).join('')}${sd>0.004?`<tr><td>Sem data prevista (valor combinado em aberto)</td><td class="v sens">${brl(sd)}</td></tr>`:''}<tr><td><b>Total</b></td><td class="v sens"><b>${brl(tot)}</b></td></tr></table>
+   <div style="font-size:12px;color:var(--mut);margin-top:8px">Estimativa: o adicional do salário-maternidade urbano é distribuído em parcelas mensais (30% de cada parcela), começando no mês seguinte ao protocolo / guia paga — dá para ajustar o mês de início na aba Honorários de cada cliente. O valor combinado em aberto não tem data prevista.</div></div></div>`;
+  document.body.appendChild(m);const f=()=>m.remove();m.querySelector('#rcFecha').onclick=f;m.onclick=e=>{if(e.target===m)f()};
+  m.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{m.querySelectorAll('[data-rc]').forEach(x=>x.classList.toggle('on',x===b));m.querySelectorAll('[data-rcp]').forEach(x=>x.hidden=x.dataset.rcp!==b.dataset.rc)})}
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const numBR=t=>{t=String(t||'').replace(/[R$\s]/g,'');if(!t)return NaN;if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');return Number(t)};
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -387,7 +410,7 @@ async function painel(){
 
   <div class="tabp${aba==='honorarios'?' on':''}" data-tab="honorarios"><div class="duo">
    ${EC('hon','Informações contratuais',`<div class="linha"><div style="flex:1;min-width:130px"><label style="margin-top:0">Valor combinado (R$)</label><input type="text" id="honVal" inputmode="decimal" placeholder="0,00" value="${Hn.valor?esc(Number(Hn.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}"></div>
-      <div style="flex:2;min-width:170px"><label style="margin-top:0">Observação / forma de pagamento</label><input type="text" id="honObs" placeholder="ex.: 30% do êxito, entrada + parcelas" value="${esc(Hn.obs)}"></div></div>${temUrb(c)?`<div class="linha"><div style="flex:1;min-width:120px"><label>Parcelas do benefício (salário-maternidade)</label><input type="text" id="honParc" inputmode="numeric" placeholder="4" value="${Hn.smParc?esc(Hn.smParc):''}"></div><div style="flex:1;min-width:150px"><label>Valor da parcela (R$) — vazio = salário mínimo</label><input type="text" id="honParcVal" inputmode="decimal" placeholder="salário mínimo vigente" value="${Hn.smVal?esc(Number(Hn.smVal).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}"></div></div>`:''}${sumHon}`)}
+      <div style="flex:2;min-width:170px"><label style="margin-top:0">Observação / forma de pagamento</label><input type="text" id="honObs" placeholder="ex.: 30% do êxito, entrada + parcelas" value="${esc(Hn.obs)}"></div></div>${temUrb(c)?`<div class="linha"><div style="flex:1;min-width:120px"><label>Parcelas do benefício (salário-maternidade)</label><input type="text" id="honParc" inputmode="numeric" placeholder="4" value="${Hn.smParc?esc(Hn.smParc):''}"></div><div style="flex:1;min-width:150px"><label>1ª parcela do benefício (mês) — vazio = mês seguinte ao protocolo/guia</label><input type="month" id="honInicio" value="${esc(Hn.smInicio||'')}"></div><div style="flex:1;min-width:150px"><label>Valor da parcela (R$) — vazio = salário mínimo</label><input type="text" id="honParcVal" inputmode="decimal" placeholder="salário mínimo vigente" value="${Hn.smVal?esc(Number(Hn.smVal).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}"></div></div>`:''}${sumHon}`)}
    ${EC('pag','Pagamentos',`<label style="margin-top:0">Pagamentos recebidos (abatem o valor)</label>${pagLista}
       <div class="linha" style="margin-top:6px"><input type="text" id="pagVal" inputmode="decimal" placeholder="Valor (R$)" style="flex:1 1 90px;min-width:0"><input type="date" id="pagData" value="${hoje()}" style="flex:1 1 130px;min-width:0"><input type="text" id="pagObs" placeholder="Forma/local (Pix…)" style="flex:2 1 110px;min-width:0"><button class="mini" id="bPagMais" title="Registrar pagamento">+</button></div>`)}
   </div></div>
@@ -406,9 +429,9 @@ async function painel(){
   /* campos de cards fechados ficam travados até clicar em Editar */
   if(!TESTE)P.querySelectorAll('.ec.lock').forEach(k=>k.querySelectorAll('input,select,textarea,button').forEach(e=>{if(!e.classList.contains('nolock'))e.disabled=true}));
   const atualizaSv=()=>{const on=ed.size>0||mod;$('#bSalvar').disabled=!on;$('#bDescarta').hidden=!on};atualizaSv();
-  P.oninput=P.onchange=e=>{if(e.target.closest&&e.target.closest('[data-k],#honVal,#honObs,#honParc,#honParcVal')){mod=true;atualizaSv()}};
+  P.oninput=P.onchange=e=>{if(e.target.closest&&e.target.closest('[data-k],#honVal,#honObs,#honParc,#honParcVal,#honInicio')){mod=true;atualizaSv()}};
   const dados=()=>{P.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;if(k.startsWith('rep.')){(c.rep=c.rep||{})[k.slice(4)]=e.value}else c[k]=e.value});c.cpf=fmtCpf(c.cpf);if(c.rep&&c.rep.cpf)c.rep.cpf=fmtCpf(c.rep.cpf);
-    const hv=P.querySelector('#honVal'),ho=P.querySelector('#honObs');if(hv){const v=numBR(hv.value);c.honorarios=c.honorarios||{};if(!hv.value.trim())c.honorarios.valor=0;else if(v>=0)c.honorarios.valor=v;if(ho)c.honorarios.obs=ho.value.trim();const hp=P.querySelector('#honParc'),hq=P.querySelector('#honParcVal');if(hp){const n=parseInt(hp.value,10);c.honorarios.smParc=n>0?n:0}if(hq){const v=numBR(hq.value);c.honorarios.smVal=v>0?v:0}}};
+    const hv=P.querySelector('#honVal'),ho=P.querySelector('#honObs');if(hv){const v=numBR(hv.value);c.honorarios=c.honorarios||{};if(!hv.value.trim())c.honorarios.valor=0;else if(v>=0)c.honorarios.valor=v;if(ho)c.honorarios.obs=ho.value.trim();const hp=P.querySelector('#honParc'),hq=P.querySelector('#honParcVal');if(hp){const n=parseInt(hp.value,10);c.honorarios.smParc=n>0?n:0}if(hq){const v=numBR(hq.value);c.honorarios.smVal=v>0?v:0}const hi=P.querySelector('#honInicio');if(hi)c.honorarios.smInicio=hi.value||''}};
   P.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{aba=b.dataset.aba;P.querySelectorAll('[data-aba]').forEach(x=>x.classList.toggle('on',x===b));P.querySelectorAll('.tabp').forEach(t=>t.classList.toggle('on',t.dataset.tab===aba))});
   const abreAba=k=>{const b=P.querySelector(`[data-aba="${k}"]`);if(b)b.click()};
   $('#fNome').onclick=()=>{dadosAb=!dadosAb;$('#pDados').hidden=!dadosAb};$('#fNome').onkeydown=e=>{if(e.key==='Enter')$('#fNome').click()};
