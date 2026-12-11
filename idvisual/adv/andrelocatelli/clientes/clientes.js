@@ -247,17 +247,16 @@ const atualDe=c=>{const a=c.andamento||[];return a.length?a[a.length-1]:null};
 const SM_TAB=[['2016-01-01',880],['2017-01-01',937],['2018-01-01',954],['2019-01-01',998],['2020-01-01',1039],['2020-02-01',1045],['2021-01-01',1100],['2022-01-01',1212],['2023-01-01',1302],['2023-05-01',1320],['2024-01-01',1412],['2025-01-01',1518],['2026-01-01',1621]];
 const isoDe=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const smEm=t=>{const i=isoDe(t);let v=SM_TAB[0][1];for(const [d,x] of SM_TAB)if(d<=i)v=x;return v};
-/* regra: salário-maternidade URBANO com andamento "Protocolado", "Aguardando parto" ou "Guia paga" → soma 30% de TODO o valor do benefício (todas as parcelas: padrão 4 parcelas do salário mínimo vigente na data do protocolo; parcelas e valor da parcela editáveis na ficha) aos honorários a receber.
-   Se ainda não protocolou (só "Aguardando parto"), o valor é provisório: usa o salário mínimo de hoje e passa a usar o da data do protocolo quando for protocolado. */
+/* regra: salário-maternidade URBANO com andamento "Protocolado", "Aguardando parto" ou "Guia paga" → soma 30% de TODO o benefício (todas as parcelas: padrão 4 × salário mínimo vigente na data do protocolo / da guia paga; parcelas e valor da parcela editáveis na ficha) aos honorários a receber. */
 const temUrb=c=>(c.beneficios||[]).some(b=>/^salario maternidade urbano/.test(semAc(b)));
 const honExtra=c=>{
   if(!temUrb(c))return null;
-  const H=c.honorarios||{},parc=Number(H.smParc)>0?Number(H.smParc):4,bv=Number(H.smVal)>0?Number(H.smVal):0,val=sm=>Math.round((bv||sm)*parc*30)/100;
-  const A=c.andamento||[],P=A.filter(x=>/^protocolad/.test(semAc(x.e))).sort((a,b)=>a.t-b.t)[0];
-  if(P){const sm=smEm(P.t);return{v:val(sm),sm,t:P.t,prov:false,parc,base:bv||sm}}
-  const gat=A.find(x=>/^(aguardando parto|guia paga)/.test(semAc(x.e)));
-  if(gat){const t=Date.now(),sm=smEm(t);return{v:val(sm),sm,t,prov:true,parc,base:bv||sm,por:semAc(gat.e).startsWith('guia')?'guia paga':'aguardando parto'}}
-  return null};
+  const H=c.honorarios||{},parc=Number(H.smParc)>0?Number(H.smParc):4,bv=Number(H.smVal)>0?Number(H.smVal):0;
+  /* gatilho: Protocolado, Aguardando parto ou Guia paga — vale o salário mínimo da data do gatilho mais antigo */
+  const G=(c.andamento||[]).filter(x=>/^(protocolad|aguardando parto|guia paga)/.test(semAc(x.e))).sort((a,b)=>a.t-b.t)[0];
+  if(!G)return null;
+  const sm=smEm(G.t),base=bv||sm,por=/^protocolad/.test(semAc(G.e))?'protocolo':/^guia/.test(semAc(G.e))?'guia paga':'aguardando parto (guia paga)';
+  return{v:Math.round(base*parc*30)/100,sm,t:G.t,parc,base,por}};
 const honTotal=c=>{const x=honExtra(c);return (Number((c.honorarios||{}).valor)||0)+(x?x.v:0)};
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const numBR=t=>{t=String(t||'').replace(/[R$\s]/g,'');if(!t)return NaN;if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');return Number(t)};
@@ -286,7 +285,7 @@ async function painel(){
   const A=c.andamento||[],atual=A.length?A[A.length-1]:null;
   const Hn=c.honorarios||{},Pg=Hn.pagamentos||[],pago=Pg.reduce((a,x)=>a+(Number(x.v)||0),0),hx=honExtra(c),tot=honTotal(c),falta=tot-pago;
   const zap=zapDe(c),mks=mkDe(c);
-  const sumHon=`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px"><span>Combinado: <b>${brl(Hn.valor)}</b></span>${hx?`<span title="Salário-maternidade urbano: 30% de todo o benefício (${hx.parc} parcelas × ${brl(hx.base)}; salário mínimo vigente na data do protocolo: ${brl(hx.sm)} em ${new Date(hx.t).toLocaleDateString('pt-BR')})">+ Adicional (30% de ${hx.parc} parcela(s) de ${brl(hx.base)}): <b>${brl(hx.v)}</b></span><span>Total: <b>${brl(tot)}</b></span>`:''}<span>Pago: <b>${brl(pago)}</b></span><span style="color:${tot&&falta<=0?'#2e7d32':'var(--ouro2)'}">${tot?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span></div>${hx?`<div style="font-size:12px;color:var(--mut);margin-top:4px">Adicional automático: salário-maternidade urbano ${hx.prov?hx.por+' — <b>valor provisório</b>: 30% de '+hx.parc+' parcela(s) de '+brl(hx.base)+' (salário mínimo de hoje); ao protocolar, passa a valer o salário mínimo da data do protocolo.':'protocolado em '+new Date(hx.t).toLocaleDateString('pt-BR')+' — 30% de '+hx.parc+' parcela(s) de '+brl(hx.base)+' (salário mínimo vigente na data, salvo valor da parcela informado).'}</div>`:''}`;
+  const sumHon=`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px"><span>Combinado: <b>${brl(Hn.valor)}</b></span>${hx?`<span title="Salário-maternidade urbano: 30% de todo o benefício (${hx.parc} parcelas × ${brl(hx.base)}; salário mínimo vigente em ${new Date(hx.t).toLocaleDateString('pt-BR')}: ${brl(hx.sm)})">+ Adicional (30% de ${hx.parc} parcela(s) de ${brl(hx.base)}): <b>${brl(hx.v)}</b></span><span>Total: <b>${brl(tot)}</b></span>`:''}<span>Pago: <b>${brl(pago)}</b></span><span style="color:${tot&&falta<=0?'#2e7d32':'var(--ouro2)'}">${tot?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span></div>${hx?`<div style="font-size:12px;color:var(--mut);margin-top:4px">Adicional automático: salário-maternidade urbano — ${hx.por} em ${new Date(hx.t).toLocaleDateString('pt-BR')}: 30% de ${hx.parc} parcela(s) de ${brl(hx.base)} (salário mínimo vigente nessa data: ${brl(hx.sm)}${hx.base!==hx.sm?'; valor da parcela informado na ficha':''}).</div>`:''}`;
   const pagLista=Pg.length?Pg.map((x,i)=>`<div class="arq"><div class="t"><b>${brl(x.v)}</b><span>${x.d?new Date(x.d+'T12:00:00').toLocaleDateString('pt-BR'):''}${x.o?' · '+esc(x.o):''}</span></div><button class="perigo mini" data-pagx="${i}" title="Remover pagamento">−</button></div>`).join(''):'<div class="vazio" style="padding:6px">Nenhum pagamento registrado.</div>';
   const D=c.docs||[];
   const chkLista=D.length?`<div class="bar" style="height:8px;background:var(--bd);border-radius:5px;overflow:hidden;margin-bottom:6px"><i style="display:block;height:100%;background:var(--ouro);width:${Math.round(D.filter(x=>x.ok).length/D.length*100)}%"></i></div>`+D.map(x=>`<div class="arq"><label style="flex:1;display:flex;gap:8px;align-items:center;cursor:pointer;${x.ok?'text-decoration:line-through;color:var(--mut)':''}"><input type="checkbox" data-docok="${x.id}" ${x.ok?'checked':''}> ${esc(x.t)}</label><button class="perigo mini" data-docx="${x.id}" title="Remover">−</button></div>`).join(''):'<div class="vazio" style="padding:8px">Nenhum documento na lista.</div>';
