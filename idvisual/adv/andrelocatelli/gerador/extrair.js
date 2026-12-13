@@ -322,7 +322,8 @@ async function lerUm(files,st,extrator,mapa,box){
 }
 /* ---------- IA (opcional, desligada por padrão): completa o que o OCR não leu ---------- */
 const iaSync=()=>{try{return window.SYNC||(window.parent!==window?window.parent.SYNC:null)}catch(e){return null}};
-const iaLigada=()=>{try{return localStorage.getItem('ia.on')==='1'}catch(e){return false}};
+const iaLigada=()=>{try{return localStorage.getItem('ia.on')==='1'&&!(window.COFRE&&COFRE.demo)}catch(e){return false}};
+window.IA_LIGADA=iaLigada;
 const iaModelo=()=>{try{return localStorage.getItem('ia.modelo')||''}catch(e){return ''}};
 async function imagensParaIA(file){
   let cvs;

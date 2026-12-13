@@ -1,7 +1,9 @@
-# Leitura de documentos com IA — instalação (uma vez só)
+# IA no sistema (leitura de documentos + agente por cliente) — instalação (uma vez só)
 
-O site lê RG/CNH, comprovante de endereço e certidão primeiro com o **leitor local (OCR, grátis)**.
-Só quando falta algum campo — ou o CPF lido não fecha o dígito verificador — ele chama a IA.
+Uma única função (`ler-documento`) atende dois recursos:
+
+1. **Leitura de documentos:** o site lê RG/CNH, comprovante de endereço e certidão primeiro com o **leitor local (OCR, grátis)**. Só quando falta algum campo — ou o CPF lido não fecha o dígito verificador — ele chama a IA.
+2. **Agente de IA no Resumo de cada cliente:** um chat para tirar dúvidas sobre o caso. A conversa fica salva, criptografada, no registro do cliente (`sys-chat-…`), sincroniza com a nuvem e entra no backup. "Apagar cliente definitivamente" apaga a conversa junto.
 
 A chave do OpenRouter **fica só no Supabase** (segredo). Ela nunca vai para o repositório, que é público, nem para o navegador.
 
@@ -48,22 +50,30 @@ supabase functions deploy ler-documento
 ## 4. Ligar no site
 
 1. Entre no site e conecte a nuvem (☁).
-2. ⚙ → **Leitura de documentos com IA** → marque a caixa (vem **desligada**) e escolha o modelo.
+2. ⚙ → **Inteligência artificial** → marque a caixa (vem **desligada**) e escolha o modelo. Ela liga os dois recursos.
 3. Clique em **Testar conexão com a IA**. Deve aparecer "✔ Conectado" e a chave como configurada.
 4. Envie um documento fictício no *Novo cliente*. Campos preenchidos por IA aparecem marcados — **sempre confira com o documento**.
+5. Abra um cliente → aba **Resumo** → **Agente de IA** e faça uma pergunta.
 
 A opção é por aparelho (fica no navegador). Na demonstração ela fica indisponível.
 
+## O que o agente recebe
+
+- **Por padrão:** a data de hoje, o(s) serviço(s), se o cliente é representado, a data provável do parto (se houver) e os andamentos com datas. **Sem nome, CPF, RG, endereço ou telefone.**
+- **Com a caixa "Incluir dados do cliente" marcada** (vale só enquanto a tela está aberta): também nome, sexo, nascimento, nacionalidade, estado civil, profissão, cidade/UF, condição, as últimas anotações e os lembretes pendentes. **Nunca** CPF, RG, endereço completo nem telefone.
+- Vão ainda a sua pergunta e as últimas mensagens da conversa. Não digite CPF/RG na pergunta.
+- Ele não consulta a internet nem os autos: confira prazos, valores e jurisprudência na fonte oficial.
+
 ## Privacidade (LGPD)
 
-- A imagem do documento sai do seu navegador → função no Supabase → OpenRouter → provedor do modelo. Ela só é enviada quando algum campo faltou.
+- A imagem do documento (e, no agente, a sua pergunta e o contexto do caso) sai do seu navegador → função no Supabase → OpenRouter → provedor do modelo. Ela só é enviada quando algum campo faltou.
 - A Anthropic informa reter as entradas por até 30 dias; o Fable 5.2 não tem retenção zero. Considere avisar o cliente no contrato de honorários (tratamento de dados por serviço de IA).
 - A função só devolve os campos pedidos, descarta CPF com dígito inválido, datas impossíveis e texto com marcação.
 - O texto lido do documento é tratado como dado, nunca como instrução.
 
 ## Custo
 
-Sonnet 5.5: US$ 2 por milhão de tokens de entrada e US$ 10 por milhão de saída. Uma leitura típica (1 a 3 imagens) custa em geral uma fração de centavo de dólar. Acompanhe em *Activity* no OpenRouter.
+Sonnet 5.5: US$ 2 por milhão de tokens de entrada e US$ 10 por milhão de saída. Uma leitura típica (1 a 3 imagens) ou uma pergunta ao agente costuma custar uma fração de centavo de dólar. O limite por hora (`IA_LIMITE_HORA`) conta leituras e perguntas juntas. Acompanhe em *Activity* no OpenRouter.
 
 ## Problemas comuns
 

@@ -48,6 +48,14 @@ body.blur #cal .dppn{filter:blur(7px);user-select:none;-webkit-user-select:none}
 .gov .k{font-size:12px;color:var(--mut)}.gov .v{font-family:ui-monospace,Consolas,monospace;font-size:15px;word-break:break-all}
 /* arquivos */
 .arq{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--bd)}.arq:first-of-type{border-top:0}
+.chm{max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.chb{max-width:92%;padding:7px 10px;border-radius:10px;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.chb.u{align-self:flex-end;background:var(--sel);border:1px solid var(--warnbd)}
+.chb.a{align-self:flex-start;background:var(--up);border:1px solid var(--bd)}
+.chb.e{align-self:stretch;color:var(--red);border:1px dashed var(--red)}
+.chb small{display:block;color:var(--mut);font-size:10.5px;margin-top:3px}
+#chTxt{flex:1;min-width:0;min-height:46px;resize:vertical}
+
 .arq .ic{width:28px;height:28px;flex:none}.arq .t{flex:1;min-width:0}.arq .t b{display:block;overflow-wrap:anywhere;font-weight:600}.arq .t span{font-size:12px;color:var(--mut)}
 .tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--sel);border:1px solid var(--ouro);color:var(--ouro2);margin-right:5px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:9}.toast.on{opacity:1}
@@ -241,11 +249,11 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <div class="modal" id="cfg" hidden><div class="box"><h3>⚙ Configurações</h3><small style="color:var(--mut)">Cofre criptografado</small>
  <div class="sepa"><b class="lb">Alterar senha mestra</b><label>Senha atual</label><input type="password" id="pa" autocomplete="current-password"><label>Nova senha (mínimo 8 caracteres)</label><input type="password" id="pn1" autocomplete="new-password"><label>Repita a nova senha</label><input type="password" id="pn2" autocomplete="new-password"><div class="linha" style="margin-top:8px"><button id="bSenhaM">Alterar senha</button></div><small style="color:var(--mut)">Sem a senha mestra não há como recuperar os dados.</small><div class="erro" id="erroCfg"></div></div>
  <div class="sepa"><b class="lb">Sincronizar (nuvem)</b><div class="linha"><button id="cfgSinc">☁ Sincronizar agora</button></div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="auto"> Sincronizar automaticamente (ao salvar e ao abrir)</label><small style="color:var(--mut)" id="ult"></small></div>
- <div class="sepa"><b class="lb">Leitura de documentos com IA (opcional)</b>
-  <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:6px"><input type="checkbox" id="iaOn" style="margin-top:3px"><span>Usar IA quando o leitor automático não conseguir ler algum campo (RG/CNH, comprovante de endereço, certidão).</span></label>
+ <div class="sepa"><b class="lb">Inteligência artificial (opcional)</b>
+  <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:6px"><input type="checkbox" id="iaOn" style="margin-top:3px"><span>Ativar a IA: completa os campos que o leitor automático não conseguir ler (RG/CNH, comprovante de endereço, certidão) e liga o <b>agente de IA</b> no Resumo de cada cliente.</span></label>
   <label>Modelo</label><select id="iaModelo"><option value="">Padrão do servidor (Claude Sonnet 5.5)</option><option value="anthropic/claude-sonnet-5.5">Claude Sonnet 5.5 — mais barato</option><option value="anthropic/claude-fable-5.2">Claude Fable 5.2 — mais forte e mais caro</option></select>
   <div class="linha" style="margin-top:8px"><button class="sec" id="iaTesta">Testar conexão com a IA</button><span id="iaRes" style="font-size:12px"></span></div>
-  <small style="color:var(--mut);display:block;margin-top:6px">Só a imagem do documento em leitura é enviada, e só quando falta algum campo. Ela passa pelo OpenRouter até o provedor do modelo, que pode guardá-la por um período (a Anthropic informa 30 dias). Avise o cliente no contrato. Exige a nuvem conectada (☁) e a função publicada no Supabase.</small></div>
+  <small style="color:var(--mut);display:block;margin-top:6px">Leitura de documentos: só a imagem do documento em leitura é enviada, e só quando falta algum campo. Agente: vão a sua pergunta, as últimas mensagens e o contexto do caso — por padrão só serviço, andamentos e datas, sem nome, CPF ou endereço. Tudo passa pelo OpenRouter até o provedor do modelo, que pode guardar por um período (a Anthropic informa 30 dias). Avise o cliente no contrato. Exige a nuvem conectada (☁) e a função publicada no Supabase.</small></div>
  <div class="sepa"><b class="lb">Backup e restauração</b><div class="linha"><button class="sec" id="bExp">⬇ Baixar backup</button><label class="btn sec" style="margin:0;cursor:pointer">⬆ Restaurar backup<input type="file" id="fImp" accept=".json,application/json" hidden></label></div></div>
  <div class="sepa"><b class="lb">Este dispositivo</b><div class="linha"><button class="sec" id="bEsq">Esquecer a senha neste dispositivo</button></div></div>
  <div class="linha" style="margin-top:14px;justify-content:flex-end"><button class="sec" id="cfgX">Fechar</button></div></div></div>
@@ -255,16 +263,16 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="gerador/ocr/tesseract.min.js"></script>
 <script src="gerador/ocr/pdf.min.js"></script>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="gerador/sexo.js?v=202612130205"></script>
-<script src="gerador/extrair.js?v=202612130205"></script>
-<script src="cofre/cofre.js?v=202612130205"></script>
-<script src="cofre/supabase-config.js?v=202612130205"></script>
-<script src="cofre/sync.js?v=202612130205"></script>
-<script src="clientes/marcas.js?v=202612130205"></script>
+<script src="gerador/sexo.js?v=202612130309"></script>
+<script src="gerador/extrair.js?v=202612130309"></script>
+<script src="cofre/cofre.js?v=202612130309"></script>
+<script src="cofre/supabase-config.js?v=202612130309"></script>
+<script src="cofre/sync.js?v=202612130309"></script>
+<script src="clientes/marcas.js?v=202612130309"></script>
 <script>window.SHELL=true</script>
-<script src="clientes/clientes.js?v=202612130205"></script>
+<script src="clientes/clientes.js?v=202612130309"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="processos/nucleo.js?v=202612130205"></script>
-<script src="shell.js?v=202612130205"></script>
+<script src="processos/nucleo.js?v=202612130309"></script>
+<script src="shell.js?v=202612130309"></script>
 </body></html>

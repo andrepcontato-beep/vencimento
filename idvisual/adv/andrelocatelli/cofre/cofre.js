@@ -103,6 +103,10 @@ const COFRE={
   /* Processos & DJEN + configurações do escritório: registro especial 'sys-processos' (criptografado, sincroniza e entra no backup como os clientes) */
   async processos(){const x=await get('clientes','sys-processos');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
   async salvarProcessos(o){await put('clientes',{id:'sys-processos',u:Date.now(),...await cifraJSON({id:'sys-processos',D:o.D,C:o.C})});avisa()},
+  /* conversa com o agente de IA de cada cliente: registro especial 'sys-chat-<id>' (criptografado, sincroniza e entra no backup) */
+  async chat(cid){const x=await get('clientes','sys-chat-'+cid);if(!x||x.apagado)return[];try{return(await decifraJSON(x)).m||[]}catch(e){return[]}},
+  async salvarChat(cid,m){await put('clientes',{id:'sys-chat-'+cid,u:Date.now(),...await cifraJSON({id:'sys-chat-'+cid,cid,m:(m||[]).slice(-200)})});avisa()},
+  async limparChat(cid){await put('clientes',{id:'sys-chat-'+cid,u:Date.now(),apagado:true});avisa()},
   async obter(id){const x=await get('clientes',id);return x?decifraJSON(x):null},
   async salvar(c,o){o=o||{};if(!c.id)c.id=uid();
     const prev=await COFRE.obter(c.id);c.atualizado=Date.now();if(!c.criado)c.criado=c.atualizado;
@@ -115,8 +119,8 @@ const COFRE={
   async restaurar(hid){const x=await get('historico',hid);if(!x)throw new Error('Entrada não encontrada.');const e=await decifraJSON(x);
     if(e.arq){await COFRE.marcarArquivo(e.arq,false);await put('historico',{id:uid(),cid:x.cid,t:Date.now(),...await cifraJSON({resumo:['Arquivo restaurado: '+(e.arqNome||'')]})});return 'arquivo'}
     const atual=await COFRE.obter(x.cid)||{};const c=Object.assign({},e.antes);c.criado=atual.criado||c.criado;await COFRE.salvar(c,{restauracao:true});return 'cliente'},
-  async apagarDefinitivo(id){for(const a of await COFRE.arquivos(id,true))await del('arquivos',a.id);for(const h of await COFRE.historico(id))await del('historico',h.id);await put('clientes',{id,u:Date.now(),apagado:true});avisa()},
-  async excluir(id){for(const a of await COFRE.arquivos(id,true))await del('arquivos',a.id);for(const h of await COFRE.historico(id))await del('historico',h.id);await del('clientes',id)},
+  async apagarDefinitivo(id){await put('clientes',{id:'sys-chat-'+id,u:Date.now(),apagado:true});for(const a of await COFRE.arquivos(id,true))await del('arquivos',a.id);for(const h of await COFRE.historico(id))await del('historico',h.id);await put('clientes',{id,u:Date.now(),apagado:true});avisa()},
+  async excluir(id){await put('clientes',{id:'sys-chat-'+id,u:Date.now(),apagado:true});for(const a of await COFRE.arquivos(id,true))await del('arquivos',a.id);for(const h of await COFRE.historico(id))await del('historico',h.id);await del('clientes',id)},
   /* procura por CPF (só dígitos) */
   async porCpf(cpf){const d=String(cpf||'').replace(/\D/g,'');if(d.length!==11)return null;return(await COFRE.listar()).find(c=>!c.excluido&&String(c.cpf||'').replace(/\D/g,'')===d)||null},
 

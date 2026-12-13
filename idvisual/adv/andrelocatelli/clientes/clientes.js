@@ -241,7 +241,6 @@ const CAMPOS=[['nome','Nome completo'],['cpf','CPF (é o login do gov.br)'],['rg
 const ETAPAS=[['Contrato',['Assinar contrato','Contrato assinado']],['Documentos',['Aguardando docs do cliente','Documentos recebidos','Atualizar dados cadastrais','Aguardando atualização cadastral','Refazer senha']],['Gestação',['Aguardando parto','Guia paga']],['Protocolo',['Aguardando protocolar','Protocolado','Cumprimento de exigência','Aguardando análise do INSS']],['Perícia',['Aguardando agendamento médico','Perícia agendada','Aguardando perícia','Aguardando laudo médico']],['Decisão',['Deferido','Indeferido','Recurso protocolado','Aguardando recurso']],['Outros',['Entrar em contato com o cliente','Benefício implantado','Arquivado']]];
 const ANDAMENTOS=ETAPAS.flatMap(x=>x[1]);
 const ORIGENS=['Orgânico','Indicação','Escritório','Captação'];   /* lista fácil de parametrizar no futuro */
-const DOCS_PADRAO=['RG / CNH','CPF','Comprovante de endereço','Procuração assinada','Contrato assinado','Declaração de hipossuficiência','CNIS','Certidão de nascimento','Laudo / atestado médico','Documentos rurais (prova material)'];
 /* padroniza o texto digitado para o andamento padrão mais próximo (sem acento/maiúscula; sinônimos). Se não reconhecer, mantém o texto. */
 const semAc=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]+/g,' ').replace(/\s+/g,' ').trim();
 const SINON=[[/^(assinar|colher assinatura|enviar contrato)|contrato.*(para|pra) assinar|falta assinar/,'Assinar contrato'],[/contrato.*(assinad|firmad)|assinou.*contrato/,'Contrato assinado'],
@@ -310,6 +309,27 @@ function campo(k,r,c,pre){pre=pre||'';const dk=pre+k;
   return `<div><label>${r}</label><input type="${k==='fnasc'||k==='nasc'?'date':'text'}" data-k="${dk}" value="${esc(c[k])}"></div>`;
 }
 const TESTE=document.documentElement.classList.contains('alltabs');
+/* ---------- agente de IA (conversa por cliente; histórico criptografado em 'sys-chat-<id>') ---------- */
+const chFull=new Set();   /* clientes com "incluir dados do cliente" marcado (vale só enquanto a tela está aberta) */
+const chFmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^(\s*)[-*] /gm,'$1• ').replace(/\n/g,'<br>');
+const chQuando=t=>{try{return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
+const chBolhas=m=>m.map(x=>`<div class="chb ${x.r==='u'?'u':'a'}">${x.r==='u'?esc(x.t).replace(/\n/g,'<br>'):chFmt(x.t)}<small>${chQuando(x.d)}${x.r==='a'&&x.m?' · '+esc(String(x.m).split('/').pop()):''}</small></div>`).join('');
+/* O que sai do navegador: por padrão SÓ serviço, andamentos e datas (sem nome, CPF, RG, endereço, telefone). Com a caixa marcada, entram também dados pessoais e as anotações — mas nunca CPF, RG, endereço ou telefone. */
+function ctxIa(c,full){
+  const L=[],dt=t=>new Date(t).toLocaleDateString('pt-BR');
+  L.push('Data de hoje: '+dt(Date.now()));
+  L.push('Serviço(s): '+((c.beneficios||[]).join('; ')||'não definido'));
+  L.push('Cliente representado (menor ou incapaz): '+(c.repr?'sim':'não'));
+  if(c.dpp)L.push('Data provável do parto: '+brDia(c.dpp));
+  const A=c.andamento||[];
+  if(A.length){L.push('Andamentos (do mais antigo ao mais recente):');A.slice(-15).forEach(x=>L.push('- '+dt(x.t)+': '+x.e))}else L.push('Andamentos: nenhum registrado');
+  if(full){
+    L.push('--- Dados do cliente (incluídos por escolha do advogado) ---');
+    [['nome','Nome'],['sexo','Sexo'],['nasc','Nascimento'],['nac','Nacionalidade'],['ec','Estado civil'],['prof','Profissão'],['cid','Cidade/UF'],['cond','Condição']].forEach(([k,r])=>{if(c[k])L.push(r+': '+c[k])});
+    const N=(c.tlNotas||[]).slice(-10);if(N.length){L.push('Anotações do advogado:');N.forEach(n=>L.push('- '+(n.d||'')+': '+String(n.t||'').slice(0,300)))}
+    const Lm=(c.lembretes||[]).filter(l=>!l.ok).slice(0,8);if(Lm.length){L.push('Lembretes pendentes:');Lm.forEach(l=>L.push('- '+(l.d||'')+': '+String(l.t||'').slice(0,120)))}
+  }
+  return L.join('\n').slice(0,5900)}
 let aba='resumo',ed=new Set(),mod=false,dadosAb=false,andSel='';
 function novoSel(){srvAberto=false;aba='resumo';ed.clear();mod=false;dadosAb=false;andSel=''}
 const ABAS=[['resumo','Resumo'],['servicos','Serviços'],['andamento','Andamento'],['documentos','Documentos'],['honorarios','Honorários'],['agenda','Agenda'],['historico','Histórico']];
@@ -318,6 +338,7 @@ async function painel(){
   if(!sel){P.innerHTML=`<div class="marca"><div class="vazio" style="position:relative;padding:40px 10px;font-size:15px">Selecione um cliente na lista ou clique em “+ Novo cliente”.</div></div>`;return}
   const c=clientes.find(x=>x.id===sel);if(!c){P.innerHTML='';return}
   const arqs=await COFRE.arquivos(c.id),hist=await COFRE.historico(c.id);
+  const chMsgs=await COFRE.chat(c.id),chOn=!!(window.IA_LIGADA&&IA_LIGADA());
   const docs=c.repr?DOCS.filter(d=>d[0]==='previdenciario-incapaz'):DOCS;
   const EC=(k,tit,corpo,cls)=>`<div class="card ec${cls?' '+cls:''}${ed.has(k)?'':' lock'}" data-ec="${k}"><h2>${tit}<span class="esp"></span><button type="button" class="sec mini nolock" data-edit="${k}"${k==='serv'?' id="bSrvEd"':''}>${ed.has(k)?'▴ Fechar':'✎ Editar'}</button></h2>${corpo}</div>`;
   const A=c.andamento||[],atual=A.length?A[A.length-1]:null;
@@ -325,14 +346,11 @@ async function painel(){
   const zap=zapDe(c),mks=mkDe(c);
   const sumHon=`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px"><span>Combinado: <b>${brl(Hn.valor)}</b></span>${hx?`<span title="Salário-maternidade urbano: 30% de todo o benefício (${hx.parc} parcelas × ${brl(hx.base)}; salário mínimo vigente em ${new Date(hx.t).toLocaleDateString('pt-BR')}: ${brl(hx.sm)})">+ Adicional (30% de cada parcela: ${hx.parc} × ${brl(hx.base*0.3)}): <b>${brl(hx.v)}</b></span><span>Total: <b>${brl(tot)}</b></span>`:''}<span>Pago: <b>${brl(pago)}</b></span><span style="color:${tot&&falta<=0?'#2e7d32':'var(--ouro2)'}">${tot?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span></div>${hx?`<div style="font-size:12px;color:var(--mut);margin-top:4px">Adicional automático: salário-maternidade urbano — ${hx.por} em ${new Date(hx.t).toLocaleDateString('pt-BR')}: 30% de cada uma das ${hx.parc} parcelas de ${brl(hx.base)} (salário mínimo vigente nessa data: ${brl(hx.sm)}${hx.base!==hx.sm?'; valor da parcela informado na ficha':''}).</div>`:''}`;
   const pagLista=Pg.length?Pg.map((x,i)=>`<div class="arq"><div class="t"><b>${brl(x.v)}</b><span>${x.d?new Date(x.d+'T12:00:00').toLocaleDateString('pt-BR'):''}${x.o?' · '+esc(x.o):''}</span></div><button class="perigo mini" data-pagx="${i}" title="Remover pagamento">−</button></div>`).join(''):'<div class="vazio" style="padding:6px">Nenhum pagamento registrado.</div>';
-  const D=c.docs||[];
-  const chkLista=D.length?`<div class="bar" style="height:8px;background:var(--bd);border-radius:5px;overflow:hidden;margin-bottom:6px"><i style="display:block;height:100%;background:var(--ouro);width:${Math.round(D.filter(x=>x.ok).length/D.length*100)}%"></i></div>`+D.map(x=>`<div class="arq"><label style="flex:1;display:flex;gap:8px;align-items:center;cursor:pointer;${x.ok?'text-decoration:line-through;color:var(--mut)':''}"><input type="checkbox" data-docok="${x.id}" ${x.ok?'checked':''}> ${esc(x.t)}</label><button class="perigo mini" data-docx="${x.id}" title="Remover">−</button></div>`).join(''):'<div class="vazio" style="padding:8px">Nenhum documento na lista.</div>';
-  const chkCont=D.length?D.filter(x=>x.ok).length+' de '+D.length:'';
-  /* checklist do Resumo = só o que realmente está anexado (clicável: abre o documento em outra aba) */
-  const TIPOS_ANEXO=[['Documento pessoal (RG/CNH)',/identidade|\brg\b|cnh|habilita|documento (pessoal|com foto)/],['Comprovante de endereço',/endere|comprovante|conta de (luz|agua)|energia/],['Certidão de nascimento',/certida|nascimento/]];
-  const tipoAnexo=a=>{const n=semAc(a.nome);if(/certida|nascimento/.test(n))return 2;if(TIPOS_ANEXO[1][1].test(n))return 1;if(TIPOS_ANEXO[0][1].test(n))return 0;return -1};
-  const chkAnexos=(()=>{const L=TIPOS_ANEXO.map(([t],i)=>({t,F:arqs.filter(a=>tipoAnexo(a)===i)})).filter(x=>x.F.length);
-    return L.length?L.map(x=>`<div class="arq"><div class="t"><b>✔ ${x.t}</b></div>${x.F.map((a,i)=>`<button type="button" class="sec mini" data-abrir="${a.id}" title="Abrir ${esc(a.nome)} em outra aba">${x.F.length>1?'Abrir '+(i+1):'Abrir'} ↗</button>`).join('')}</div>`).join(''):'<div class="vazio" style="padding:8px">Nenhum documento pessoal anexado ainda.</div>'})();
+  const chatCard=`<div class="card" id="cChat"><h2>Agente de IA<span class="esp"></span>${chMsgs.length?'<button type="button" class="sec mini" id="chLimpa" title="Apagar esta conversa">Limpar</button>':''}</h2>
+    <div class="chm" id="chMsgs">${chMsgs.length?chBolhas(chMsgs):`<div class="vazio" style="padding:14px 6px">${chOn?'Tire dúvidas ou peça ajuda sobre este caso. A conversa fica salva neste cliente.':'Ligue a IA em ⚙ → “Inteligência artificial” para conversar com o agente sobre este caso.'}</div>`}</div>
+    ${chOn?`<label style="display:flex;gap:8px;align-items:center;font-size:12px;cursor:pointer;margin:0 0 6px"><input type="checkbox" id="chDados" ${chFull.has(c.id)?'checked':''}> Incluir dados do cliente (nome, sexo, profissão, cidade, anotações)</label>
+    <div class="linha"><textarea id="chTxt" maxlength="4000" placeholder="Pergunte sobre este caso… (Enter envia · Shift+Enter quebra a linha)"></textarea><button type="button" id="chEnv">Enviar</button></div>
+    <div class="rod" style="margin:6px 0 0">Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. A IA pode errar: confira na fonte oficial.</div>`:''}</div>`;
   const Ls=[...(c.lembretes||[])].sort((a,b)=>(a.d||'')<(b.d||'')?-1:1);
   const prazos=[];Ls.filter(l=>!l.ok&&l.d).slice(0,6).forEach(l=>{const n=diasAte(l.d);prazos.push(`<div class="arq"><div class="t"><b>${esc(l.t)}</b><span style="${n<0?'color:var(--red)':''}">${brDia(l.d)}${n===0?' · hoje':n<0?' · atrasado':' · em '+n+' dia(s)'}</span></div></div>`)});
   if(c.dpp){const n=diasAte(c.dpp);prazos.unshift(`<div class="arq"><div class="t"><b>🤰 Parto previsto</b><span>${brDia(c.dpp)}${n>=0?' · em '+n+' dia(s)':' · há '+(-n)+' dia(s)'}${n>=0&&n<=30?' · pedido liberado desde '+brDia(somaDias(c.dpp,-28)):''}</span></div></div>`)}
@@ -371,7 +389,7 @@ async function painel(){
    <div class="duo">
     <div><div class="card"><h2>Situação</h2>${atual?`<div style="font-size:16px"><b>${esc(atual.e)}</b></div><div style="color:var(--mut);font-size:13px;margin-top:2px">desde ${new Date(atual.t).toLocaleDateString('pt-BR')} · há ${diasAt} dia(s)${diasAt>30&&!FINAIS.includes(atual.e)?' <b style="color:var(--red)">· parado</b>':''}</div>`:'<div class="vazio" style="padding:8px">Nenhum andamento registrado.</div>'}</div>
       <div class="card"><h2>Prazos e agenda</h2>${prazos.length?prazos.join(''):'<div class="vazio" style="padding:8px">Nada agendado.</div>'}</div>
-      <div class="card"><h2>Checklist de documentos</h2>${chkAnexos}</div></div>
+      ${chatCard}</div>
     <div><div class="card"><h2>Honorários</h2>
       ${Hn.valor||Hn.obs||hx?`<div style="font-size:13px">${Hn.obs?esc(Hn.obs):''}</div>`:''}${pagLista}${sumHon}</div>
       <div class="card"><h2>Linha do tempo <span class="esp"></span></h2>${tlItens}
@@ -412,16 +430,12 @@ async function painel(){
   </div></div>
 
   <div class="tabp${aba==='documentos'?' on':''}" data-tab="documentos"><div class="duo">
-   <div class="card"><h2>Checklist de documentos <span class="esp"></span><span style="font-weight:400;color:var(--mut);text-transform:none;letter-spacing:0">${chkCont}</span></h2>${chkLista}
-    <div class="cats" style="margin-top:8px">${DOCS_PADRAO.filter(n=>!D.some(x=>x.t===n)).map(n=>`<button class="cat" data-docadd="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>
-    <div class="linha" style="margin-top:8px"><input type="text" id="docTxt" placeholder="Outro documento…" style="flex:1;min-width:200px"><button class="mini" id="bDocAdd">+</button></div></div>
    <div class="card" id="cGerar"><h2>Gerar documentos</h2>
     <div class="linha"><select id="selDoc" style="flex:1;min-width:220px">${docs.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button id="bGerar">Abrir no gerador →</button></div>
     <div class="rod" style="margin:8px 0 0">Os dados do cliente entram preenchidos; você só escolhe a data.</div></div>
-  </div>
   <div class="card"><h2>Arquivos <span class="esp"></span><label class="btn mini" style="margin:0;cursor:pointer">+ Adicionar<input type="file" id="fAdd" multiple hidden></label></h2>
     ${arqs.length?arqs.map(a=>`<div class="arq">${icone(a.nome)}<div class="t"><b>${esc(a.nome)}</b><span>${a.origem?`<span class="tag">${esc(a.origem)}</span>`:''}${fmtData(a.data)} · ${fmtTam(a.tamanho)}</span></div>${/\.(pdf|jpe?g|png|webp|gif)$/i.test(a.nome)?`<button class="sec mini" data-ver="${a.id}">Ver</button>`:''}<button class="sec mini" data-baixar="${a.id}">Baixar</button><button class="perigo mini" data-del="${a.id}">Excluir</button></div>`).join(''):'<div class="vazio">Nenhum arquivo guardado.</div>'}
-  </div></div>
+  </div></div></div>
 
   <div class="tabp${aba==='honorarios'?' on':''}" data-tab="honorarios"><div class="duo">
    ${EC('hon','Informações contratuais',`<div class="linha"><div style="flex:1;min-width:130px"><label style="margin-top:0">Valor combinado (R$)</label><input type="text" id="honVal" inputmode="decimal" placeholder="0,00" value="${Hn.valor?esc(Number(Hn.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}"></div>
@@ -479,10 +493,35 @@ async function painel(){
   $('#bTlAdd').onclick=async()=>{const t=$('#tlTxt').value.trim();if(!t)return toast('Escreva a anotação');dados();(c.tlNotas=c.tlNotas||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,d:$('#tlData').value||hoje()});await salvaCl()};
   $('#tlTxt').onkeydown=e=>{if(e.key==='Enter')$('#bTlAdd').click()};
   P.querySelectorAll('[data-tlx]').forEach(b=>b.onclick=async()=>{dados();c.tlNotas=(c.tlNotas||[]).filter(n=>n.id!==b.dataset.tlx);await salvaCl()});
-  const addDoc=async t=>{t=String(t||'').trim();if(!t)return;dados();c.docs=c.docs||[];if(c.docs.some(x=>x.t.toLowerCase()===t.toLowerCase()))return toast('Já está na lista');c.docs.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,ok:false});await salvaCl()};
-  P.querySelectorAll('[data-docadd]').forEach(b=>b.onclick=()=>addDoc(b.dataset.docadd));$('#bDocAdd').onclick=()=>addDoc($('#docTxt').value);$('#docTxt').onkeydown=e=>{if(e.key==='Enter')addDoc(e.target.value)};
-  P.querySelectorAll('[data-docok]').forEach(k=>k.onchange=async()=>{dados();const d=(c.docs||[]).find(x=>x.id===k.dataset.docok);if(d){d.ok=k.checked;await salvaCl()}});
-  P.querySelectorAll('[data-docx]').forEach(b=>b.onclick=async()=>{dados();c.docs=(c.docs||[]).filter(x=>x.id!==b.dataset.docx);await salvaCl()});
+  {const box=$('#chMsgs');if(box)box.scrollTop=box.scrollHeight;
+   const lim=$('#chLimpa');if(lim)lim.onclick=async()=>{if(!confirm('Apagar toda a conversa deste cliente com o agente de IA?'))return;await COFRE.limparChat(c.id);painel()};
+   const bEnv=$('#chEnv'),tx=$('#chTxt');
+   if(bEnv&&tx){
+    $('#chDados').onchange=e=>{if(e.target.checked)chFull.add(c.id);else chFull.delete(c.id)};
+    const envia=async()=>{
+      const q=tx.value.trim();if(!q||bEnv.disabled)return;
+      const cid=c.id,completo=chFull.has(cid);bEnv.disabled=true;tx.disabled=true;
+      const cx=$('#chMsgs');const vz=cx.querySelector('.vazio');if(vz)vz.remove();
+      cx.insertAdjacentHTML('beforeend',`<div class="chb u" id="chPend">${esc(q).replace(/\n/g,'<br>')}</div><div class="chb a" id="chPens"><i>Pensando…</i></div>`);cx.scrollTop=cx.scrollHeight;
+      try{
+        const hist=await COFRE.chat(cid);
+        /* manda só as últimas mensagens que cabem no limite do servidor, começando por uma pergunta */
+        const todas=[...hist,{r:'u',t:q}].map(x=>({r:x.r,t:String(x.t).slice(0,4000)}));
+        let tot=0,k=todas.length;while(k>0&&todas.length-k<13&&tot+todas[k-1].t.length<=20000){tot+=todas[k-1].t.length;k--}
+        const env=todas.slice(k);while(env.length&&env[0].r!=='u')env.shift();
+        let mdl='';try{mdl=localStorage.getItem('ia.modelo')||''}catch(e){}
+        const r=await SYNC.chamarFuncao('ler-documento',{acao:'chat',mensagens:env,contexto:ctxIa(c,completo),modelo:mdl||undefined});
+        const novo=[...hist,{r:'u',t:q,d:Date.now()},{r:'a',t:r.resposta,d:Date.now(),m:r.modelo}];
+        await COFRE.salvarChat(cid,novo);
+        const c2=$('#chMsgs');if(sel===cid&&c2){c2.innerHTML=chBolhas(novo);c2.scrollTop=c2.scrollHeight;const t2=$('#chTxt');if(t2){t2.value='';t2.disabled=false;t2.focus()}const b2=$('#chEnv');if(b2)b2.disabled=false;
+          if(!$('#chLimpa')){const h2=$('#cChat h2');if(h2)h2.insertAdjacentHTML('beforeend','<button type="button" class="sec mini" id="chLimpa" title="Apagar esta conversa">Limpar</button>');const l2=$('#chLimpa');if(l2)l2.onclick=async()=>{if(!confirm('Apagar toda a conversa deste cliente com o agente de IA?'))return;await COFRE.limparChat(cid);painel()}}}
+      }catch(e){
+        const c2=$('#chMsgs');if(sel===cid&&c2){const p1=$('#chPend'),p2=$('#chPens');if(p1)p1.remove();if(p2)p2.remove();
+          c2.insertAdjacentHTML('beforeend',`<div class="chb e">${esc(e.message||'Não consegui falar com a IA.')}</div>`);c2.scrollTop=c2.scrollHeight;
+          const t2=$('#chTxt');if(t2){t2.disabled=false;t2.value=q;t2.focus()}const b2=$('#chEnv');if(b2)b2.disabled=false}
+      }};
+    bEnv.onclick=envia;tx.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();envia()}};
+   }}
   $('#bLemAdd').onclick=async()=>{const t=$('#lemTxt').value.trim(),d=$('#lemData').value;if(!t)return toast('Escreva o lembrete');if(!d)return toast('Escolha a data');dados();(c.lembretes=c.lembretes||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,d});await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel();toast('Lembrete agendado')};
   $('#lemTxt').onkeydown=e=>{if(e.key==='Enter')$('#bLemAdd').click()};
   P.querySelectorAll('[data-lemok]').forEach(k=>k.onchange=async()=>{dados();const l=(c.lembretes||[]).find(z=>z.id===k.dataset.lemok);if(l){l.ok=k.checked;await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel()}});
@@ -494,10 +533,6 @@ async function painel(){
   if($('#bApagaSenha'))$('#bApagaSenha').onclick=async()=>{if(!confirm('Apagar a senha do gov.br deste cliente?'))return;dados();delete c.govSenha;await COFRE.salvar(c);clientes=await COFRE.listar();painel();toast('Senha apagada')};
   $('#fAdd').onchange=async e=>{for(const f of e.target.files)await COFRE.addArquivo(c.id,{nome:f.name,tipo:f.type,origem:'Adicionado',blob:f});painel();toast('Arquivo(s) guardado(s)')};
   P.querySelectorAll('[data-baixar]').forEach(b=>b.onclick=async()=>{const a=arqs.find(x=>x.id===b.dataset.baixar),bl=await COFRE.lerArquivo(a.id),u=document.createElement('a');u.href=URL.createObjectURL(bl);u.download=a.nome;document.body.appendChild(u);u.click();setTimeout(()=>{URL.revokeObjectURL(u.href);u.remove()},4000)});
-  P.querySelectorAll('[data-abrir]').forEach(b=>b.onclick=async()=>{const a=arqs.find(x=>x.id===b.dataset.abrir);if(!a)return;const w=window.open('','_blank');
-    try{let bl=await COFRE.lerArquivo(a.id);const pdf=/\.pdf$/i.test(a.nome);bl=new Blob([bl],{type:pdf?'application/pdf':(bl.type&&bl.type.startsWith('image/')?bl.type:'image/'+(a.nome.split('.').pop().toLowerCase().replace('jpg','jpeg')))});const url=URL.createObjectURL(bl);
-      if(w){w.location.href=url;setTimeout(()=>URL.revokeObjectURL(url),120000)}else{URL.revokeObjectURL(url);const v=P.querySelector('[data-ver="'+a.id+'"]');if(v)v.click();else toast('Permita pop-ups para abrir em outra aba')}}
-    catch(e){if(w)w.close();toast('Não consegui abrir o arquivo')}});
   P.querySelectorAll('[data-ver]').forEach(b=>b.onclick=async()=>{const a=arqs.find(x=>x.id===b.dataset.ver);let bl=await COFRE.lerArquivo(a.id);const pdf=/\.pdf$/i.test(a.nome);bl=new Blob([bl],{type:pdf?'application/pdf':(bl.type&&bl.type.startsWith('image/')?bl.type:'image/'+(a.nome.split('.').pop().toLowerCase().replace('jpg','jpeg')))});const url=URL.createObjectURL(bl),m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;flex-direction:column;padding:12px;gap:8px';m.innerHTML=`<div style="display:flex;gap:10px;align-items:center;color:#fff"><b style="flex:1;overflow-wrap:anywhere">${esc(a.nome)}</b><button id="mFecha">Fechar ✕</button></div>`+(pdf?`<iframe src="${url}" style="flex:1;border:0;background:#fff;border-radius:6px"></iframe>`:`<div style="flex:1;overflow:auto;text-align:center"><img src="${url}" style="max-width:100%;border-radius:6px"></div>`);document.body.appendChild(m);const f=()=>{m.remove();URL.revokeObjectURL(url)};m.querySelector('#mFecha').onclick=f;m.onclick=e=>{if(e.target===m)f()}});
   P.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este arquivo? Ele fica registrado no histórico e pode ser restaurado.'))return;await COFRE.arquivoParaLixeira(b.dataset.del);histAberto=true;painel()});
   $('#detHist').ontoggle=e=>{histAberto=e.target.open};
