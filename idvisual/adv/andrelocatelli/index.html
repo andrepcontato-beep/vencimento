@@ -135,7 +135,8 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 .gh{display:flex;gap:6px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;cursor:pointer;color:var(--ouro2);font-weight:700;padding:8px 4px 5px;margin-top:6px}
 .gh.g1{text-transform:uppercase;letter-spacing:.05em;font-size:12px}.gh.g2{font-size:12px;padding-left:14px;color:var(--mut);margin-top:2px;border-bottom-style:dashed}
 .gh i{margin-left:auto;font-style:normal;background:var(--sel);color:var(--ouro2);border-radius:10px;padding:0 8px;font-size:11px}.gh .gs{width:12px;color:var(--mut)}
-</style></head><script>try{if(/[?&]demo=1/.test(location.search)||sessionStorage.getItem("demo")==="1"){document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
+</style><script>try{var _q=(location.search.match(/[?&]tema=(\w+)/)||[])[1];if(_q==='apple')sessionStorage.setItem('tema','apple');else if(_q)sessionStorage.removeItem('tema');if(sessionStorage.getItem('tema')==='apple'){document.documentElement.classList.add('apple');var _l=document.createElement('link');_l.rel='stylesheet';_l.href='tema-apple.css?v=202612122358';document.head.appendChild(_l);if(window.top===window)document.addEventListener('DOMContentLoaded',function(){var a=document.createElement('a');a.className='temaBack';a.href='?tema=padrao';a.textContent='Voltar ao visual padrão';document.body.appendChild(a)})}}catch(e){}</script>
+</head><script>try{if(/[?&]demo=1/.test(location.search)||sessionStorage.getItem("demo")==="1"){document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
 <body>
 
 <section id="login" hidden>
@@ -244,15 +245,15 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="gerador/ocr/tesseract.min.js"></script>
 <script src="gerador/ocr/pdf.min.js"></script>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="gerador/sexo.js?v=202612111715"></script>
-<script src="gerador/extrair.js?v=202612111715"></script>
-<script src="cofre/cofre.js?v=202612111715"></script>
-<script src="cofre/supabase-config.js?v=202612111715"></script>
-<script src="cofre/sync.js?v=202612111715"></script>
-<script src="clientes/marcas.js?v=202612111715"></script>
+<script src="gerador/sexo.js?v=202612122358"></script>
+<script src="gerador/extrair.js?v=202612122358"></script>
+<script src="cofre/cofre.js?v=202612122358"></script>
+<script src="cofre/supabase-config.js?v=202612122358"></script>
+<script src="cofre/sync.js?v=202612122358"></script>
+<script src="clientes/marcas.js?v=202612122358"></script>
 <script>window.SHELL=true</script>
-<script src="clientes/clientes.js?v=202612111715"></script>
+<script src="clientes/clientes.js?v=202612122358"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="shell.js?v=202612111715"></script>
+<script src="shell.js?v=202612122358"></script>
 </body></html>
