@@ -21,7 +21,7 @@ async function abreApp(){
   $('#login').hidden=true;$('#shell').hidden=false;noApp=true;
   try{sessionStorage.setItem('loc.entrou','1')}catch(e){}
   if(!abreApp.ok){abreApp.ok=true;relogio();setInterval(relogio,1000)}
-  if(window.NUCLEO){try{await NUCLEO.iniciarCofre()}catch(e){console.warn(e)}}
+  if(window.NUCLEO){try{await NUCLEO.iniciarCofre();if(COFRE.demo)await NUCLEO.semeiaDemo(await COFRE.listar())}catch(e){console.warn(e)}}
   await window.CLI.entra();
   const h=(location.hash||'').replace('#','');ir(['painel','clientes','fin','modelos','certidoes','proc','calc','esc','changelog'].includes(h)?h:'painel');
   procBadge();if(window.NUCLEO)NUCLEO.autoCaptura().then(r=>{procBadge();if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s) — veja em Processos')}).catch(()=>{});

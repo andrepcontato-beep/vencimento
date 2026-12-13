@@ -143,6 +143,7 @@ function sugere(texto,tribunal){
   const audiencia=au?{data:`${au[3]}-${au[2]}-${au[1]}`,hora:au[4]?z(au[4])+':'+au[5]:''}:null;
   return{...s,tipo,relevante,audiencia}}
 async function capturar(op={}){
+  if(DEMO)throw new Error('Na demonstração a captura do DJEN fica desligada (os dados são fictícios).');
   const fim=iso(new Date());let ini;
   if(op.desde)ini=op.desde;else if(D.ultimaCaptura&&!op.completo)ini=iso(mais(dt(D.ultimaCaptura),-3));else ini=iso(mais(new Date(),-(C.captura.janelaDias||90)));
   let novas=0,total=0;const erros=[];
@@ -159,6 +160,7 @@ async function capturar(op={}){
   if(novas&&C.avisos.navegador&&C.avisos.novaPub)notifica('DJEN: '+novas+' publicação(ões) nova(s)','Abra Processos para revisar e lançar os prazos.');
   return{novas,total,erros,ini,fim}}
 function precisaCapturar(){
+  if(DEMO)return false;
   if(!C.captura.auto||!C.oabs.length)return false;if(!D.ultimaCaptura)return true;
   const ult=new Date(D.ultimaCaptura),ag=new Date();
   return C.captura.horas.some(h=>{const[a,b]=h.split(':').map(Number);const m=new Date(ag.getFullYear(),ag.getMonth(),ag.getDate(),a,b);return m<=ag&&m>ult})||ag-ult>12*3600e3}
@@ -204,7 +206,23 @@ async function zapEnviar(tel,txt){const ph=soNum(tel);if(!ph)throw new Error('Cl
   if(!zapPronto()){return{via:'link',url:linkZap(tel,txt)}}
   await zapChama('envio',ph,txt);return{via:'api'}}
 
-window.NUCLEO={get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
+/* Demonstração: publicações, processos e prazos FICTÍCIOS (a demo não consulta o DJEN) */
+async function semeiaDemo(clientes){
+  if(!DEMO||D.demoSemeado||Object.keys(D.pubs).length||D.prazos.length)return false;
+  const h=new Date(),dia=n=>iso(mais(h,n)),cl=clientes||[],cid=i=>cl[i]?cl[i].id:null,nm=i=>cl[i]?cl[i].nome:'Parte autora';
+  const P=[
+   {n:'5001234-56.2026.8.09.0123',t:'TJGO',cls:'Procedimento Do Juizado Especial Cível',org:'1ª Vara Cível de Piracanjuba',d:-1,txt:'Vistos. Julgo procedente o pedido formulado na inicial para condenar a requerida ao pagamento de indenização. Intimem-se as partes da sentença.',i:0,tc:'Intimação'},
+   {n:'5002345-67.2026.4.01.3500',t:'TRF1',cls:'Procedimento Comum Cível',org:'2ª Vara Federal Cível da SJGO',d:-3,txt:'Cite-se o INSS para, querendo, apresentar contestação no prazo de 30 (trinta) dias.',i:1,tc:'Citação'},
+   {n:'5003456-78.2026.8.09.0123',t:'TJGO',cls:'Cumprimento De Sentença',org:'Vara de Família e Sucessões de Piracanjuba',d:-2,txt:'Designo audiência de conciliação para o dia '+dia(6).split('-').reverse().join('/')+', às 14:30 horas. Intimem-se.',i:2,tc:'Intimação'},
+   {n:'5004567-89.2026.8.09.0123',t:'TJGO',cls:'Mandado De Segurança Cível',org:'Vara da Fazenda Pública de Piracanjuba',d:0,txt:'Intime-se o impetrante para manifestar-se sobre as informações prestadas pela autoridade coatora.',i:3,tc:'Intimação'}];
+  P.forEach((x,k)=>{const id='demo'+k,disp=dia(x.d),sg=sugere(x.txt,x.t);
+    D.pubs[id]={id,disp,pub:publicacaoDe(disp),tribunal:x.t,tipoCom:x.tc,orgao:x.org,classe:x.cls,cnj:x.n,tipoDoc:'Intimação',link:'',texto:x.txt,dest:[{nome:nm(x.i),polo:'A'}],advs:[{nome:'André Locatelli',oab:'73211/GO'}],oab:'73211/GO',status:'pendente',sug:sg,chegou:new Date().toISOString()};
+    D.procs[x.n]={cnj:x.n,tribunal:x.t,classe:x.cls,orgao:x.org,status:'carteira',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:cid(x.i),obs:'',ultimaPub:disp}});
+  /* dois prazos já lançados: um vencido e um que vence amanhã */
+  const a=criaPrazo({cnj:P[0].n,pubId:'demo0',ato:'Apelação',termo:dia(-28),dias:15,uteis:true,fund:'CPC, art. 1.003, § 5º'});a.status='aprovado';
+  const b=criaPrazo({cnj:P[1].n,pubId:'demo1',ato:'Contestação (INSS)',termo:dia(-1),dias:3,uteis:true,fund:'prazo fixado no ato',fatalManual:dia(1)});b.status='aprovado';
+  D.ultimaCaptura=new Date().toISOString();D.demoSemeado=true;grava();return true}
+window.NUCLEO={get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
   calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,
   capturar,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,
   cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
