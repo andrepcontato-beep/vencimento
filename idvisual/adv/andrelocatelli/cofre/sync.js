@@ -5,6 +5,7 @@
 const b64=b=>COFRE.raw.b64(b),deb64=s=>COFRE.raw.deb64(s);
 const ab=x=>x instanceof ArrayBuffer?x:(x&&x.buffer?x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength):x);
 
+const RECUSADOS=new Map();
 /* ---------- algoritmo (independe do tipo de nuvem): T = transporte ---------- */
 async function sincronizar(T,prog){
   const R=COFRE.raw,st={subiu:0,baixou:0},say=t=>prog&&prog(t);let forca=false;
@@ -45,8 +46,10 @@ async function sincronizar(T,prog){
     if(!l.u){l.u=Date.now();await R.put('arquivos',l)}
     const r=remA.get(l.id);remA.delete(l.id);
     if(!r||forca){say('Enviando arquivo…');const tam=ab(l.d.ct).byteLength;
+      /* arquivo que a nuvem já recusou por tamanho nesta sessão: não reenvia tudo a cada sincronização (tenta de novo ao recarregar a página) */
+      const rec=RECUSADOS.get(l.id);if(rec&&rec.tam===tam){(st.falhas=st.falhas||[]).push({id:l.id,cid:l.cid,mb:Math.round(tam/1048576*10)/10,msg:rec.msg});continue}
       try{await T.blobPut(l.id,new Uint8Array(ab(l.d.ct)));await T.gravar('arquivos',{id:l.id,cid:l.cid,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
-      catch(e){(st.falhas=st.falhas||[]).push({id:l.id,mb:Math.round(tam/1048576*10)/10,msg:explica((e&&e.message)||String(e))})}}   /* um arquivo que não sobe não trava o resto da sincronização */
+      catch(e){const msg=explica((e&&e.message)||String(e));if(/MAIOR que o limite/.test(msg))RECUSADOS.set(l.id,{tam,msg});(st.falhas=st.falhas||[]).push({id:l.id,cid:l.cid,mb:Math.round(tam/1048576*10)/10,msg})}}   /* um arquivo que não sobe não trava o resto da sincronização */
     else if((r.u||0)<l.u){await T.gravar('arquivos',{...r,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
     else if((r.u||0)>l.u){await R.put('arquivos',{...l,u:r.u,h:{iv:r.hiv,ct:deb64(r.hct).buffer}});st.baixou++}
   }
@@ -108,7 +111,7 @@ let T=null,rodando=false,agenda=null,ultima=0,passo='';const ouvintes=[];
 const emite=(tipo,x)=>ouvintes.forEach(f=>{try{f(tipo,x)}catch(e){}});
 /* traduz o erro cru do Supabase para algo que dá para agir em cima (o texto original vai junto) */
 function explica(msg){msg=String(msg||'');const m=msg.toLowerCase();let t='';
-  if(/exceeded the maximum allowed size|payload too large|entity too large|\b413\b/.test(m))t='um arquivo é MAIOR que o limite por arquivo da nuvem (padrão do Supabase: 50 MB). Aumente em Supabase → Storage → Settings → "Global file size limit", ou use um arquivo menor.';
+  if(/exceeded the maximum allowed size|payload too large|entity too large|\b413\b/.test(m))t='um arquivo é MAIOR que o limite por arquivo da nuvem (plano gratuito do Supabase: 50 MB, e não dá para aumentar). Reduza o arquivo (comprimir o PDF, diminuir as fotos). Se o plano for pago, aumente em Supabase → Storage → Settings → "Global file size limit" e confira também o limite do bucket "arquivos" (Storage → arquivos → Edit bucket).';
   else if(/quota|storage.*(full|limit)|exceed.*(storage|space|limit)|insufficient|no space|disk|egress|too many (rows|objects)/.test(m))t='o plano da nuvem encheu (gratuito: 1 GB de arquivos e 500 MB de banco). Veja Supabase → Settings → Usage; apague arquivos que não precisa mais ou aumente o plano.';
   else if(/rate limit|too many requests|\b429\b/.test(m))t='a nuvem limitou as requisições (muitas seguidas). Espere 1–2 minutos e sincronize de novo.';
   else if(/jwt expired|invalid jwt|not authenticated/.test(m))t='a sessão da nuvem expirou: clique no ☁ e entre de novo.';

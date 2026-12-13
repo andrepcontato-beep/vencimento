@@ -58,8 +58,13 @@ function ligaNuvem(){ligaOlho();
     else if(tipo==='erro'){const lim=x&&/MAIOR que o limite|plano da nuvem encheu/.test(x.message||'');statusNuvem('⚠ '+(x&&x.message==='SEM_CONFIG'?'nuvem não configurada':lim?'limite da nuvem atingido':'falha ao sincronizar'),'var(--red)',x&&x.message);if(lim&&!window.__avL){window.__avL=1;toast('Nuvem: '+x.message)}}
     else if(tipo==='fim'){
       if(x&&x.precisaEntrar)return statusNuvem('Nuvem: não conectado');
-      if(x&&x.falhas&&x.falhas.length){const F=x.falhas,big=F.reduce((m,f)=>Math.max(m,f.mb),0);statusNuvem('⚠ '+F.length+' arquivo(s) não subiram (maior: '+big+' MB) — limite da nuvem','var(--red)',F[0].msg);
-        console.warn('Arquivos que a nuvem recusou:',F);if(!window.__avF){window.__avF=1;toast('A nuvem recusou '+F.length+' arquivo(s): "'+F[0].msg+'" ('+F[0].mb+' MB). O restante foi sincronizado.')}}
+      if(x&&x.falhas&&x.falhas.length){const F=x.falhas,big=F.reduce((m,f)=>Math.max(m,f.mb),0);
+        /* diz QUAL arquivo a nuvem recusou (cliente, nome e tamanho), para você saber o que reduzir */
+        let L=[];try{for(const f of F){let nome='(arquivo)',cli='';try{const a=(await COFRE.arquivos(f.cid,true)).find(z=>z.id===f.id);if(a)nome=a.nome}catch(e){}const cc=clientes.find(z=>z.id===f.cid);if(cc)cli=cc.nome||'';L.push((cli?cli+' — ':'')+nome+' ('+f.mb+' MB)')}}catch(e){}
+        window.__nuvemFalhas=L;
+        statusNuvem('⚠ '+F.length+' arquivo(s) não subiram (maior: '+big+' MB) — clique aqui','var(--red)',L.join('\n')+'\n\n'+F[0].msg);
+        const e=$('#stNuvem');if(e){e.style.cursor='pointer';e.onclick=()=>{if(window.__nuvemFalhas&&window.__nuvemFalhas.length&&/^⚠/.test(e.textContent))alert('A nuvem recusou estes arquivos (continuam salvos neste aparelho):\n\n'+window.__nuvemFalhas.join('\n')+'\n\n'+F[0].msg+'\n\nReduza o arquivo (ex.: comprimir o PDF ou diminuir as fotos) e anexe de novo. O Supabase gratuito aceita até 50 MB por arquivo.')}}
+        console.warn('Arquivos que a nuvem recusou:',F,L);if(!window.__avF){window.__avF=1;toast('A nuvem recusou '+F.length+' arquivo(s): '+(L[0]||'')+'. O restante foi sincronizado. Clique no aviso vermelho para ver a lista.')}}
       else statusNuvem('☁ Sincronizado às '+hhmm(Date.now())+(x&&(x.subiu||x.baixou)?` (↑${x.subiu} ↓${x.baixou})`:''));
       if(x&&x.baixou){clientes=await COFRE.listar();try{if(window.NUCLEO)await NUCLEO.recarrega()}catch(e){}const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()}
     }});
