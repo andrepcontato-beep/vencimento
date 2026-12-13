@@ -315,8 +315,8 @@ async function lerUm(files,st,extrator,mapa,box){
     await completaComIA(files,extrator,o,esperados,t=>{S.textContent=t});
     await completaCidade(o,extrator);
     aplica(o,mapa);window.__o=o;(o._ia||[]).forEach(k=>{const el=$('#'+mapa[k]);if(el)el.title='Lido por IA — confira com o documento'});
-    const achou=esperados.filter(k=>o[k]),falta=esperados.filter(k=>!o[k]);
-    S.innerHTML=(achou.length?`✔ Li: ${achou.map(k=>NOMES[k]).join(', ')}`+(o._padrao?' (padrão '+o._padrao+')':''):'')+(falta.length?`${achou.length?'<br>':''}⚠ <b>Não consegui ler:</b> ${falta.map(k=>NOMES[k]).join(', ')} — preencha na etapa 2`:'')+(achou.length?'<br><small>confira os campos em amarelo</small>':'')+iaNota(o,NOMES);
+    const ia=o._ia||[],achou=esperados.filter(k=>o[k]&&!ia.includes(k)),falta=esperados.filter(k=>!o[k]);
+    S.innerHTML=((achou.length?`✔ Li: ${achou.map(k=>NOMES[k]).join(', ')}`+(o._padrao?' (padrão '+o._padrao+')':''):'')+(falta.length?`${achou.length?'<br>':''}⚠ <b>Não consegui ler:</b> ${falta.map(k=>NOMES[k]).join(', ')} — preencha na etapa 2`:'')+(achou.length?'<br><small>confira os campos em amarelo</small>':'')+iaNota(o,NOMES)).replace(/^<br>/,'');
     $(box).classList.add('ok');liberaSeguir();
   }catch(e){S.textContent='⚠ '+e.message;console.error(e)}
 }

@@ -533,8 +533,8 @@ function novoFluxo(){
         const o=await OCR_LER(fs,OCR_EXTRATORES[ext],keys,t=>status(id,t));
         keys.forEach(k=>{if(o[k]&&!nd.o[k])nd.o[k]=o[k]});
         if(o._tipo==='id')nd.arq.forEach(a=>{if(fs.includes(a.f)&&a.rot==='Certidão de nascimento')a.rot='Documento do(a) beneficiário(a)'});
-        const achou=keys.filter(k=>o[k]),falta=keys.filter(k=>!o[k]);
-        status(id,(achou.length?'✔ Li: '+achou.map(k=>NOMES[k]).join(', '):'')+(falta.length?(achou.length?'<br>':'')+'⚠ Não consegui ler: '+falta.map(k=>NOMES[k]).join(', ')+' — complete na ficha':'')+(window.OCR_IA_NOTA?OCR_IA_NOTA(o,NOMES):''));
+        const ia=o._ia||[],achou=keys.filter(k=>o[k]&&!ia.includes(k)),falta=keys.filter(k=>!o[k]);
+        status(id,((achou.length?'✔ Li: '+achou.map(k=>NOMES[k]).join(', '):'')+(falta.length?(achou.length?'<br>':'')+'⚠ Não consegui ler: '+falta.map(k=>NOMES[k]).join(', ')+' — complete na ficha':'')+(window.OCR_IA_NOTA?OCR_IA_NOTA(o,NOMES):'')).replace(/^<br>/,''));
       }catch(err){status(id,'⚠ '+esc(err.message));console.error(err)}
       ocupado--;atualiza()})}};
   ocr('nIdent','Identidade','ident',['nome','cpf','rg'],{nome:'nome',cpf:'CPF',rg:'RG'});
