@@ -76,7 +76,7 @@ async function iniciarCofre(){
   const r=await COFRE.processos();
   if(r&&r.D){D=Object.assign(vazio(),r.D);C=Object.assign(cfgPadrao(),r.C||{});completa();limpaCache()}
   else{const d0=ler(KD,()=>null),c0=ler(KC,()=>null);if(d0||c0){if(d0)D=Object.assign(vazio(),d0);if(c0)C=Object.assign(cfgPadrao(),c0);completa()}COF=true;await gravaCofre()}
-  COF=true;
+  COF=true;corrigeEntidades();
   try{localStorage.removeItem(KD);localStorage.removeItem(KC)}catch(e){}
   ouvintes.forEach(f=>{try{f()}catch(e){}});return true}
 /* recarrega do cofre (ex.: depois de baixar da nuvem) */
@@ -119,7 +119,26 @@ function calcula(termo,dias,uteis){
 function publicacaoDe(disp){return iso(proxUtil(dt(disp)))}
 
 /* ---------------- DJEN ---------------- */
-const limpaTexto=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/\n{3,}/g,'\n\n').trim();
+/* O DJEN manda acentos como entidades HTML (&Ccedil; &ordf; &Aacute; &#186;…): decodifica todas (e a dupla codificação &amp;Ccedil;) */
+const RE_ENT=/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]{1,9});/i;
+const ENT_BASE={nbsp:' ',amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",ordf:'ª',ordm:'º',deg:'°',sect:'§',laquo:'«',raquo:'»',ndash:'–',mdash:'—',hellip:'…',bull:'•',middot:'·',copy:'©',reg:'®',euro:'€'};
+('Agrave À|Aacute Á|Acirc Â|Atilde Ã|Auml Ä|Aring Å|Ccedil Ç|Egrave È|Eacute É|Ecirc Ê|Euml Ë|Igrave Ì|Iacute Í|Icirc Î|Iuml Ï|Ntilde Ñ|Ograve Ò|Oacute Ó|Ocirc Ô|Otilde Õ|Ouml Ö|Ugrave Ù|Uacute Ú|Ucirc Û|Uuml Ü|Yacute Ý|agrave à|aacute á|acirc â|atilde ã|auml ä|aring å|ccedil ç|egrave è|eacute é|ecirc ê|euml ë|igrave ì|iacute í|icirc î|iuml ï|ntilde ñ|ograve ò|oacute ó|ocirc ô|otilde õ|ouml ö|ugrave ù|uacute ú|ucirc û|uuml ü|yacute ý|yuml ÿ').split('|').forEach(x=>{const[a,b]=x.split(' ');ENT_BASE[a]=b});
+function decodifica(t){let s=String(t==null?'':t);
+  for(let i=0;i<3&&RE_ENT.test(s);i++)s=s.replace(new RegExp(RE_ENT.source,'gi'),(m,e)=>{
+    if(e[0]==='#'){const n=e[1]==='x'||e[1]==='X'?parseInt(e.slice(2),16):+e.slice(1);try{return n>0&&n<0x110000?String.fromCodePoint(n):m}catch(x){return m}}
+    return Object.prototype.hasOwnProperty.call(ENT_BASE,e)?ENT_BASE[e]:m});
+  return s}
+const limpaTexto=s=>decodifica(String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n').replace(/<[^>]+>/g,'')).replace(/\n{3,}/g,'\n\n').trim();
+/* publicações já gravadas com entidades: decodifica e refaz a sugestão de prazo (que não achava "sentença" em "senten&ccedil;a") */
+function corrigeEntidades(){let n=0;
+  const tem=x=>typeof x==='string'&&RE_ENT.test(x);
+  for(const id in D.pubs){const p=D.pubs[id];let mud=false;
+    for(const k of ['texto','orgao','classe','tribunal','tipoCom','tipoDoc']){if(tem(p[k])){p[k]=decodifica(p[k]);mud=true}}
+    (p.dest||[]).forEach(d=>{if(d&&tem(d.nome)){d.nome=decodifica(d.nome);mud=true}});
+    (p.advs||[]).forEach(d=>{if(d&&tem(d.nome)){d.nome=decodifica(d.nome);mud=true}});
+    if(mud){p.sug=sugere(p.texto,p.tribunal);n++}}
+  for(const c in D.procs){const q=D.procs[c];for(const k of ['classe','orgao'])if(tem(q[k]))q[k]=decodifica(q[k]);(q.partes||[]).forEach(d=>{if(d&&tem(d.nome))d.nome=decodifica(d.nome)})}
+  if(n)grava();return n}
 async function buscaOab(oab,ini,fim,onp){
   const itens=[];for(let pag=1;pag<=20;pag++){
     const u=`${API}?numeroOab=${encodeURIComponent(oab.num)}&ufOab=${encodeURIComponent(oab.uf)}&dataDisponibilizacaoInicio=${ini}&dataDisponibilizacaoFim=${fim}&itensPorPagina=100&pagina=${pag}`;
@@ -151,9 +170,9 @@ async function capturar(op={}){
     try{const it=await buscaOab(oab,ini,fim,op.progresso);total+=it.length;
       for(const p of it){const id=String(p.id||p.hash);if(D.pubs[id])continue;
         const texto=limpaTexto(p.texto);const sg=sugere(texto,p.siglaTribunal);
-        D.pubs[id]={id,disp:p.data_disponibilizacao,pub:publicacaoDe(p.data_disponibilizacao),tribunal:p.siglaTribunal,tipoCom:p.tipoComunicacao,orgao:p.nomeOrgao,classe:(p.nomeClasse||'').toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()),cnj:p.numeroprocessocommascara||p.numero_processo,tipoDoc:p.tipoDocumento,link:p.link,texto,dest:(p.destinatarios||[]).map(d=>({nome:d.nome,polo:d.polo})),advs:(p.destinatarioadvogados||[]).map(a=>a.advogado?{nome:a.advogado.nome,oab:a.advogado.numero_oab+'/'+a.advogado.uf_oab}:null).filter(Boolean),oab:oab.num+'/'+oab.uf,status:'pendente',sug:sg,chegou:new Date().toISOString()};
+        D.pubs[id]={id,disp:p.data_disponibilizacao,pub:publicacaoDe(p.data_disponibilizacao),tribunal:p.siglaTribunal,tipoCom:p.tipoComunicacao,orgao:decodifica(p.nomeOrgao),classe:decodifica(p.nomeClasse||'').toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()),cnj:p.numeroprocessocommascara||p.numero_processo,tipoDoc:p.tipoDocumento,link:p.link,texto,dest:(p.destinatarios||[]).map(d=>({nome:decodifica(d.nome),polo:d.polo})),advs:(p.destinatarioadvogados||[]).map(a=>a.advogado?{nome:decodifica(a.advogado.nome),oab:a.advogado.numero_oab+'/'+a.advogado.uf_oab}:null).filter(Boolean),oab:oab.num+'/'+oab.uf,status:'pendente',sug:sg,chegou:new Date().toISOString()};
         novas++;
-        const cnj=D.pubs[id].cnj;if(cnj&&!D.procs[cnj])D.procs[cnj]={cnj,tribunal:p.siglaTribunal,classe:D.pubs[id].classe,orgao:p.nomeOrgao,status:'carteira',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:null,obs:''};
+        const cnj=D.pubs[id].cnj;if(cnj&&!D.procs[cnj])D.procs[cnj]={cnj,tribunal:p.siglaTribunal,classe:D.pubs[id].classe,orgao:decodifica(p.nomeOrgao),status:'carteira',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:null,obs:''};
         if(cnj&&D.procs[cnj]){const pr=D.procs[cnj];if(!pr.ultimaPub||pr.ultimaPub<p.data_disponibilizacao)pr.ultimaPub=p.data_disponibilizacao}
       }}catch(e){erros.push(oab.num+'/'+oab.uf+': '+e.message)}}
   D.ultimaCaptura=new Date().toISOString();D.log.unshift({em:D.ultimaCaptura,novas,total,de:ini,ate:fim,erros});D.log=D.log.slice(0,30);grava();
@@ -222,7 +241,8 @@ async function semeiaDemo(clientes){
   const a=criaPrazo({cnj:P[0].n,pubId:'demo0',ato:'Apelação',termo:dia(-28),dias:15,uteis:true,fund:'CPC, art. 1.003, § 5º'});a.status='aprovado';
   const b=criaPrazo({cnj:P[1].n,pubId:'demo1',ato:'Contestação (INSS)',termo:dia(-1),dias:3,uteis:true,fund:'prazo fixado no ato',fatalManual:dia(1)});b.status='aprovado';
   D.ultimaCaptura=new Date().toISOString();D.demoSemeado=true;grava();return true}
-window.NUCLEO={get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
+if(!COF)try{corrigeEntidades()}catch(e){}
+window.NUCLEO={decodifica,corrigeEntidades,get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
   calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,
   capturar,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,
   cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
