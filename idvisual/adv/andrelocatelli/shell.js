@@ -22,7 +22,8 @@ async function abreApp(){
   try{sessionStorage.setItem('loc.entrou','1')}catch(e){}
   if(!abreApp.ok){abreApp.ok=true;relogio();setInterval(relogio,1000)}
   await window.CLI.entra();
-  const h=(location.hash||'').replace('#','');ir(['painel','clientes','fin','modelos','changelog'].includes(h)?h:'painel');
+  const h=(location.hash||'').replace('#','');ir(['painel','clientes','fin','modelos','certidoes','proc','esc','changelog'].includes(h)?h:'painel');
+  procBadge();if(window.NUCLEO)NUCLEO.autoCaptura().then(r=>{procBadge();if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s) — veja em Processos')}).catch(()=>{});
 }
 async function entrar(){
   const er=$('#erroTrava');er.textContent='';
@@ -70,7 +71,7 @@ async function boot(){
 }
 
 /* ---------- menu / telas ---------- */
-const frames={fin:'#fr-fin',changelog:'#fr-cl'};
+const frames={fin:'#fr-fin',changelog:'#fr-cl',proc:'#fr-proc',esc:'#fr-esc'};
 function ir(v){
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('.topo button.m').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -155,6 +156,11 @@ $$('iframe').forEach(f=>f.addEventListener('load',avisaOlho));
 function gerador(u){ir('modelos');$('#mdMenu').hidden=true;$('#mdFrWrap').hidden=false;$('#fr-md').src=u}
 $('#demoReset').onclick=async()=>{if(!confirm('Reiniciar a demonstração? Os dados voltam ao estado inicial.'))return;try{COFRE.bloquear();sessionStorage.removeItem('loc.entrou')}catch(e){}
   await new Promise(r=>{const q=indexedDB.deleteDatabase('locatelli-demo');q.onsuccess=q.onerror=q.onblocked=()=>r()});location.reload()};
+/* ---------- Processos & DJEN: contador no menu ---------- */
+function procBadge(n){try{if(n==null&&window.NUCLEO){const D=NUCLEO.D;n=Object.values(D.pubs).filter(p=>p.status==='pendente').length+D.prazos.filter(p=>p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(NUCLEO.situacao(p)))).length}
+  const b=$('#bdgProc');if(b){b.hidden=!n;b.textContent=n||''}}catch(e){}}
+window.addEventListener('message',e=>{if(e.data&&e.data.loc==='proc.badge')procBadge(e.data.n)});
+if(window.NUCLEO){NUCLEO.ouvir(()=>procBadge());setInterval(()=>{if(noApp)NUCLEO.autoCaptura().then(r=>{if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s)')}).catch(()=>{})},10*60e3)}
 window.SHELLAPI={ir,gerador,async sair(){salvo=COFRE.demo||await COFRE.temDispositivo();novo=false;mostraLogin(false)},toast};
 boot();
 })();

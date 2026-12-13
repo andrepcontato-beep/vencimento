@@ -1,0 +1,175 @@
+/* Núcleo de Processos & DJEN (protótipo).
+   - Captura publicações do DJEN direto da API pública do CNJ (comunicaapi.pje.jus.br), no navegador.
+   - Monta a carteira de processos, sugere prazos por regras (sem IA) e calcula a data fatal
+     com feriados, recesso forense (CPC art. 220) e memória de cálculo.
+   Dados do protótipo: localStorage deste navegador (as publicações do DJEN são públicas).
+   O vínculo com clientes guarda só o id do cliente do cofre. */
+(function(){
+const DEMO=(()=>{try{return sessionStorage.getItem('demo')==='1'}catch(e){return false}})();
+const KD=DEMO?'adv.proc.demo':'adv.proc.v1', KC=DEMO?'adv.cfg.demo':'adv.cfg.v1';
+const API='https://comunicaapi.pje.jus.br/api/v1/comunicacao';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const z=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());
+const dt=s=>{const[a,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(a,m-1,d)};
+const mais=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const br=s=>{if(!s)return '';const[a,m,d]=String(s).slice(0,10).split('-');return d+'/'+m+'/'+a};
+const sem=['dom','seg','ter','qua','qui','sex','sáb'];
+
+/* ---------------- configuração padrão ---------------- */
+const REGRAS_PADRAO=[
+ {id:'r1',ato:'Contestação',ramo:'Cível',dias:15,uteis:true,fund:'CPC, art. 335',chave:'contesta|cite-se|citad|citação'},
+ {id:'r2',ato:'Apelação',ramo:'Cível',dias:15,uteis:true,fund:'CPC, art. 1.003, § 5º',chave:'sentença|julgo procedente|julgo improcedente|julgo parcialmente|extingo o processo'},
+ {id:'r3',ato:'Embargos de declaração',ramo:'Cível',dias:5,uteis:true,fund:'CPC, art. 1.023',chave:'embargos de declaração'},
+ {id:'r4',ato:'Agravo de instrumento',ramo:'Cível',dias:15,uteis:true,fund:'CPC, art. 1.003, § 5º',chave:'decisão interlocutória|indefiro o pedido de tutela|defiro a tutela|indefiro a liminar|defiro a liminar'},
+ {id:'r5',ato:'Recurso especial / extraordinário',ramo:'Cível',dias:15,uteis:true,fund:'CPC, art. 1.003, § 5º',chave:'acórdão|acordam'},
+ {id:'r6',ato:'Réplica (impugnação à contestação)',ramo:'Cível',dias:15,uteis:true,fund:'CPC, arts. 350 e 351',chave:'réplica|impugnação à contestação|impugnar a contestação'},
+ {id:'r7',ato:'Pagamento voluntário (cumprimento de sentença)',ramo:'Cível',dias:15,uteis:true,fund:'CPC, art. 523',chave:'cumprimento de sentença|pagamento voluntário|art. 523'},
+ {id:'r8',ato:'Recurso inominado (JEC)',ramo:'Juizado',dias:10,uteis:true,fund:'Lei 9.099/95, art. 42',chave:'recurso inominado|juizado especial'},
+ {id:'r9',ato:'Recurso ordinário',ramo:'Trabalhista',dias:8,uteis:true,fund:'CLT, art. 895',chave:'#TRT sentença|#TRT julgo'},
+ {id:'r10',ato:'Agravo de instrumento',ramo:'Trabalhista',dias:8,uteis:true,fund:'CLT, art. 897, "b"',chave:'#TRT denego seguimento'},
+ {id:'r11',ato:'Manifestação (prazo geral)',ramo:'Cível',dias:5,uteis:true,fund:'CPC, art. 218, § 3º',chave:'*'}
+];
+const BOT_PADRAO={
+ ativo:true,
+ boasVindas:'Olá! Aqui é do escritório André Locatelli Advocacia. Como posso te ajudar hoje?',
+ foraHorario:'Estamos fora do horário de atendimento. Sua mensagem será respondida no próximo dia útil.',
+ frasePassar:'Deixa eu olhar isso direito e já te respondo por aqui.',
+ fluxos:{triagem:{on:true,txt:'Conhecer o escritório (sou um novo cliente)'},agendar:{on:true,txt:'Agendar uma reunião'},status:{on:true,txt:'Status do meu caso'},boleto:{on:false,txt:'2ª via de boleto'},portal:{on:false,txt:'Acessar o portal do cliente'}},
+ atendente:'Falar com atendente',
+ triagemDireta:false,
+ areas:['Previdenciário (INSS)','Família','Consumidor','Trabalhista','Cível em geral'],
+ perguntas:['Você tem algum documento sobre o caso? (sim / não / não sei)','Quando isso aconteceu?','Já procurou outro advogado sobre esse assunto?'],
+ linkAgenda:'',
+ agenda:{dur:60,passo:60,ini:'09:00',fim:'18:00',dias:[1,2,3,4,5]},
+ faq:[{p:'onde fica|endereço|endereco',r:'Atendemos na Av. Dr. José Amym Daher, Q. 5, L. 12, Setor Boa Vista, Piracanjuba/GO.'},{p:'documento|documentos',r:'Traga RG ou CNH, CPF e comprovante de endereço. Se for INSS, traga também a senha do gov.br.'}],
+ precos:false,faixas:[{s:'Consulta',v:'a partir de R$ 300'}],
+ soNovos:false,pausaHoras:12
+};
+const MODELOS_PADRAO={
+ publicacao:'Olá, {{cliente}}! Saiu uma nova movimentação no seu processo {{processo}} ({{ato}}). Já estamos cuidando disso e te aviso se precisar de algo.',
+ prazo:'Olá, {{cliente}}! No seu processo {{processo}} há um prazo para {{ato}} até {{data}}. Já estamos trabalhando nele.',
+ audiencia:'Olá, {{cliente}}! Lembrete: audiência no processo {{processo}} em {{data}}. Leve documento com foto.',
+ boasvindas:'Olá, {{cliente}}! Seja bem-vindo(a) ao escritório André Locatelli Advocacia. Qualquer dúvida, é só chamar por aqui.'
+};
+const AVISOS_PADRAO={navegador:true,prazoD2:true,prazoD1:true,resumoDia:true,novaPub:true,soRelevantes:false,parados:true};
+function cfgPadrao(){return{oabs:[{num:'73211',uf:'GO',nome:'André Locatelli'}],captura:{auto:true,horas:['05:30','13:00','19:00'],janelaDias:90},regras:REGRAS_PADRAO,feriadosExtra:[],feriadosOff:[],recesso:true,avisos:AVISOS_PADRAO,bot:BOT_PADRAO,modelos:MODELOS_PADRAO,fases:['Inicial','Instrução','Sentença','Recurso','Cumprimento','Encerrado'],leads:[]}}
+
+/* ---------------- armazenamento ---------------- */
+const ler=(k,def)=>{try{const v=JSON.parse(localStorage.getItem(k));return v||def()}catch(e){return def()}};
+const vazio=()=>({pubs:{},procs:{},prazos:[],compromissos:[],ultimaCaptura:null,log:[]});
+let D=ler(KD,vazio), C=ler(KC,cfgPadrao);
+/* completa chaves que faltarem em configurações antigas */
+(()=>{const p=cfgPadrao();for(const k in p)if(C[k]===undefined)C[k]=p[k];for(const k in BOT_PADRAO)if(C.bot[k]===undefined)C.bot[k]=BOT_PADRAO[k];for(const k in AVISOS_PADRAO)if(C.avisos[k]===undefined)C.avisos[k]=AVISOS_PADRAO[k]})();
+const ouvintes=[];
+function grava(){try{localStorage.setItem(KD,JSON.stringify(D));localStorage.setItem(KC,JSON.stringify(C))}catch(e){alert('Não consegui salvar: '+e.message)}ouvintes.forEach(f=>{try{f()}catch(e){}})}
+window.addEventListener('storage',e=>{if(e.key===KD||e.key===KC){D=ler(KD,vazio);C=ler(KC,cfgPadrao);ouvintes.forEach(f=>{try{f()}catch(x){}})}});
+
+/* ---------------- feriados e dias úteis ---------------- */
+function pascoa(a){const f=Math.floor,G=a%19,C=f(a/100),H=(C-f(C/4)-f((8*C+13)/25)+19*G+15)%30,I=H-f(H/28)*(1-f(29/(H+1))*f((21-G)/11)),J=(a+f(a/4)+I+2-C+f(C/4))%7,L=I-J,m=3+f((L+40)/44),d=L+28-31*f(m/4);return new Date(a,m-1,d)}
+const FIXOS=[['01-01','Confraternização Universal','nacional'],['04-21','Tiradentes','nacional'],['05-01','Dia do Trabalho','nacional'],['09-07','Independência','nacional'],['10-12','N. Sra. Aparecida','nacional'],['11-02','Finados','nacional'],['11-15','Proclamação da República','nacional'],['11-20','Consciência Negra','nacional'],['12-25','Natal','nacional'],['12-08','Dia da Justiça','forense']];
+const cacheF={};
+function feriadosAno(a){
+  if(cacheF[a])return cacheF[a];const m={};
+  FIXOS.forEach(([md,n,t])=>m[a+'-'+md]={n,t,k:'fx:'+md});
+  const p=pascoa(a),add=(off,n,t,k)=>{m[iso(mais(p,off))]={n,t,k}};
+  add(-48,'Carnaval (segunda)','forense','mv:carn1');add(-47,'Carnaval (terça)','forense','mv:carn2');
+  add(-3,'Quinta-feira Santa','forense','mv:qsanta');add(-2,'Sexta-feira Santa','nacional','mv:paixao');add(60,'Corpus Christi','forense','mv:corpus');
+  (C.feriadosExtra||[]).forEach(f=>{const d=f.d.length===5?a+'-'+f.d:f.d;if(d.slice(0,4)==String(a))m[d]={n:f.n,t:f.t||'local',k:'ex:'+f.d}});
+  const off=new Set(C.feriadosOff||[]);for(const d in m)if(off.has(m[d].k))delete m[d];
+  return cacheF[a]=m}
+const limpaCache=()=>{for(const k in cacheF)delete cacheF[k]};
+function feriado(d){return feriadosAno(d.getFullYear())[iso(d)]||null}
+function recesso(d){if(!C.recesso)return false;const m=d.getMonth()+1,g=d.getDate();return (m===12&&g>=20)||(m===1&&g<=20)}
+function util(d){const w=d.getDay();return w!==0&&w!==6&&!feriado(d)&&!recesso(d)}
+function proxUtil(d){let x=mais(d,1);while(!util(x))x=mais(x,1);return x}
+function motivo(d){const w=d.getDay(),f=feriado(d);if(recesso(d))return 'recesso forense (CPC 220)';if(f)return f.n;if(w===0||w===6)return 'fim de semana';return ''}
+
+/* Prazo: o dia do começo não conta (CPC 224). termo = data da publicação (ou da intimação).
+   Em dias úteis conta só dias úteis; em dias corridos conta todos, mas o fim cai no próximo dia útil;
+   durante o recesso (20/12 a 20/01) a contagem fica suspensa. */
+function calcula(termo,dias,uteis){
+  const mem=[];let d=dt(termo),n=0;mem.push({d:iso(d),t:'termo inicial (não conta)'});
+  let guarda=0;
+  while(n<dias&&guarda++<800){d=mais(d,1);const mo=motivo(d);
+    if(recesso(d)){mem.push({d:iso(d),t:'suspenso — '+mo});continue}
+    if(uteis&&!util(d)){mem.push({d:iso(d),t:'não conta — '+mo});continue}
+    n++;mem.push({d:iso(d),t:'dia '+n+(mo?' ('+mo+')':''),c:1})}
+  if(!util(d)){const o=d;d=proxUtil(d);mem.push({d:iso(d),t:'prorrogado: '+br(iso(o))+' não é dia útil (CPC 224, § 1º)',c:1})}
+  return{fatal:iso(d),mem}}
+/* DJEN: disponibilizada no dia D → considera-se publicada no 1º dia útil seguinte (Lei 11.419/06, art. 4º, § 3º) */
+function publicacaoDe(disp){return iso(proxUtil(dt(disp)))}
+
+/* ---------------- DJEN ---------------- */
+const limpaTexto=s=>String(s||'').replace(/<br\s*\/?>/gi,'\n').replace(/<\/p>/gi,'\n').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/\n{3,}/g,'\n\n').trim();
+async function buscaOab(oab,ini,fim,onp){
+  const itens=[];for(let pag=1;pag<=20;pag++){
+    const u=`${API}?numeroOab=${encodeURIComponent(oab.num)}&ufOab=${encodeURIComponent(oab.uf)}&dataDisponibilizacaoInicio=${ini}&dataDisponibilizacaoFim=${fim}&itensPorPagina=100&pagina=${pag}`;
+    const r=await fetch(u);if(!r.ok)throw new Error('DJEN respondeu '+r.status);const j=await r.json();
+    const lote=j.items||[];itens.push(...lote);onp&&onp(itens.length,j.count);if(lote.length<100||itens.length>=(j.count||0))break}
+  return itens}
+function sugere(texto,tribunal){
+  const t=(texto||'').toLowerCase(),trt=/^TRT/i.test(tribunal||'');
+  const m=t.match(/prazo\s+(?:comum\s+|sucessivo\s+)?de\s+(\d{1,3})\s*(?:\([^)]{1,30}\)\s*)?dias?(\s*(?:úteis|uteis|corridos))?/);
+  let regra=null;
+  const ordem=trt?[...C.regras.filter(r=>r.ramo==='Trabalhista'),...C.regras.filter(r=>r.ramo!=='Trabalhista')]:C.regras.filter(r=>r.ramo!=='Trabalhista');
+  for(const r of ordem){if(!r.chave||r.chave==='*')continue;
+    const ks=r.chave.toLowerCase().split('|').map(s=>s.trim()).filter(Boolean);
+    if(ks.some(k=>k.startsWith('#trt')?(trt&&t.includes(k.slice(4).trim())):t.includes(k))){regra=r;break}}
+  if(!regra)regra=C.regras.find(r=>r.chave==='*')||REGRAS_PADRAO[REGRAS_PADRAO.length-1];
+  let s={ato:regra.ato,dias:regra.dias,uteis:regra.uteis,fund:regra.fund,origem:'regra: '+regra.ato};
+  if(m){s.dias=+m[1];s.uteis=!/corridos/.test(m[2]||'');s.fund='prazo fixado no próprio ato';s.origem='prazo escrito na publicação ("'+m[0].slice(0,40)+'")';if(regra.chave==='*')s.ato='Manifestação'}
+  const tipo=/senten[çc]a|julgo (?:im)?procedente|julgo parcialmente/.test(t)?'Sentença':/acórdão|acordam/.test(t)?'Acórdão':/audi[êe]ncia/.test(t)?'Audiência':/despacho|intime-se|intimem-se/.test(t)?'Despacho':'Ato';
+  const relevante=['Sentença','Acórdão','Audiência'].includes(tipo);
+  const au=t.match(/audi[êe]ncia[^.]{0,120}?(\d{2})\/(\d{2})\/(\d{4})(?:[^\d]{1,20}(\d{1,2})[:h](\d{2}))?/);
+  const audiencia=au?{data:`${au[3]}-${au[2]}-${au[1]}`,hora:au[4]?z(au[4])+':'+au[5]:''}:null;
+  return{...s,tipo,relevante,audiencia}}
+async function capturar(op={}){
+  const fim=iso(new Date());let ini;
+  if(op.desde)ini=op.desde;else if(D.ultimaCaptura&&!op.completo)ini=iso(mais(dt(D.ultimaCaptura),-3));else ini=iso(mais(new Date(),-(C.captura.janelaDias||90)));
+  let novas=0,total=0;const erros=[];
+  for(const oab of C.oabs){
+    try{const it=await buscaOab(oab,ini,fim,op.progresso);total+=it.length;
+      for(const p of it){const id=String(p.id||p.hash);if(D.pubs[id])continue;
+        const texto=limpaTexto(p.texto);const sg=sugere(texto,p.siglaTribunal);
+        D.pubs[id]={id,disp:p.data_disponibilizacao,pub:publicacaoDe(p.data_disponibilizacao),tribunal:p.siglaTribunal,tipoCom:p.tipoComunicacao,orgao:p.nomeOrgao,classe:(p.nomeClasse||'').toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()),cnj:p.numeroprocessocommascara||p.numero_processo,tipoDoc:p.tipoDocumento,link:p.link,texto,dest:(p.destinatarios||[]).map(d=>({nome:d.nome,polo:d.polo})),advs:(p.destinatarioadvogados||[]).map(a=>a.advogado?{nome:a.advogado.nome,oab:a.advogado.numero_oab+'/'+a.advogado.uf_oab}:null).filter(Boolean),oab:oab.num+'/'+oab.uf,status:'pendente',sug:sg,chegou:new Date().toISOString()};
+        novas++;
+        const cnj=D.pubs[id].cnj;if(cnj&&!D.procs[cnj])D.procs[cnj]={cnj,tribunal:p.siglaTribunal,classe:D.pubs[id].classe,orgao:p.nomeOrgao,status:'carteira',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:null,obs:''};
+        if(cnj&&D.procs[cnj]){const pr=D.procs[cnj];if(!pr.ultimaPub||pr.ultimaPub<p.data_disponibilizacao)pr.ultimaPub=p.data_disponibilizacao}
+      }}catch(e){erros.push(oab.num+'/'+oab.uf+': '+e.message)}}
+  D.ultimaCaptura=new Date().toISOString();D.log.unshift({em:D.ultimaCaptura,novas,total,de:ini,ate:fim,erros});D.log=D.log.slice(0,30);grava();
+  if(novas&&C.avisos.navegador&&C.avisos.novaPub)notifica('DJEN: '+novas+' publicação(ões) nova(s)','Abra Processos para revisar e lançar os prazos.');
+  return{novas,total,erros,ini,fim}}
+function precisaCapturar(){
+  if(!C.captura.auto||!C.oabs.length)return false;if(!D.ultimaCaptura)return true;
+  const ult=new Date(D.ultimaCaptura),ag=new Date();
+  return C.captura.horas.some(h=>{const[a,b]=h.split(':').map(Number);const m=new Date(ag.getFullYear(),ag.getMonth(),ag.getDate(),a,b);return m<=ag&&m>ult})||ag-ult>12*3600e3}
+async function autoCaptura(){if(!precisaCapturar())return null;try{return await capturar()}catch(e){return null}}
+
+/* ---------------- prazos ---------------- */
+function criaPrazo(o){const r=calcula(o.termo,o.dias,o.uteis);const p={id:uid(),cnj:o.cnj||'',pubId:o.pubId||null,ato:o.ato,fund:o.fund||'',termo:o.termo,dias:+o.dias,uteis:!!o.uteis,fatal:o.fatalManual||r.fatal,fatalCalc:r.fatal,fatalManual:o.fatalManual||'',status:'a aprovar',obs:o.obs||'',criado:new Date().toISOString(),resp:o.resp||C.oabs[0]?.nome||''};D.prazos.push(p);if(o.pubId&&D.pubs[o.pubId]){D.pubs[o.pubId].prazoId=p.id;D.pubs[o.pubId].status='processada'}grava();return p}
+function situacao(p){if(['protocolado','rejeitado','cancelado'].includes(p.status))return p.status;const h=iso(new Date());if(p.fatal<h)return 'vencido';if(p.fatal===h)return 'hoje';const d=diasUteisAte(p.fatal);return d<=2?'urgente':'em aberto'}
+function diasUteisAte(f){let d=new Date();d=new Date(d.getFullYear(),d.getMonth(),d.getDate());const fim=dt(f);let n=0,g=0;while(d<fim&&g++<400){d=mais(d,1);if(util(d))n++}return n}
+
+/* ---------------- avisos do navegador ---------------- */
+function notifica(t,b){try{if(!('Notification'in window))return;if(Notification.permission==='granted')new Notification(t,{body:b,icon:'perfis/andrelocatelli/logo.png'})}catch(e){}}
+function avisosDoDia(){
+  const chave='adv.avisos.'+iso(new Date());try{if(localStorage.getItem(chave))return}catch(e){return}
+  if(!C.avisos.navegador)return;const lista=D.prazos.filter(p=>p.status==='aprovado'||p.status==='a aprovar');
+  const d1=lista.filter(p=>C.avisos.prazoD1&&diasUteisAte(p.fatal)===1),d2=lista.filter(p=>C.avisos.prazoD2&&diasUteisAte(p.fatal)===2),hj=lista.filter(p=>p.fatal===iso(new Date()));
+  const pend=Object.values(D.pubs).filter(p=>p.status==='pendente').length;
+  const partes=[];if(hj.length)partes.push(hj.length+' prazo(s) vencem HOJE');if(d1.length)partes.push(d1.length+' vence(m) amanhã (D-1)');if(d2.length)partes.push(d2.length+' em 2 dias úteis (D-2)');if(C.avisos.resumoDia&&pend)partes.push(pend+' publicação(ões) para revisar');
+  if(partes.length)notifica('Resumo do dia — André Locatelli',partes.join(' · '));
+  try{localStorage.setItem(chave,'1')}catch(e){}}
+
+/* ---------------- mensagens ---------------- */
+function preenche(tpl,v){return String(tpl||'').replace(/\{\{\s*(\w+)\s*\}\}/g,(_,k)=>v[k]!=null?v[k]:'')}
+function linkZap(tel,txt){const n=String(tel||'').replace(/\D/g,'');const num=n?(n.length<=11?'55'+n:n):'';return 'https://wa.me/'+num+'?text='+encodeURIComponent(txt)}
+
+window.NUCLEO={get D(){return D},get C(){return C},grava,ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
+  calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,
+  capturar,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,
+  cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
+  apagarTudo(){D=vazio();grava()},
+  substituir(d,c){D=Object.assign(vazio(),d);C=Object.assign(cfgPadrao(),c);limpaCache();grava()}};
+})();

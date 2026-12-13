@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Escritório · Configurações · André Locatelli</title>
+<link rel="stylesheet" href="processos/estilo.css?v=202612130100">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style></head><body>
+<header>
+ <img src="perfis/andrelocatelli/logo.png" alt="">
+ <div><h1>Escritório — Configurações</h1><small>André Locatelli — Advocacia</small></div>
+ <span class="esp"></span><a class="vt" href="index.html">← Início</a>
+</header>
+<main>
+ <nav class="abas" id="abas">
+  <button data-a="oab" class="on">OAB e captura do DJEN</button>
+  <button data-a="regras">Regras de prazo</button>
+  <button data-a="feriados">Feriados</button>
+  <button data-a="avisos">Avisos</button>
+  <button data-a="bot">WhatsApp — chatbot</button>
+  <button data-a="sim">Simulador do chatbot</button>
+  <button data-a="msgs">Modelos de mensagem</button>
+  <button data-a="leads">Leads <span class="n" id="nLeads" hidden></span></button>
+  <button data-a="dados">Dados</button>
+ </nav>
+
+ <section class="aba on" id="a-oab">
+  <div class="card"><h2>OAB monitoradas</h2>
+   <p style="font-size:13px;margin-top:0">Cada OAB abaixo é consultada no DJEN (Diário de Justiça Eletrônico Nacional, do CNJ). O que sair no nome dela entra em Processos → Publicações e monta a Carteira.</p>
+   <div id="lOab"></div>
+   <div class="g3"><div><label>Número da OAB (só números)</label><input type="text" id="oNum" inputmode="numeric" placeholder="73211"></div><div><label>UF</label><input type="text" id="oUf" maxlength="2" placeholder="GO"></div><div><label>Nome</label><input type="text" id="oNome" placeholder="André Locatelli"></div></div>
+   <button class="mini" id="oAdd" style="margin-top:8px">+ Adicionar OAB</button></div>
+  <div class="card"><h2>Captura</h2>
+   <div class="sw"><input type="checkbox" id="cAuto"><div><b>Capturar sozinho</b><small>Ao abrir o sistema, e a cada 10 minutos com ele aberto, confere se passou um dos horários abaixo desde a última captura.</small></div></div>
+   <div class="g3"><div><label>Horários (separe por vírgula)</label><input type="text" id="cHoras"></div><div><label>Janela da primeira captura (dias)</label><input type="text" id="cJan" inputmode="numeric"></div><div><label>Fases do processo (separe por vírgula)</label><input type="text" id="cFases"></div></div>
+   <button class="mini" id="cSalva" style="margin-top:8px">Salvar</button></div>
+ </section>
+
+ <section class="aba" id="a-regras">
+  <div class="card"><h2>Regras de prazo <span class="esp"></span><button class="mini" id="rAdd">+ Nova regra</button><button class="sec mini" id="rPad">Restaurar padrão</button></h2>
+   <p style="font-size:13px;margin-top:0">Quando uma publicação chega, a primeira regra cuja palavra-chave aparece no texto vira a sugestão. Se o texto disser “prazo de N dias”, vale o número escrito. Separe palavras-chave com “|”. <b>#TRT</b> no começo = só na Justiça do Trabalho. <b>*</b> = regra padrão (última opção).</p>
+   <div id="lReg"></div></div>
+ </section>
+
+ <section class="aba" id="a-feriados">
+  <div class="card"><h2>Feriados e suspensões <span class="esp"></span><select id="fAno" style="width:auto"></select></h2>
+   <div class="sw"><input type="checkbox" id="fRec"><div><b>Recesso forense de 20/12 a 20/01</b><small>Suspende a contagem dos prazos (CPC, art. 220).</small></div></div>
+   <div id="lFer"></div></div>
+  <div class="card"><h2>Incluir feriado local ou suspensão</h2>
+   <div class="g3"><div><label>Data</label><input type="date" id="feD"></div><div><label>Descrição</label><input type="text" id="feN" placeholder="Ex.: aniversário de Piracanjuba / Portaria TJGO nº …"></div><div><label>Repete todo ano?</label><select id="feR"><option value="1">Sim</option><option value="0">Só nesta data</option></select></div></div>
+   <button class="mini" id="feAdd" style="margin-top:8px">+ Incluir</button></div>
+ </section>
+
+ <section class="aba" id="a-avisos">
+  <div class="card"><h2>Quais avisos você recebe</h2>
+   <p style="font-size:13px;margin-top:0">Os avisos saem como notificação do navegador neste aparelho (precisa permitir). <span id="stPerm"></span> <button class="sec mini" id="bPerm">Permitir notificações</button> <button class="sec mini" id="bTeste">Testar</button></p>
+   <div id="lAv"></div></div>
+ </section>
+
+ <section class="aba" id="a-bot">
+  <div class="aviso">Protótipo: aqui você monta e testa o atendimento. Para o robô responder de verdade no WhatsApp é preciso ligar um provedor (Evolution API, Z-API ou a API oficial da Meta) a um pequeno servidor — o site sozinho não recebe mensagens. Tudo que você configurar aqui já vale no Simulador.</div>
+  <div class="duo">
+   <div>
+    <div class="card"><h2>Funcionamento</h2>
+     <div class="sw"><input type="checkbox" id="bAtivo"><div><b>Chatbot ativo</b><small>Desligado, toda mensagem vai direto para atendimento humano. Em qualquer modo, o cliente pode digitar “humano”.</small></div></div>
+     <label>Mensagem de boas-vindas</label><textarea id="bBoas"></textarea>
+     <label>Mensagem fora do horário (opcional)</label><textarea id="bFora"></textarea>
+     <label>Frase ao passar para a equipe</label><input type="text" id="bPassa"></div>
+    <div class="card"><h2>Com quem o bot fala</h2>
+     <div class="sw"><input type="checkbox" id="bNovos"><div><b>Só falar com quem você nunca respondeu</b><small>O bot fica calado em conversas que você já respondeu à mão — separa o seu número pessoal do atendimento.</small></div></div>
+     <label>Calar o bot depois que você responde à mão (horas; 0 = não calar)</label><input type="text" id="bPausa" inputmode="numeric"></div>
+    <div class="card"><h2>Menu (fluxos)</h2><div id="lFlu"></div><label>Texto de “Falar com atendente” (sempre o último)</label><input type="text" id="bAtend">
+     <div class="sw"><input type="checkbox" id="bDireta"><div><b>Triagem direta</b><small>Número novo já cai na triagem, sem menu: a próxima mensagem é o relato, depois as perguntas, e o nome por último.</small></div></div>
+     <label>Link de agendamento externo (opcional — Calendly, Google)</label><input type="text" id="bLink" placeholder="https://…"></div>
+   </div>
+   <div>
+    <div class="card"><h2>Triagem de novos clientes</h2>
+     <label>Áreas de atuação (uma por linha)</label><textarea id="bAreas"></textarea>
+     <label>Perguntas da triagem (uma por linha, feitas depois do relato)</label><textarea id="bPerg"></textarea></div>
+    <div class="card"><h2>Agendamento de reuniões</h2><div class="g3"><div><label>Duração (min)</label><input type="text" id="agDur"></div><div><label>Início</label><input type="text" id="agIni" placeholder="09:00"></div><div><label>Fim</label><input type="text" id="agFim" placeholder="18:00"></div></div>
+     <label>Dias de atendimento</label><div class="linha" id="agDias"></div></div>
+    <div class="card"><h2>Perguntas frequentes (FAQ)</h2><p style="font-size:12px;color:var(--mut);margin:0 0 6px">Se a mensagem tiver uma das palavras (separe com “|”), o bot responde o texto.</p><div id="lFaq"></div><button class="sec mini" id="faqAdd">+ Pergunta</button></div>
+    <div class="card"><h2>Preços</h2><div class="sw"><input type="checkbox" id="bPreco"><div><b>Deixar o bot informar faixas de preço</b><small>Sempre como estimativa, convidando para uma reunião. Fora da tabela, passa para a equipe.</small></div></div><div id="lFx"></div><button class="sec mini" id="fxAdd">+ Faixa</button></div>
+   </div>
+  </div>
+  <div class="linha"><button id="bSalva">Salvar chatbot</button><button class="sec" id="bPad">Restaurar padrão</button></div>
+ </section>
+
+ <section class="aba" id="a-sim">
+  <div class="duo">
+   <div class="card"><h2>Simulador <span class="esp"></span><select id="sQuem" style="width:auto"></select><button class="sec mini" id="sNova">Nova conversa</button></h2>
+    <div class="chat" id="chat"></div>
+    <div class="linha" style="margin-top:8px"><input type="text" id="sMsg" placeholder="Escreva como se fosse o cliente…" style="flex:1;width:auto"><button id="sEnv">Enviar</button></div></div>
+   <div class="card"><h2>O que o bot faz</h2><ol style="font-size:13px;padding-left:18px;margin:0">
+    <li>Boas-vindas (uma vez por conversa) e, fora do horário, o aviso.</li><li>Procura a mensagem no FAQ e nas faixas de preço.</li><li>Mostra o menu numerado com os fluxos ligados.</li>
+    <li><b>Triagem:</b> área → relato → perguntas → nome. O lead vai para a aba Leads.</li><li><b>Agendar:</b> oferece os 5 próximos horários livres.</li><li><b>Status:</b> cliente do cofre vê os processos vinculados a ele e a última publicação.</li>
+    <li>“humano”, “atendente” ou a última opção do menu passam a conversa para a equipe.</li></ol>
+    <p style="font-size:12px;color:var(--mut)">Para simular um cliente já cadastrado, escolha o nome no seletor (lista do seu cofre).</p></div>
+  </div>
+ </section>
+
+ <section class="aba" id="a-msgs">
+  <div class="card"><h2>Modelos de mensagem ao cliente</h2>
+   <p style="font-size:13px;margin-top:0">Usados nos botões “WhatsApp” de Processos e Prazos: o sistema preenche e abre o WhatsApp com o texto pronto — você confere e envia. Variáveis: <code>{{cliente}}</code> <code>{{processo}}</code> <code>{{ato}}</code> <code>{{data}}</code>.</p>
+   <div id="lMsg"></div><button id="mSalva" style="margin-top:8px">Salvar modelos</button></div>
+ </section>
+
+ <section class="aba" id="a-leads">
+  <div class="card"><h2>Leads da triagem</h2><div id="lLead"></div></div>
+ </section>
+
+ <section class="aba" id="a-dados">
+  <div class="card"><h2>Dados do módulo Processos & DJEN</h2>
+   <p style="font-size:13px;margin-top:0">Ficam neste navegador (protótipo). As publicações do DJEN são públicas; o vínculo com cliente guarda só o código do cliente do cofre.</p>
+   <div class="linha"><button class="sec" id="dExp">Exportar (.json)</button><label class="btn sec" style="margin:0">Importar (.json)<input type="file" id="dImp" accept=".json" hidden></label><button class="perigo" id="dApaga">Apagar publicações, processos e prazos</button></div>
+   <div id="dInfo" style="font-size:13px;margin-top:10px"></div></div>
+ </section>
+</main>
+<div class="toast" id="toast"></div>
+<script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
+<script src="cofre/cofre.js?v=202612111715"></script>
+<script src="processos/nucleo.js?v=202612130100"></script>
+<script>
+const N=NUCLEO,C=()=>N.C;let CLIS=[];
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
+$$('#abas button').forEach(b=>b.onclick=()=>{$$('#abas button').forEach(x=>x.classList.toggle('on',x===b));$$('.aba').forEach(x=>x.classList.toggle('on',x.id==='a-'+b.dataset.a));desenha()});
+
+/* ---------- OAB e captura ---------- */
+function desOab(){$('#lOab').innerHTML=C().oabs.length?'<table class="t"><tr><th>OAB</th><th>Nome</th><th></th></tr>'+C().oabs.map((o,i)=>`<tr><td><b>${esc(o.num)}/${esc(o.uf)}</b></td><td>${esc(o.nome)}</td><td><button class="perigo mini" data-rmo="${i}">Remover</button></td></tr>`).join('')+'</table>':'<div class="vazio">Nenhuma OAB cadastrada.</div>';
+  $$('[data-rmo]').forEach(b=>b.onclick=()=>{C().oabs.splice(+b.dataset.rmo,1);N.grava();desOab()});
+  $('#cAuto').checked=C().captura.auto;$('#cHoras').value=C().captura.horas.join(', ');$('#cJan').value=C().captura.janelaDias;$('#cFases').value=C().fases.join(', ')}
+$('#oAdd').onclick=()=>{const num=$('#oNum').value.replace(/\D/g,''),uf=$('#oUf').value.trim().toUpperCase();if(!num||!/^[A-Z]{2}$/.test(uf))return alert('Informe o número e a UF da OAB.');if(C().oabs.some(o=>o.num===num&&o.uf===uf))return alert('Essa OAB já está na lista.');C().oabs.push({num,uf,nome:$('#oNome').value.trim()});N.grava();['#oNum','#oUf','#oNome'].forEach(s=>$(s).value='');toast('OAB incluída — abra Processos e clique em Capturar agora');desOab()};
+$('#cSalva').onclick=()=>{const h=$('#cHoras').value.split(',').map(s=>s.trim()).filter(s=>/^\d{1,2}:\d{2}$/.test(s)).map(s=>s.padStart(5,'0'));C().captura={auto:$('#cAuto').checked,horas:h.length?h:['05:30','13:00','19:00'],janelaDias:Math.min(365,Math.max(1,parseInt($('#cJan').value)||90))};C().fases=$('#cFases').value.split(',').map(s=>s.trim()).filter(Boolean);N.grava();toast('Salvo');desOab()};
+
+/* ---------- Regras ---------- */
+function desReg(){$('#lReg').innerHTML='<table class="t"><tr><th>Ato</th><th>Ramo</th><th class="n">Dias</th><th>Contagem</th><th>Fundamento</th><th>Palavras-chave</th><th></th></tr>'+C().regras.map((r,i)=>`<tr data-ri="${i}"><td><input type="text" data-k="ato" value="${esc(r.ato)}"></td><td><input type="text" data-k="ramo" value="${esc(r.ramo)}" style="width:110px"></td><td><input type="text" data-k="dias" value="${r.dias}" style="width:60px"></td><td><select data-k="uteis"><option value="1"${r.uteis?' selected':''}>úteis</option><option value="0"${r.uteis?'':' selected'}>corridos</option></select></td><td><input type="text" data-k="fund" value="${esc(r.fund)}"></td><td><input type="text" data-k="chave" value="${esc(r.chave)}"></td><td style="white-space:nowrap"><button class="sec mini" data-mv="-1" title="Subir">▲</button><button class="sec mini" data-mv="1" title="Descer">▼</button><button class="perigo mini" data-rm>✕</button></td></tr>`).join('')+'</table>';
+  $$('#lReg tr[data-ri]').forEach(tr=>{const i=+tr.dataset.ri,r=C().regras[i];
+    tr.querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{const k=el.dataset.k;r[k]=k==='dias'?Math.max(1,parseInt(el.value)||1):k==='uteis'?el.value==='1':el.value;N.grava();toast('Regra salva')});
+    tr.querySelectorAll('[data-mv]').forEach(b=>b.onclick=()=>{const j=i+ +b.dataset.mv;if(j<0||j>=C().regras.length)return;const a=C().regras;[a[i],a[j]]=[a[j],a[i]];N.grava();desReg()});
+    tr.querySelector('[data-rm]').onclick=()=>{if(!confirm('Excluir a regra “'+r.ato+'”?'))return;C().regras.splice(i,1);N.grava();desReg()}})}
+$('#rAdd').onclick=()=>{C().regras.unshift({id:N.uid(),ato:'Nova regra',ramo:'Cível',dias:15,uteis:true,fund:'',chave:''});N.grava();desReg()};
+$('#rPad').onclick=()=>{if(!confirm('Voltar às regras padrão? As suas alterações nas regras serão perdidas.'))return;C().regras=JSON.parse(JSON.stringify(N.REGRAS_PADRAO));N.grava();desReg()};
+
+/* ---------- Feriados ---------- */
+(()=>{const a=new Date().getFullYear();$('#fAno').innerHTML=[a-1,a,a+1,a+2].map(x=>`<option${x===a?' selected':''}>${x}</option>`).join('')})();
+$('#fAno').onchange=()=>desFer();
+function desFer(){$('#fRec').checked=!!C().recesso;N.limpaCache();const a=+$('#fAno').value;
+  /* todos, inclusive os desligados */
+  const off=new Set(C().feriadosOff);C().feriadosOff=[];N.limpaCache();const tudo=N.feriadosAno(a);C().feriadosOff=[...off];N.limpaCache();
+  const l=Object.entries(tudo).sort((x,y)=>x[0].localeCompare(y[0]));
+  $('#lFer').innerHTML='<table class="t"><tr><th>Data</th><th>Feriado</th><th>Tipo</th><th>Conta como não útil</th><th></th></tr>'+l.map(([d,f])=>`<tr><td>${N.br(d)} <small style="color:var(--mut)">${N.sem[N.dt(d).getDay()]}</small></td><td>${esc(f.n)}</td><td><span class="pill ${f.t==='nacional'?'':'o'}">${esc(f.t)}</span></td><td><input type="checkbox" data-fk="${esc(f.k)}"${off.has(f.k)?'':' checked'}></td><td>${f.k.startsWith('ex:')?`<button class="perigo mini" data-fx="${esc(f.k.slice(3))}">✕</button>`:''}</td></tr>`).join('')+'</table><p style="font-size:12px;color:var(--mut)">Os forenses (Carnaval, Quinta-feira Santa, Corpus Christi, Dia da Justiça) seguem o costume dos tribunais; desmarque se a portaria do seu tribunal disser outra coisa.</p>';
+  $$('[data-fk]').forEach(c=>c.onchange=()=>{const s=new Set(C().feriadosOff);c.checked?s.delete(c.dataset.fk):s.add(c.dataset.fk);C().feriadosOff=[...s];N.limpaCache();N.grava()});
+  $$('[data-fx]').forEach(b=>b.onclick=()=>{C().feriadosExtra=C().feriadosExtra.filter(f=>f.d!==b.dataset.fx);N.limpaCache();N.grava();desFer()})}
+$('#fRec').onchange=()=>{C().recesso=$('#fRec').checked;N.limpaCache();N.grava()};
+$('#feAdd').onclick=()=>{const d=$('#feD').value,n=$('#feN').value.trim();if(!d||!n)return alert('Informe a data e a descrição.');C().feriadosExtra.push({d:$('#feR').value==='1'?d.slice(5):d,n,t:'local'});N.limpaCache();N.grava();$('#feN').value='';desFer();toast('Incluído')};
+
+/* ---------- Avisos ---------- */
+const AV=[['navegador','Avisos no navegador deste aparelho','Liga ou desliga todos os avisos abaixo.'],['novaPub','Publicação nova no DJEN','Sai quando a captura encontra algo novo.'],['prazoD2','Prazo em 2 dias úteis (D-2)','No primeiro acesso do dia.'],['prazoD1','Prazo vence amanhã (D-1)','No primeiro acesso do dia.'],['resumoDia','Resumo do dia','Prazos de hoje e publicações para revisar, no primeiro acesso do dia.'],['parados','Processos parados','Mostra no relatório os processos sem publicação há mais de 60 dias.']];
+function desAv(){$('#lAv').innerHTML=AV.map(([k,t,s])=>`<div class="sw"><input type="checkbox" data-av="${k}"${C().avisos[k]?' checked':''}><div><b>${t}</b><small>${s}</small></div></div>`).join('');
+  $$('[data-av]').forEach(c=>c.onchange=()=>{C().avisos[c.dataset.av]=c.checked;N.grava()});
+  const p='Notification'in window?Notification.permission:'indisponível';$('#stPerm').textContent='Permissão: '+({granted:'concedida',denied:'bloqueada (libere nas configurações do site)',default:'ainda não pedida'}[p]||p)+'.';$('#bPerm').hidden=p!=='default'}
+$('#bPerm').onclick=async()=>{await Notification.requestPermission();desAv()};
+$('#bTeste').onclick=()=>{if(!('Notification'in window)||Notification.permission!=='granted')return alert('Permita as notificações primeiro.');N.notifica('Teste de aviso','Assim chegam os avisos de prazo e de publicações.')};
+
+/* ---------- Chatbot ---------- */
+const FLU={triagem:'Triagem para novos clientes',agendar:'Agendamento de reunião',status:'Status do caso (clientes)',boleto:'2ª via de boleto (clientes)',portal:'Acesso ao portal (clientes)'};
+function desBot(){const b=C().bot;$('#bAtivo').checked=b.ativo;$('#bBoas').value=b.boasVindas;$('#bFora').value=b.foraHorario;$('#bPassa').value=b.frasePassar;$('#bNovos').checked=b.soNovos;$('#bPausa').value=b.pausaHoras;$('#bAtend').value=b.atendente;$('#bDireta').checked=b.triagemDireta;$('#bLink').value=b.linkAgenda;
+  $('#lFlu').innerHTML=Object.keys(FLU).map(k=>`<div class="sw"><input type="checkbox" data-fl="${k}"${b.fluxos[k].on?' checked':''}><div style="flex:1"><b>${FLU[k]}</b><input type="text" data-ft="${k}" value="${esc(b.fluxos[k].txt)}" style="margin-top:4px"></div></div>`).join('');
+  $('#bAreas').value=b.areas.join('\n');$('#bPerg').value=b.perguntas.join('\n');$('#agDur').value=b.agenda.dur;$('#agIni').value=b.agenda.ini;$('#agFim').value=b.agenda.fim;
+  $('#agDias').innerHTML=N.sem.map((s,i)=>`<label style="margin:0;display:flex;gap:4px;align-items:center"><input type="checkbox" data-ad="${i}"${b.agenda.dias.includes(i)?' checked':''}>${s}</label>`).join('');
+  $('#lFaq').innerHTML=b.faq.map((f,i)=>`<div class="rep"><div><input type="text" data-fq="p" data-i="${i}" value="${esc(f.p)}" placeholder="palavras|chave"><textarea data-fq="r" data-i="${i}" style="min-height:44px;margin-top:4px">${esc(f.r)}</textarea></div><button class="perigo mini" data-fqx="${i}">✕</button></div>`).join('');
+  $('#bPreco').checked=b.precos;$('#lFx').innerHTML=b.faixas.map((f,i)=>`<div class="rep"><div class="g2"><input type="text" data-fxs="${i}" value="${esc(f.s)}" placeholder="Serviço"><input type="text" data-fxv="${i}" value="${esc(f.v)}" placeholder="Faixa"></div><button class="perigo mini" data-fxx="${i}">✕</button></div>`).join('');
+  $$('[data-fqx]').forEach(x=>x.onclick=()=>{leBot();b.faq.splice(+x.dataset.fqx,1);desBot()});$$('[data-fxx]').forEach(x=>x.onclick=()=>{leBot();b.faixas.splice(+x.dataset.fxx,1);desBot()})}
+function leBot(){const b=C().bot;Object.assign(b,{ativo:$('#bAtivo').checked,boasVindas:$('#bBoas').value,foraHorario:$('#bFora').value,frasePassar:$('#bPassa').value,soNovos:$('#bNovos').checked,pausaHoras:parseInt($('#bPausa').value)||0,atendente:$('#bAtend').value||'Falar com atendente',triagemDireta:$('#bDireta').checked,linkAgenda:$('#bLink').value.trim(),precos:$('#bPreco').checked});
+  Object.keys(FLU).forEach(k=>{b.fluxos[k]={on:$(`[data-fl="${k}"]`).checked,txt:$(`[data-ft="${k}"]`).value}});
+  b.areas=$('#bAreas').value.split('\n').map(s=>s.trim()).filter(Boolean);b.perguntas=$('#bPerg').value.split('\n').map(s=>s.trim()).filter(Boolean);
+  b.agenda={dur:parseInt($('#agDur').value)||60,passo:parseInt($('#agDur').value)||60,ini:$('#agIni').value||'09:00',fim:$('#agFim').value||'18:00',dias:$$('[data-ad]').filter(c=>c.checked).map(c=>+c.dataset.ad)};
+  b.faq=$$('[data-fq="p"]').map(el=>({p:el.value,r:$(`[data-fq="r"][data-i="${el.dataset.i}"]`).value}));b.faixas=$$('[data-fxs]').map(el=>({s:el.value,v:$(`[data-fxv="${el.dataset.fxs}"]`).value}))}
+$('#faqAdd').onclick=()=>{leBot();C().bot.faq.push({p:'',r:''});desBot()};$('#fxAdd').onclick=()=>{leBot();C().bot.faixas.push({s:'',v:''});desBot()};
+$('#bSalva').onclick=()=>{leBot();N.grava();toast('Chatbot salvo')};
+$('#bPad').onclick=()=>{if(!confirm('Restaurar o chatbot ao padrão?'))return;C().bot=JSON.parse(JSON.stringify(N.BOT_PADRAO));N.grava();desBot()};
+
+/* ---------- Simulador (mesmo motor) ---------- */
+let S=null;
+const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+function balao(q,t){const d=document.createElement('div');d.className='bal '+q;d.textContent=t;$('#chat').appendChild(d);$('#chat').scrollTop=1e9}
+function menuOps(){const b=C().bot,cli=S.cli,ops=[];
+  if(!cli&&b.fluxos.triagem.on)ops.push(['triagem',b.fluxos.triagem.txt]);
+  if(b.fluxos.agendar.on)ops.push(['agendar',b.fluxos.agendar.txt]);
+  if(cli&&b.fluxos.status.on)ops.push(['status',b.fluxos.status.txt]);
+  if(cli&&b.fluxos.boleto.on)ops.push(['boleto',b.fluxos.boleto.txt]);
+  if(cli&&b.fluxos.portal.on)ops.push(['portal',b.fluxos.portal.txt]);
+  ops.push(['humano',b.atendente]);return ops}
+function menu(){S.ops=menuOps();S.est='menu';balao('bot','Escolha uma opção:\n'+S.ops.map((o,i)=>(i+1)+' - '+o[1]).join('\n'))}
+function noHorario(d=new Date()){const a=C().bot.agenda,m=d.getHours()*60+d.getMinutes(),h=s=>{const[x,y]=s.split(':').map(Number);return x*60+y};return a.dias.includes(d.getDay())&&N.util(d)&&m>=h(a.ini)&&m<h(a.fim)}
+function slots(){const a=C().bot.agenda,r=[],h=s=>s.split(':').map(Number);let d=new Date();d.setMinutes(0,0,0);d=N.mais(d,0);
+  for(let i=0;i<14*24&&r.length<5;i++){d=new Date(d.getTime()+3600e3);const[hi,mi]=h(a.ini),[hf,mf]=h(a.fim),m=d.getHours()*60;if(a.dias.includes(d.getDay())&&N.util(d)&&m>=hi*60+mi&&m+a.dur<=hf*60+mf)r.push(new Date(d))}return r}
+function passa(motivo){balao('bot',C().bot.frasePassar||'Vou chamar alguém da equipe.');balao('sis','→ conversa passada para a equipe'+(motivo?' ('+motivo+')':''));S.est='humano'}
+function inicia(){$('#chat').innerHTML='';const id=$('#sQuem').value;S={cli:CLIS.find(c=>c.id===id)||null,est:'ini',dados:{},i:0};
+  balao('sis',S.cli?'Simulando: '+S.cli.nome+' (cliente cadastrado)':'Simulando: número novo (prospecto)');
+  balao('sis','Escreva a primeira mensagem do cliente, ex.: “oi”.')}
+function responde(t){const b=C().bot,n=nrm(t);balao('cli',t);
+  if(S.est==='humano'){balao('sis','(a equipe responde à mão — o bot está calado nesta conversa)');return}
+  if(!b.ativo){passa('chatbot desligado');return}
+  if(/\b(humano|atendente|pessoa|advogado)\b/.test(n)&&S.est!=='tri_relato'){passa('cliente pediu');return}
+  if(S.est==='ini'){if(b.boasVindas)balao('bot',b.boasVindas);if(b.foraHorario&&!noHorario())balao('bot',b.foraHorario);
+    const fq=faq(n);if(fq){balao('bot',fq)}
+    if(!S.cli&&b.triagemDireta&&b.fluxos.triagem.on){S.est='tri_relato';balao('bot','Me conta o que aconteceu?');return}
+    return menu()}
+  if(S.est==='menu'){const k=parseInt(n);const op=S.ops[k-1]||S.ops.find(o=>nrm(o[1]).includes(n)&&n.length>3);
+    if(!op){const fq=faq(n);if(fq){balao('bot',fq);return menu()}balao('bot','Não entendi. Responda com o número da opção.');return menu()}
+    return fluxo(op[0])}
+  if(S.est==='tri_area'){const k=parseInt(n);const a=b.areas[k-1]||b.areas.find(x=>nrm(x).includes(n));if(!a){balao('bot','Responda com o número da área:\n'+b.areas.map((x,i)=>(i+1)+' - '+x).join('\n'));return}
+    S.dados.area=a;S.est='tri_relato';balao('bot','Entendi, '+a+'. Me conta, com suas palavras, o que aconteceu?');return}
+  if(S.est==='tri_relato'){S.dados.relato=t;S.i=0;return pergunta()}
+  if(S.est==='tri_perg'){(S.dados.resp=S.dados.resp||[]).push({p:b.perguntas[S.i],r:t});S.i++;return pergunta()}
+  if(S.est==='tri_nome'){S.dados.nome=t.trim();const lead={id:N.uid(),em:new Date().toISOString(),...S.dados,origem:'WhatsApp (simulador)'};C().leads.unshift(lead);N.grava();desLeads();
+    balao('bot','Obrigado, '+S.dados.nome.split(' ')[0]+'! Já passei tudo para o advogado. Ele vai te responder por aqui.');balao('sis','→ lead criado na aba Leads e conversa passada para a equipe');S.est='humano';return}
+  if(S.est==='agenda'){const k=parseInt(n);const s=S.slots[k-1];if(!s){balao('bot','Responda com o número do horário.');return}
+    balao('bot','Pronto! Reunião pré-agendada para '+s.toLocaleString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'. O advogado confirma por aqui.');balao('sis','→ pedido de agendamento para aprovação');S.est='fim';return}
+  if(S.est==='fim'){const fq=faq(n);if(fq){balao('bot',fq);return}return menu()}}
+function faq(n){const b=C().bot;for(const f of b.faq){const ks=(f.p||'').split('|').map(nrm).filter(Boolean);if(ks.some(k=>n.includes(k)))return f.r}
+  if(/quanto custa|valor|preco|honorario/.test(n)){if(b.precos&&b.faixas.length)return 'Valores iniciais (estimativa — o valor exato depende da análise do caso):\n'+b.faixas.map(f=>'• '+f.s+': '+f.v).join('\n')+'\nPosso agendar uma reunião para você?';return null}return null}
+function pergunta(){const b=C().bot;if(S.i<b.perguntas.length){S.est='tri_perg';balao('bot',b.perguntas[S.i]);return}S.est='tri_nome';balao('bot','Para eu registrar: qual é o seu nome completo?')}
+function fluxo(k){const b=C().bot;
+  if(k==='humano')return passa('menu');
+  if(k==='triagem'){if(b.areas.length){S.est='tri_area';balao('bot','Qual área você precisa?\n'+b.areas.map((x,i)=>(i+1)+' - '+x).join('\n'))}else{S.est='tri_relato';balao('bot','Me conta o que aconteceu?')}return}
+  if(k==='agendar'){if(b.linkAgenda){balao('bot','Escolha o melhor horário por este link: '+b.linkAgenda);S.est='fim';return}S.slots=slots();if(!S.slots.length)return passa('sem horários livres');S.est='agenda';balao('bot','Estes são os próximos horários livres:\n'+S.slots.map((s,i)=>(i+1)+' - '+s.toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})).join('\n'));return}
+  if(k==='status'){const ps=Object.values(N.D.procs).filter(p=>p.clienteId===S.cli.id&&p.status==='assumido');
+    if(!ps.length){balao('bot','Não encontrei processo vinculado ao seu cadastro. Vou chamar a equipe.');return passa('sem processo vinculado')}
+    balao('bot',ps.map(p=>{const u=Object.values(N.D.pubs).filter(x=>x.cnj===p.cnj).sort((a,b)=>b.disp.localeCompare(a.disp))[0];return '📁 '+p.cnj+'\nFase: '+(p.fase||'—')+(u?'\nÚltima movimentação: '+N.br(u.disp)+' — '+u.sug.tipo:'')}).join('\n\n'));S.est='fim';balao('bot','Posso ajudar em mais alguma coisa? (responda “menu”)');return}
+  if(k==='boleto'){const h=S.cli.honorarios||{};balao('bot',h.valor?'Vou gerar a 2ª via e te mando o link por aqui. (No sistema real, o link sai do gateway de cobrança.)':'Não encontrei cobrança em aberto no seu nome.');S.est='fim';return}
+  if(k==='portal'){balao('bot','Aqui está o seu link de acesso (válido por 24 h): https://… (no sistema real, um link sem senha).');S.est='fim';return}}
+$('#sNova').onclick=inicia;$('#sQuem').onchange=inicia;
+$('#sEnv').onclick=()=>{const t=$('#sMsg').value.trim();if(!t)return;$('#sMsg').value='';responde(t)};$('#sMsg').onkeydown=e=>{if(e.key==='Enter')$('#sEnv').click()};
+
+/* ---------- Modelos / Leads / Dados ---------- */
+const MS={boasvindas:'Boas-vindas ao cliente',publicacao:'Nova publicação no processo',prazo:'Prazo aprovado',audiencia:'Lembrete de audiência'};
+function desMsg(){$('#lMsg').innerHTML=Object.keys(MS).map(k=>`<label>${MS[k]}</label><textarea data-m="${k}">${esc(C().modelos[k]||'')}</textarea>`).join('')}
+$('#mSalva').onclick=()=>{$$('[data-m]').forEach(t=>C().modelos[t.dataset.m]=t.value);N.grava();toast('Modelos salvos')};
+function desLeads(){const l=C().leads;$('#nLeads').hidden=!l.length;$('#nLeads').textContent=l.length;
+  $('#lLead').innerHTML=l.length?l.map((x,i)=>`<div class="hist"><div class="quando">${new Date(x.em).toLocaleString('pt-BR')} · ${esc(x.origem)}</div><b>${esc(x.nome||'—')}</b> · ${esc(x.area||'')}<div style="white-space:pre-wrap;font-size:13px">${esc(x.relato||'')}</div>${(x.resp||[]).map(r=>`<div style="font-size:12px;color:var(--mut)">${esc(r.p)} → <b>${esc(r.r)}</b></div>`).join('')}<button class="perigo mini" data-lx="${i}" style="margin-top:4px">Excluir</button></div>`).join(''):'<div class="vazio">Nenhum lead ainda. Faça uma triagem no Simulador.</div>';
+  $$('[data-lx]').forEach(b=>b.onclick=()=>{l.splice(+b.dataset.lx,1);N.grava();desLeads()})}
+$('#dExp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({dados:N.D,config:N.C},null,1)],{type:'application/json'}));a.download='processos-djen-'+N.iso(new Date())+'.json';a.click()};
+$('#dImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.dados||!j.config)throw new Error('Arquivo não reconhecido.');if(!confirm('Substituir os dados deste navegador pelos do arquivo?'))return;N.substituir(j.dados,j.config);toast('Importado');desenha()}catch(x){alert(x.message)}};
+$('#dApaga').onclick=()=>{if(!confirm('Apagar todas as publicações, processos e prazos deste navegador? As configurações ficam.'))return;N.apagarTudo();desenha();toast('Apagado')};
+function desDados(){const D=N.D;$('#dInfo').innerHTML=`${Object.keys(D.pubs).length} publicações · ${Object.keys(D.procs).length} processos · ${D.prazos.length} prazos · ${C().leads.length} leads`}
+
+function desenha(){const a=($('#abas .on')||{}).dataset.a;({oab:desOab,regras:desReg,feriados:desFer,avisos:desAv,bot:desBot,sim:()=>{if(!S)inicia()},msgs:desMsg,leads:desLeads,dados:desDados})[a]();desLeads()}
+(async()=>{try{if(await COFRE.retomar())CLIS=(await COFRE.listar()).filter(c=>!c.excluido)}catch(e){}
+  $('#sQuem').innerHTML='<option value="">Número novo (prospecto)</option>'+CLIS.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');desenha()})();
+</script>
+</body></html>

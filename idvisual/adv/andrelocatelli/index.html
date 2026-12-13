@@ -135,6 +135,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 .gh{display:flex;gap:6px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;cursor:pointer;color:var(--ouro2);font-weight:700;padding:8px 4px 5px;margin-top:6px}
 .gh.g1{text-transform:uppercase;letter-spacing:.05em;font-size:12px}.gh.g2{font-size:12px;padding-left:14px;color:var(--mut);margin-top:2px;border-bottom-style:dashed}
 .gh i{margin-left:auto;font-style:normal;background:var(--sel);color:var(--ouro2);border-radius:10px;padding:0 8px;font-size:11px}.gh .gs{width:12px;color:var(--mut)}
+.topo .bdg{display:inline-block;min-width:17px;padding:0 5px;margin-left:4px;border-radius:9px;background:#b3261e;color:#fff;font-size:11px;line-height:17px;text-align:center}
 </style></head><script>try{if(/[?&]demo=1/.test(location.search)||sessionStorage.getItem("demo")==="1"){document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
 <body>
 
@@ -161,6 +162,8 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
   <button class="m" data-v="fin">💰 Financeiro</button>
   <button class="m" data-v="modelos">📄 Modelos</button>
   <button class="m" data-v="certidoes">📑 Certidões</button>
+  <button class="m" data-v="proc">⚖️ Processos <span class="bdg" id="bdgProc" hidden></span></button>
+  <button class="m" data-v="esc">🏢 Escritório</button>
   <span class="sp"></span>
   <span id="barraCofre" style="display:contents">
    <span id="stNuvem" style="font-size:11px;color:#a39f90;margin-right:2px"></span>
@@ -228,6 +231,8 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
    <a href="http://cadunico.dataprev.gov.br/" target="_blank" rel="noopener"><span class="ci"><img src="certidoes/cadunico.png" alt=""></span><span class="tx"><span class="cn">CadÚnico</span></span></a>
   </div></div>
  </section>
+ <section class="view" id="v-proc"><iframe class="fr" id="fr-proc" data-src="processos.html?emb=1" title="Processos & DJEN"></iframe></section>
+ <section class="view" id="v-esc"><iframe class="fr" id="fr-esc" data-src="escritorio.html?emb=1" title="Escritório"></iframe></section>
  <section class="view" id="v-changelog"><iframe class="fr" id="fr-cl" data-src="changelog.html?emb=1" title="Changelog"></iframe></section>
  <button class="cl" id="bCl" title="Changelog">🕘 Changelog</button>
 </div>
@@ -254,5 +259,6 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="clientes/clientes.js?v=202612111715"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="shell.js?v=202612111715"></script>
+<script src="processos/nucleo.js?v=202612130100"></script>
+<script src="shell.js?v=202612130100"></script>
 </body></html>
