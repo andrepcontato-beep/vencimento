@@ -136,7 +136,15 @@ function relogio(){const d=new Date(),z=n=>String(n).padStart(2,'0'),h=$('#hora'
 /* ---------- ⚙ configurações / ☁ / 👁 ---------- */
 const autoOn=()=>{try{return localStorage.getItem('sync.auto')!=='0'}catch(e){return true}};
 function marcaAuto(){$('#auto').checked=autoOn();$('#bNuvem').classList.toggle('auto',autoOn())}
-$('#bCfg').onclick=()=>{marcaAuto();$('#erroCfg').textContent='';const u=window.SYNC&&SYNC.ultima&&SYNC.ultima();$('#ult').textContent=u?'Última sincronização: '+new Date(u).toLocaleString('pt-BR'):'';$('#cfg').hidden=false};
+/* leitura de documentos com IA: liga/desliga neste aparelho (localStorage) */
+function iaMarca(){let on='0',mod='';try{on=localStorage.getItem('ia.on')||'0';mod=localStorage.getItem('ia.modelo')||''}catch(e){}
+  $('#iaOn').checked=on==='1'&&!COFRE.demo;$('#iaOn').disabled=!!COFRE.demo;$('#iaModelo').value=mod;$('#iaRes').textContent=COFRE.demo?'Indisponível na demonstração.':''}
+$('#iaOn').onchange=()=>{try{localStorage.setItem('ia.on',$('#iaOn').checked?'1':'0')}catch(e){}};
+$('#iaModelo').onchange=()=>{try{localStorage.setItem('ia.modelo',$('#iaModelo').value)}catch(e){}};
+$('#iaTesta').onclick=async()=>{const r=$('#iaRes');r.style.color='';r.textContent='Testando…';
+  try{const x=await SYNC.chamarFuncao('ler-documento',{acao:'teste'});r.style.color='var(--ok,#2e7d32)';r.textContent='✔ Conectado. Modelo padrão: '+x.modelo+(x.chave?'':' — mas falta a chave do OpenRouter no servidor')}
+  catch(e){r.style.color='var(--red,#b3261e)';r.textContent='✖ '+e.message}};
+$('#bCfg').onclick=()=>{marcaAuto();iaMarca();$('#erroCfg').textContent='';const u=window.SYNC&&SYNC.ultima&&SYNC.ultima();$('#ult').textContent=u?'Última sincronização: '+new Date(u).toLocaleString('pt-BR'):'';$('#cfg').hidden=false};
 $('#cfgX').onclick=()=>$('#cfg').hidden=true;
 $('#cfg').onclick=e=>{if(e.target.id==='cfg')$('#cfg').hidden=true};
 $('#auto').onchange=e=>{try{localStorage.setItem('sync.auto',e.target.checked?'1':'0')}catch(x){}marcaAuto();toast(e.target.checked?'Sincronização automática ligada':'Sincronização automática desligada')};

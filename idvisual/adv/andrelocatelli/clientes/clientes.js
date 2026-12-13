@@ -534,7 +534,7 @@ function novoFluxo(){
         keys.forEach(k=>{if(o[k]&&!nd.o[k])nd.o[k]=o[k]});
         if(o._tipo==='id')nd.arq.forEach(a=>{if(fs.includes(a.f)&&a.rot==='Certidão de nascimento')a.rot='Documento do(a) beneficiário(a)'});
         const achou=keys.filter(k=>o[k]),falta=keys.filter(k=>!o[k]);
-        status(id,(achou.length?'✔ Li: '+achou.map(k=>NOMES[k]).join(', '):'')+(falta.length?(achou.length?'<br>':'')+'⚠ Não consegui ler: '+falta.map(k=>NOMES[k]).join(', ')+' — complete na ficha':''));
+        status(id,(achou.length?'✔ Li: '+achou.map(k=>NOMES[k]).join(', '):'')+(falta.length?(achou.length?'<br>':'')+'⚠ Não consegui ler: '+falta.map(k=>NOMES[k]).join(', ')+' — complete na ficha':'')+(window.OCR_IA_NOTA?OCR_IA_NOTA(o,NOMES):''));
       }catch(err){status(id,'⚠ '+esc(err.message));console.error(err)}
       ocupado--;atualiza()})}};
   ocr('nIdent','Identidade','ident',['nome','cpf','rg'],{nome:'nome',cpf:'CPF',rg:'RG'});

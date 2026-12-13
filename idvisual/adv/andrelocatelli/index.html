@@ -241,6 +241,11 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <div class="modal" id="cfg" hidden><div class="box"><h3>⚙ Configurações</h3><small style="color:var(--mut)">Cofre criptografado</small>
  <div class="sepa"><b class="lb">Alterar senha mestra</b><label>Senha atual</label><input type="password" id="pa" autocomplete="current-password"><label>Nova senha (mínimo 8 caracteres)</label><input type="password" id="pn1" autocomplete="new-password"><label>Repita a nova senha</label><input type="password" id="pn2" autocomplete="new-password"><div class="linha" style="margin-top:8px"><button id="bSenhaM">Alterar senha</button></div><small style="color:var(--mut)">Sem a senha mestra não há como recuperar os dados.</small><div class="erro" id="erroCfg"></div></div>
  <div class="sepa"><b class="lb">Sincronizar (nuvem)</b><div class="linha"><button id="cfgSinc">☁ Sincronizar agora</button></div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="auto"> Sincronizar automaticamente (ao salvar e ao abrir)</label><small style="color:var(--mut)" id="ult"></small></div>
+ <div class="sepa"><b class="lb">Leitura de documentos com IA (opcional)</b>
+  <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:6px"><input type="checkbox" id="iaOn" style="margin-top:3px"><span>Usar IA quando o leitor automático não conseguir ler algum campo (RG/CNH, comprovante de endereço, certidão).</span></label>
+  <label>Modelo</label><select id="iaModelo"><option value="">Padrão do servidor (Claude Sonnet 5.5)</option><option value="anthropic/claude-sonnet-5.5">Claude Sonnet 5.5 — mais barato</option><option value="anthropic/claude-fable-5.2">Claude Fable 5.2 — mais forte e mais caro</option></select>
+  <div class="linha" style="margin-top:8px"><button class="sec" id="iaTesta">Testar conexão com a IA</button><span id="iaRes" style="font-size:12px"></span></div>
+  <small style="color:var(--mut);display:block;margin-top:6px">Só a imagem do documento em leitura é enviada, e só quando falta algum campo. Ela passa pelo OpenRouter até o provedor do modelo, que pode guardá-la por um período (a Anthropic informa 30 dias). Avise o cliente no contrato. Exige a nuvem conectada (☁) e a função publicada no Supabase.</small></div>
  <div class="sepa"><b class="lb">Backup e restauração</b><div class="linha"><button class="sec" id="bExp">⬇ Baixar backup</button><label class="btn sec" style="margin:0;cursor:pointer">⬆ Restaurar backup<input type="file" id="fImp" accept=".json,application/json" hidden></label></div></div>
  <div class="sepa"><b class="lb">Este dispositivo</b><div class="linha"><button class="sec" id="bEsq">Esquecer a senha neste dispositivo</button></div></div>
  <div class="linha" style="margin-top:14px;justify-content:flex-end"><button class="sec" id="cfgX">Fechar</button></div></div></div>
@@ -250,16 +255,16 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="gerador/ocr/tesseract.min.js"></script>
 <script src="gerador/ocr/pdf.min.js"></script>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="gerador/sexo.js?v=202612130158"></script>
-<script src="gerador/extrair.js?v=202612130158"></script>
-<script src="cofre/cofre.js?v=202612130158"></script>
-<script src="cofre/supabase-config.js?v=202612130158"></script>
-<script src="cofre/sync.js?v=202612130158"></script>
-<script src="clientes/marcas.js?v=202612130158"></script>
+<script src="gerador/sexo.js?v=202612130159"></script>
+<script src="gerador/extrair.js?v=202612130159"></script>
+<script src="cofre/cofre.js?v=202612130159"></script>
+<script src="cofre/supabase-config.js?v=202612130159"></script>
+<script src="cofre/sync.js?v=202612130159"></script>
+<script src="clientes/marcas.js?v=202612130159"></script>
 <script>window.SHELL=true</script>
-<script src="clientes/clientes.js?v=202612130158"></script>
+<script src="clientes/clientes.js?v=202612130159"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="processos/nucleo.js?v=202612130158"></script>
-<script src="shell.js?v=202612130158"></script>
+<script src="processos/nucleo.js?v=202612130159"></script>
+<script src="shell.js?v=202612130159"></script>
 </body></html>

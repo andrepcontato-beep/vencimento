@@ -312,13 +312,41 @@ async function lerUm(files,st,extrator,mapa,box){
     }
     window.__ocr=(window.__ocr||'')+txt;
     if(o._tipo==='id')(window.__uploads||[]).forEach(u=>{if(files.includes(u.f)&&u.rot==='Certidão de nascimento')u.rot='Documento do(a) beneficiário(a)'});
+    await completaComIA(files,extrator,o,esperados,t=>{S.textContent=t});
     await completaCidade(o,extrator);
-    aplica(o,mapa);window.__o=o;
+    aplica(o,mapa);window.__o=o;(o._ia||[]).forEach(k=>{const el=$('#'+mapa[k]);if(el)el.title='Lido por IA — confira com o documento'});
     const achou=esperados.filter(k=>o[k]),falta=esperados.filter(k=>!o[k]);
-    S.innerHTML=(achou.length?`✔ Li: ${achou.map(k=>NOMES[k]).join(', ')}`+(o._padrao?' (padrão '+o._padrao+')':''):'')+(falta.length?`${achou.length?'<br>':''}⚠ <b>Não consegui ler:</b> ${falta.map(k=>NOMES[k]).join(', ')} — preencha na etapa 2`:'')+(achou.length?'<br><small>confira os campos em amarelo</small>':'');
+    S.innerHTML=(achou.length?`✔ Li: ${achou.map(k=>NOMES[k]).join(', ')}`+(o._padrao?' (padrão '+o._padrao+')':''):'')+(falta.length?`${achou.length?'<br>':''}⚠ <b>Não consegui ler:</b> ${falta.map(k=>NOMES[k]).join(', ')} — preencha na etapa 2`:'')+(achou.length?'<br><small>confira os campos em amarelo</small>':'')+iaNota(o,NOMES);
     $(box).classList.add('ok');liberaSeguir();
   }catch(e){S.textContent='⚠ '+e.message;console.error(e)}
 }
+/* ---------- IA (opcional, desligada por padrão): completa o que o OCR não leu ---------- */
+const iaSync=()=>{try{return window.SYNC||(window.parent!==window?window.parent.SYNC:null)}catch(e){return null}};
+const iaLigada=()=>{try{return localStorage.getItem('ia.on')==='1'}catch(e){return false}};
+const iaModelo=()=>{try{return localStorage.getItem('ia.modelo')||''}catch(e){return ''}};
+async function imagensParaIA(file){
+  let cvs;
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name))cvs=await paraImagens(file,1600);
+  else{const im=await carregaImg(file),w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1600/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);
+    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);cvs=[cv]}
+  return cvs.map(c=>c.toDataURL('image/jpeg',.85))}
+const IA_VALIDA={cpf:v=>cpfOk(v),fcpf:v=>cpfOk(v),fnasc:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v)),fsexo:v=>/^[FM]$/.test(v),cep:v=>/^\d{5}-\d{3}$/.test(v)};
+/* só chama a IA se faltar campo (ou o CPF lido não fechar o dígito verificador); só preenche o que o OCR não leu */
+async function completaComIA(files,extrator,o,keys,status){
+  const tipo=extrator===extrairId?'ident':extrator===extrairEnd?'end':extrator===extrairBenef?'benef':'';
+  const SY=iaSync();if(!tipo||!iaLigada()||!SY||!SY.chamarFuncao)return;
+  const ruim=k=>!o[k]||((k==='cpf'||k==='fcpf')&&!cpfOk(o[k]));
+  if(!keys.some(ruim))return;
+  try{
+    status&&status('🤖 Conferindo com IA o que faltou…');
+    let imgs=[];for(const f of files){imgs.push(...await imagensParaIA(f));if(imgs.length>=3)break}
+    imgs=imgs.slice(0,3);if(!imgs.length)return;
+    const r=await SY.chamarFuncao('ler-documento',{tipo,imagens:imgs,modelo:iaModelo()||undefined}),d=(r&&r.dados)||{},us=[];
+    for(const k of keys){const v=d[k];if(typeof v!=='string'||!v||!ruim(k))continue;if(IA_VALIDA[k]&&!IA_VALIDA[k](v))continue;o[k]=v;us.push(k)}
+    if(us.length)o._ia=us;
+  }catch(e){o._iaErro=e.message||String(e);console.warn('IA',e)}}
+const iaNota=(o,NOMES)=>(o._ia&&o._ia.length?'<br>🤖 <b>Preenchido por IA — confira com o documento:</b> '+o._ia.map(k=>NOMES[k]||k).join(', '):'')+(o._iaErro?'<br><small>IA indisponível: '+String(o._iaErro).replace(/[<>&]/g,'')+'</small>':'');
+window.OCR_IA_NOTA=iaNota;window.OCR_IA_COMPLETA=completaComIA;
 /* leitura sem tela do gerador (usada pela página Clientes): devolve só os dados lidos */
 async function ocrLer(files,extrator,keys,status){
   const S={set textContent(v){status&&status(v)},set innerHTML(v){}},w=await getWorker(S),o={};
@@ -334,6 +362,7 @@ async function ocrLer(files,extrator,keys,status){
       if(extrator.refina&&last&&keys.some(k=>!o[k])){status&&status('Lendo as caixas de data e sexo…');try{await extrator.refina(w,cv,last,o)}catch(e){console.warn('refina',e)}}
     }
   }
+  await completaComIA(files,extrator,o,keys,status);
   await completaCidade(o,extrator);
   return o;
 }

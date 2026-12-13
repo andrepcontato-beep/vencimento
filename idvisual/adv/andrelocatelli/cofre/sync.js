@@ -132,6 +132,15 @@ const SYNC={
   },
   /* chamado quando algo muda no cofre: sincroniza sozinho depois de alguns segundos, se já houver login */
   agendar(){clearTimeout(agenda);agenda=setTimeout(()=>{if(SYNC.configurado()||T)SYNC.executar(false).catch(()=>{})},4000)},
+  /* chama uma Edge Function da nuvem (ex.: 'ler-documento'), já com o login da nuvem; devolve o JSON ou lança erro em português */
+  async chamarFuncao(nome,corpo){
+    if(window.COFRE&&COFRE.demo)throw new Error('Indisponível na demonstração.');
+    const c=await supaIniciar(),{data}=await c.auth.getSession();
+    if(!data||!data.session)throw new Error('Entre na nuvem (☁) para usar a leitura com IA.');
+    const{data:d,error}=await c.functions.invoke(nome,{body:corpo});
+    if(error){let m=error.message||'Falha ao chamar a função.';try{const j=await error.context.json();if(j&&j.erro)m=j.erro}catch(e){}
+      if(/not found|404/i.test(m)&&!/erro/.test(m))m='A função da IA ainda não foi publicada no Supabase (veja supabase/LEIA-ME-IA.md).';throw new Error(m)}
+    if(d&&d.ok===false)throw new Error(d.erro||'Falha na leitura com IA.');return d},
   async sair(){const c=await supaIniciar();await c.auth.signOut();T=null}
 };
 window.SYNC=SYNC;
