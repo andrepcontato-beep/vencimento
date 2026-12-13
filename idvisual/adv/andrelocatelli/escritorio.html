@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escritório · Configurações · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612130100">
+<link rel="stylesheet" href="processos/estilo.css?v=202612130115">
 <script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
@@ -15,6 +15,7 @@
   <button data-a="feriados">Feriados</button>
   <button data-a="avisos">Avisos</button>
   <button data-a="bot">WhatsApp — chatbot</button>
+  <button data-a="zap">WhatsApp — conexão</button>
   <button data-a="sim">Simulador do chatbot</button>
   <button data-a="msgs">Modelos de mensagem</button>
   <button data-a="leads">Leads <span class="n" id="nLeads" hidden></span></button>
@@ -83,6 +84,23 @@
   <div class="linha"><button id="bSalva">Salvar chatbot</button><button class="sec" id="bPad">Restaurar padrão</button></div>
  </section>
 
+ <section class="aba" id="a-zap">
+  <div class="card"><h2>Conexão com o WhatsApp</h2>
+   <div class="aviso">Com a conexão ligada, os botões “WhatsApp” de prazos e processos enviam a mensagem <b>pelo sistema</b>, sem abrir o aplicativo. Sem conexão, continuam abrindo o WhatsApp com a mensagem pronta (link wa.me). Os dados daqui ficam no cofre criptografado.</div>
+   <div class="g3"><div><label>Provedor</label><select id="zProv"><option value="manual">Nenhum — abrir link wa.me</option><option value="evolution">Evolution API (própria / hospedada)</option><option value="zapi">Z-API</option></select></div>
+    <div id="zBaseW"><label id="zBaseL">URL do servidor</label><input type="text" id="zBase" placeholder="https://evolution.seudominio.com.br"></div>
+    <div><label id="zInstL">Instância</label><input type="text" id="zInst"></div></div>
+   <div class="g3"><div><label id="zTokL">Chave (apikey / token)</label><input type="password" id="zTok" autocomplete="off"></div>
+    <div id="zCtW"><label>Client-Token (Z-API, se ativado)</label><input type="password" id="zCt" autocomplete="off"></div>
+    <div><label>Número do escritório (com DDD)</label><input type="text" id="zNum" placeholder="64 9 9999-9999"></div></div>
+   <div class="linha" style="margin-top:8px"><button class="mini" id="zSalva">Salvar</button><button class="sec mini" id="zTesta">Testar conexão</button><span id="zRes" style="font-size:13px"></span></div>
+   <div class="g3" style="margin-top:10px"><div><label>Enviar mensagem de teste para</label><input type="text" id="zPara" placeholder="DDD + número"></div><div style="align-self:end"><button class="sec mini" id="zEnvia">Enviar teste</button></div></div>
+  </div>
+  <div class="card"><h2>Receber mensagens (o robô responder sozinho)</h2>
+   <p style="font-size:13px;margin:0">Enviar já funciona direto do navegador. <b>Receber</b> é diferente: o provedor precisa chamar um endereço público (webhook) quando um cliente escrever, e este site é estático — não tem onde receber a chamada. Para o chatbot responder 24 h é preciso um pequeno servidor (Cloudflare Worker ou função do Supabase) rodando as mesmas regras do simulador. As regras já estão prontas na aba “WhatsApp — chatbot”; falta só essa ponte.</p>
+  </div>
+ </section>
+
  <section class="aba" id="a-sim">
   <div class="duo">
    <div class="card"><h2>Simulador <span class="esp"></span><select id="sQuem" style="width:auto"></select><button class="sec mini" id="sNova">Nova conversa</button></h2>
@@ -108,7 +126,7 @@
 
  <section class="aba" id="a-dados">
   <div class="card"><h2>Dados do módulo Processos & DJEN</h2>
-   <p style="font-size:13px;margin-top:0">Ficam neste navegador (protótipo). As publicações do DJEN são públicas; o vínculo com cliente guarda só o código do cliente do cofre.</p>
+   <p style="font-size:13px;margin-top:0">Ficam no cofre criptografado (sincroniza com a nuvem junto com os clientes). As publicações do DJEN são públicas; o vínculo com cliente guarda só o código do cliente do cofre.</p>
    <div class="linha"><button class="sec" id="dExp">Exportar (.json)</button><label class="btn sec" style="margin:0">Importar (.json)<input type="file" id="dImp" accept=".json" hidden></label><button class="perigo" id="dApaga">Apagar publicações, processos e prazos</button></div>
    <div id="dInfo" style="font-size:13px;margin-top:10px"></div></div>
  </section>
@@ -116,7 +134,7 @@
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
 <script src="cofre/cofre.js?v=202612111715"></script>
-<script src="processos/nucleo.js?v=202612130100"></script>
+<script src="processos/nucleo.js?v=202612130115"></script>
 <script>
 const N=NUCLEO,C=()=>N.C;let CLIS=[];
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
@@ -243,7 +261,14 @@ $('#dImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j
 $('#dApaga').onclick=()=>{if(!confirm('Apagar todas as publicações, processos e prazos deste navegador? As configurações ficam.'))return;N.apagarTudo();desenha();toast('Apagado')};
 function desDados(){const D=N.D;$('#dInfo').innerHTML=`${Object.keys(D.pubs).length} publicações · ${Object.keys(D.procs).length} processos · ${D.prazos.length} prazos · ${C().leads.length} leads`}
 
-function desenha(){const a=($('#abas .on')||{}).dataset.a;({oab:desOab,regras:desReg,feriados:desFer,avisos:desAv,bot:desBot,sim:()=>{if(!S)inicia()},msgs:desMsg,leads:desLeads,dados:desDados})[a]();desLeads()}
+function desZap(){const z=C().zap||{},ev=z.prov==='evolution',zp=z.prov==='zapi';$('#zProv').value=z.prov||'manual';$('#zBase').value=z.base||'';$('#zInst').value=z.inst||'';$('#zTok').value=z.token||'';$('#zCt').value=z.clientToken||'';$('#zNum').value=z.num||'';
+  $('#zBaseW').hidden=!ev&&!zp;$('#zBaseL').textContent=zp?'URL base (deixe vazio para api.z-api.io)':'URL do servidor';$('#zInstL').textContent=zp?'ID da instância':'Nome da instância';$('#zTokL').textContent=zp?'Token da instância':'Chave (apikey)';$('#zCtW').hidden=!zp}
+function leZap(){const z=C().zap;Object.assign(z,{prov:$('#zProv').value,base:$('#zBase').value.trim(),inst:$('#zInst').value.trim(),token:$('#zTok').value.trim(),clientToken:$('#zCt').value.trim(),num:$('#zNum').value.trim()});return z}
+$('#zProv').onchange=()=>{leZap();desZap()};
+$('#zSalva').onclick=()=>{leZap();N.grava();toast('Conexão salva')};
+$('#zTesta').onclick=async()=>{leZap();const r=$('#zRes');r.textContent='Testando…';try{const j=await N.zapStatus();r.style.color='var(--ok,#2e7d32)';r.textContent='✔ Respondeu: '+JSON.stringify(j).slice(0,120)}catch(e){r.style.color='var(--red,#b3261e)';r.textContent='✖ '+e.message}};
+$('#zEnvia').onclick=async()=>{leZap();const r=$('#zRes');try{const x=await N.zapEnviar($('#zPara').value,'Teste do sistema André Locatelli Advocacia ✔');if(x.via==='link'){window.open(x.url,'_blank','noopener');r.textContent='Sem provedor: abri o WhatsApp com a mensagem pronta.'}else{r.style.color='var(--ok,#2e7d32)';r.textContent='✔ Enviado pelo provedor.'}}catch(e){r.style.color='var(--red,#b3261e)';r.textContent='✖ '+e.message}};
+function desenha(){const a=($('#abas .on')||{}).dataset.a;({oab:desOab,regras:desReg,feriados:desFer,avisos:desAv,bot:desBot,zap:desZap,sim:()=>{if(!S)inicia()},msgs:desMsg,leads:desLeads,dados:desDados})[a]();desLeads()}
 (async()=>{try{if(await COFRE.retomar())CLIS=(await COFRE.listar()).filter(c=>!c.excluido)}catch(e){}
   $('#sQuem').innerHTML='<option value="">Número novo (prospecto)</option>'+CLIS.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');desenha()})();
 </script>

@@ -21,8 +21,9 @@ async function abreApp(){
   $('#login').hidden=true;$('#shell').hidden=false;noApp=true;
   try{sessionStorage.setItem('loc.entrou','1')}catch(e){}
   if(!abreApp.ok){abreApp.ok=true;relogio();setInterval(relogio,1000)}
+  if(window.NUCLEO){try{await NUCLEO.iniciarCofre()}catch(e){console.warn(e)}}
   await window.CLI.entra();
-  const h=(location.hash||'').replace('#','');ir(['painel','clientes','fin','modelos','certidoes','proc','esc','changelog'].includes(h)?h:'painel');
+  const h=(location.hash||'').replace('#','');ir(['painel','clientes','fin','modelos','certidoes','proc','calc','esc','changelog'].includes(h)?h:'painel');
   procBadge();if(window.NUCLEO)NUCLEO.autoCaptura().then(r=>{procBadge();if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s) — veja em Processos')}).catch(()=>{});
 }
 async function entrar(){
@@ -71,7 +72,7 @@ async function boot(){
 }
 
 /* ---------- menu / telas ---------- */
-const frames={fin:'#fr-fin',changelog:'#fr-cl',proc:'#fr-proc',esc:'#fr-esc'};
+const frames={fin:'#fr-fin',changelog:'#fr-cl',proc:'#fr-proc',calc:'#fr-calc',esc:'#fr-esc'};
 function ir(v){
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('.topo button.m').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -86,11 +87,13 @@ $('#mdVolta').onclick=()=>{$('#mdFrWrap').hidden=true;$('#mdMenu').hidden=false;
 
 
 /* ---------- Painel: organizar blocos (🔒/🔓) ---------- */
-const PDEF={L:['resumo','agenda','partos','parados'],R:['relogio','calendario']};
+const PDEF={L:['resumo','agenda','prazos','partos','parados'],R:['relogio','calendario']};
 let play=null;
 function pLoad(){let l=null;try{l=JSON.parse(localStorage.getItem('painel.layout'))}catch(e){}
   const ids=$$('#hPool .w, #hGrid .w').map(w=>w.dataset.w),ok=a=>Array.isArray(a)?a.filter(i=>ids.includes(i)):[];
   play=l&&l.L&&l.R?{L:ok(l.L),R:ok(l.R)}:JSON.parse(JSON.stringify(PDEF));
+  /* bloco novo 'Prazos judiciais': entra uma vez abaixo da agenda em layouts já salvos */
+  try{if(!localStorage.getItem('painel.prazos')){localStorage.setItem('painel.prazos','1');if(!play.L.includes('prazos')&&!play.R.includes('prazos')){const i=play.L.indexOf('agenda');play.L.splice(i<0?play.L.length:i+1,0,'prazos');pSave()}}}catch(e){}
   const dup=new Set();['L','R'].forEach(k=>play[k]=play[k].filter(i=>!dup.has(i)&&dup.add(i)))}
 function pSave(){try{localStorage.setItem('painel.layout',JSON.stringify(play))}catch(e){}}
 function pRender(){
@@ -160,7 +163,7 @@ $('#demoReset').onclick=async()=>{if(!confirm('Reiniciar a demonstração? Os da
 function procBadge(n){try{if(n==null&&window.NUCLEO){const D=NUCLEO.D;n=Object.values(D.pubs).filter(p=>p.status==='pendente').length+D.prazos.filter(p=>p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(NUCLEO.situacao(p)))).length}
   const b=$('#bdgProc');if(b){b.hidden=!n;b.textContent=n||''}}catch(e){}}
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='proc.badge')procBadge(e.data.n)});
-if(window.NUCLEO){NUCLEO.ouvir(()=>procBadge());setInterval(()=>{if(noApp)NUCLEO.autoCaptura().then(r=>{if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s)')}).catch(()=>{})},10*60e3)}
+if(window.NUCLEO){NUCLEO.ouvir(()=>{procBadge();try{if(noApp&&window.CLI&&CLI.cal)CLI.cal()}catch(e){}});setInterval(()=>{if(noApp)NUCLEO.autoCaptura().then(r=>{if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s)')}).catch(()=>{})},10*60e3)}
 window.SHELLAPI={ir,gerador,async sair(){salvo=COFRE.demo||await COFRE.temDispositivo();novo=false;mostraLogin(false)},toast};
 boot();
 })();

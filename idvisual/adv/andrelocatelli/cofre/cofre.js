@@ -100,6 +100,9 @@ const COFRE={
   /* entradas financeiras avulsas (não ligadas a cliente): registro especial 'sys-avulsos' (sincroniza e entra no backup junto com os clientes) */
   async avulsos(){const x=await get('clientes','sys-avulsos');if(!x||x.apagado)return[];try{return(await decifraJSON(x)).itens||[]}catch(e){return[]}},
   async salvarAvulsos(itens){await put('clientes',{id:'sys-avulsos',u:Date.now(),...await cifraJSON({id:'sys-avulsos',itens})});avisa()},
+  /* Processos & DJEN + configurações do escritório: registro especial 'sys-processos' (criptografado, sincroniza e entra no backup como os clientes) */
+  async processos(){const x=await get('clientes','sys-processos');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
+  async salvarProcessos(o){await put('clientes',{id:'sys-processos',u:Date.now(),...await cifraJSON({id:'sys-processos',D:o.D,C:o.C})});avisa()},
   async obter(id){const x=await get('clientes',id);return x?decifraJSON(x):null},
   async salvar(c,o){o=o||{};if(!c.id)c.id=uid();
     const prev=await COFRE.obter(c.id);c.atualizado=Date.now();if(!c.criado)c.criado=c.atualizado;

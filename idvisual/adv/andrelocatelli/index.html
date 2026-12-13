@@ -163,6 +163,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
   <button class="m" data-v="modelos">📄 Modelos</button>
   <button class="m" data-v="certidoes">📑 Certidões</button>
   <button class="m" data-v="proc">⚖️ Processos <span class="bdg" id="bdgProc" hidden></span></button>
+  <button class="m" data-v="calc">🧮 Calculadoras</button>
   <button class="m" data-v="esc">🏢 Escritório</button>
   <span class="sp"></span>
   <span id="barraCofre" style="display:contents">
@@ -184,6 +185,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
     <div class="w" data-w="resumo" data-nome="Resumo"><div class="g2k" id="hKpis"></div></div>
     <div class="w" data-w="agenda" data-nome="Agenda de hoje"><div class="card"><h2>Agenda de hoje <span class="esp"></span><span id="hHoje" style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--mut)"></span></h2><div id="hAgenda"></div></div></div>
     <div class="w" data-w="partos" data-nome="Partos previstos"><div class="card"><h2>Partos previstos <span class="esp"></span><span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--mut)">próximos 30 dias</span></h2><div id="hPartos"></div></div></div>
+    <div class="w" data-w="prazos" data-nome="Prazos judiciais"><div class="card"><h2>Prazos judiciais <span class="esp"></span><a id="hPrzTodos" style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--mut);cursor:pointer;text-decoration:underline">abrir Processos ›</a></h2><div id="hPrazos"></div></div></div>
     <div class="w" data-w="audiencias" data-nome="Audiências previstas"><div class="card"><h2>Audiências previstas <span class="esp"></span><span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--mut)">próximos 60 dias</span></h2><div id="hAudi"></div></div></div>
     <div class="w" data-w="parados" data-nome="Parados"><div class="card"><h2>Parados <span class="esp"></span><span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--mut)">sem andamento há mais de 30 dias</span></h2><div id="hParados"></div></div></div>
     <div class="w" data-w="lembretes" data-nome="Lembretes"><div class="card"><h2>Lembretes <span class="esp"></span><span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--mut)">próximos 30 dias</span></h2><div id="hLemb"></div></div></div>
@@ -232,6 +234,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
   </div></div>
  </section>
  <section class="view" id="v-proc"><iframe class="fr" id="fr-proc" data-src="processos.html?emb=1" title="Processos & DJEN"></iframe></section>
+ <section class="view" id="v-calc"><iframe class="fr" id="fr-calc" data-src="calculadoras.html?emb=1" title="Calculadoras"></iframe></section>
  <section class="view" id="v-esc"><iframe class="fr" id="fr-esc" data-src="escritorio.html?emb=1" title="Escritório"></iframe></section>
  <section class="view" id="v-changelog"><iframe class="fr" id="fr-cl" data-src="changelog.html?emb=1" title="Changelog"></iframe></section>
  <button class="cl" id="bCl" title="Changelog">🕘 Changelog</button>
@@ -259,6 +262,6 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="clientes/clientes.js?v=202612111715"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="processos/nucleo.js?v=202612130100"></script>
-<script src="shell.js?v=202612130100"></script>
+<script src="processos/nucleo.js?v=202612130115"></script>
+<script src="shell.js?v=202612130115"></script>
 </body></html>

@@ -5,6 +5,8 @@
    Dados do protótipo: localStorage deste navegador (as publicações do DJEN são públicas).
    O vínculo com clientes guarda só o id do cliente do cofre. */
 (function(){
+/* dentro do shell (iframe ?emb=1) usa a MESMA instância do shell: um só conjunto de dados, gravado no cofre criptografado */
+try{if(window.parent!==window&&window.parent.NUCLEO){window.NUCLEO=window.parent.NUCLEO;return}}catch(e){}
 const DEMO=(()=>{try{return sessionStorage.getItem('demo')==='1'}catch(e){return false}})();
 const KD=DEMO?'adv.proc.demo':'adv.proc.v1', KC=DEMO?'adv.cfg.demo':'adv.cfg.v1';
 const API='https://comunicaapi.pje.jus.br/api/v1/comunicacao';
@@ -53,17 +55,33 @@ const MODELOS_PADRAO={
  boasvindas:'Olá, {{cliente}}! Seja bem-vindo(a) ao escritório André Locatelli Advocacia. Qualquer dúvida, é só chamar por aqui.'
 };
 const AVISOS_PADRAO={navegador:true,prazoD2:true,prazoD1:true,resumoDia:true,novaPub:true,soRelevantes:false,parados:true};
-function cfgPadrao(){return{oabs:[{num:'73211',uf:'GO',nome:'André Locatelli'}],captura:{auto:true,horas:['05:30','13:00','19:00'],janelaDias:90},regras:REGRAS_PADRAO,feriadosExtra:[],feriadosOff:[],recesso:true,avisos:AVISOS_PADRAO,bot:BOT_PADRAO,modelos:MODELOS_PADRAO,fases:['Inicial','Instrução','Sentença','Recurso','Cumprimento','Encerrado'],leads:[]}}
+function cfgPadrao(){return{zap:{prov:'manual',base:'',inst:'',token:'',clientToken:'',num:''},oabs:[{num:'73211',uf:'GO',nome:'André Locatelli'}],captura:{auto:true,horas:['05:30','13:00','19:00'],janelaDias:90},regras:REGRAS_PADRAO,feriadosExtra:[],feriadosOff:[],recesso:true,avisos:AVISOS_PADRAO,bot:BOT_PADRAO,modelos:MODELOS_PADRAO,fases:['Inicial','Instrução','Sentença','Recurso','Cumprimento','Encerrado'],leads:[]}}
 
 /* ---------------- armazenamento ---------------- */
 const ler=(k,def)=>{try{const v=JSON.parse(localStorage.getItem(k));return v||def()}catch(e){return def()}};
 const vazio=()=>({pubs:{},procs:{},prazos:[],compromissos:[],ultimaCaptura:null,log:[]});
 let D=ler(KD,vazio), C=ler(KC,cfgPadrao);
 /* completa chaves que faltarem em configurações antigas */
-(()=>{const p=cfgPadrao();for(const k in p)if(C[k]===undefined)C[k]=p[k];for(const k in BOT_PADRAO)if(C.bot[k]===undefined)C.bot[k]=BOT_PADRAO[k];for(const k in AVISOS_PADRAO)if(C.avisos[k]===undefined)C.avisos[k]=AVISOS_PADRAO[k]})();
+const completa=()=>{const p=cfgPadrao();for(const k in p)if(C[k]===undefined)C[k]=p[k];for(const k in BOT_PADRAO)if(C.bot[k]===undefined)C.bot[k]=BOT_PADRAO[k];for(const k in AVISOS_PADRAO)if(C.avisos[k]===undefined)C.avisos[k]=AVISOS_PADRAO[k]};completa();
 const ouvintes=[];
-function grava(){try{localStorage.setItem(KD,JSON.stringify(D));localStorage.setItem(KC,JSON.stringify(C))}catch(e){alert('Não consegui salvar: '+e.message)}ouvintes.forEach(f=>{try{f()}catch(e){}})}
-window.addEventListener('storage',e=>{if(e.key===KD||e.key===KC){D=ler(KD,vazio);C=ler(KC,cfgPadrao);ouvintes.forEach(f=>{try{f()}catch(x){}})}});
+let COF=false,tCof=null;
+async function gravaCofre(){try{await window.COFRE.salvarProcessos({D,C})}catch(e){console.warn('Processos: não gravou no cofre',e)}}
+function grava(){
+  if(COF){clearTimeout(tCof);tCof=setTimeout(gravaCofre,600)}
+  else{try{localStorage.setItem(KD,JSON.stringify(D));localStorage.setItem(KC,JSON.stringify(C))}catch(e){alert('Não consegui salvar: '+e.message)}}
+  ouvintes.forEach(f=>{try{f()}catch(e){}})}
+/* chamado pelo shell depois de abrir o cofre: carrega do cofre; se não houver, migra o que estava no localStorage (protótipo) e apaga de lá */
+async function iniciarCofre(){
+  if(!window.COFRE||!COFRE.aberto())return false;
+  const r=await COFRE.processos();
+  if(r&&r.D){D=Object.assign(vazio(),r.D);C=Object.assign(cfgPadrao(),r.C||{});completa();limpaCache()}
+  else{const d0=ler(KD,()=>null),c0=ler(KC,()=>null);if(d0||c0){if(d0)D=Object.assign(vazio(),d0);if(c0)C=Object.assign(cfgPadrao(),c0);completa()}COF=true;await gravaCofre()}
+  COF=true;
+  try{localStorage.removeItem(KD);localStorage.removeItem(KC)}catch(e){}
+  ouvintes.forEach(f=>{try{f()}catch(e){}});return true}
+/* recarrega do cofre (ex.: depois de baixar da nuvem) */
+async function recarrega(){if(!COF)return;const r=await COFRE.processos();if(r&&r.D){D=Object.assign(vazio(),r.D);C=Object.assign(cfgPadrao(),r.C||{});completa();limpaCache();ouvintes.forEach(f=>{try{f()}catch(e){}})}}
+window.addEventListener('storage',e=>{if(!COF&&(e.key===KD||e.key===KC)){D=ler(KD,vazio);C=ler(KC,cfgPadrao);ouvintes.forEach(f=>{try{f()}catch(x){}})}});
 
 /* ---------------- feriados e dias úteis ---------------- */
 function pascoa(a){const f=Math.floor,G=a%19,C=f(a/100),H=(C-f(C/4)-f((8*C+13)/25)+19*G+15)%30,I=H-f(H/28)*(1-f(29/(H+1))*f((21-G)/11)),J=(a+f(a/4)+I+2-C+f(C/4))%7,L=I-J,m=3+f((L+40)/44),d=L+28-31*f(m/4);return new Date(a,m-1,d)}
@@ -166,9 +184,29 @@ function avisosDoDia(){
 function preenche(tpl,v){return String(tpl||'').replace(/\{\{\s*(\w+)\s*\}\}/g,(_,k)=>v[k]!=null?v[k]:'')}
 function linkZap(tel,txt){const n=String(tel||'').replace(/\D/g,'');const num=n?(n.length<=11?'55'+n:n):'';return 'https://wa.me/'+num+'?text='+encodeURIComponent(txt)}
 
-window.NUCLEO={get D(){return D},get C(){return C},grava,ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
+/* ---------------- WhatsApp: envio pelo provedor (Evolution API / Z-API) ou pelo link wa.me ---------------- */
+const soNum=t=>{const n=String(t||'').replace(/\D/g,'');return n&&n.length<=11?'55'+n:n};
+const zapPronto=()=>{const z=C.zap||{};return (z.prov==='evolution'&&z.base&&z.inst&&z.token)||(z.prov==='zapi'&&z.inst&&z.token)};
+function zapReq(tipo,ph,txt){const z=C.zap,b=(z.base||'').replace(/\/+$/,'');
+  if(z.prov==='evolution'){
+    if(tipo==='status')return{u:`${b}/instance/connectionState/${encodeURIComponent(z.inst)}`,o:{headers:{apikey:z.token}}};
+    return{u:`${b}/message/sendText/${encodeURIComponent(z.inst)}`,o:{method:'POST',headers:{apikey:z.token,'Content-Type':'application/json'},body:JSON.stringify({number:ph,text:txt})}}}
+  const zb=`${(b||'https://api.z-api.io')}/instances/${encodeURIComponent(z.inst)}/token/${encodeURIComponent(z.token)}`,h={'Content-Type':'application/json'};if(z.clientToken)h['Client-Token']=z.clientToken;
+  if(tipo==='status')return{u:zb+'/status',o:{headers:h}};
+  return{u:zb+'/send-text',o:{method:'POST',headers:h,body:JSON.stringify({phone:ph,message:txt})}}}
+async function zapChama(tipo,ph,txt){if(!zapPronto())throw new Error('Preencha a conexão do WhatsApp (provedor, instância e chave).');
+  const q=zapReq(tipo,ph,txt);let r;try{r=await fetch(q.u,q.o)}catch(e){throw new Error('Não consegui falar com o provedor ('+e.message+'). Confira a URL e se o servidor aceita chamadas deste site (CORS).')}
+  const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
+  if(!r.ok)throw new Error('Provedor respondeu '+r.status+(t?': '+t.slice(0,160):''));return j||t}
+const zapStatus=()=>zapChama('status');
+/* envia pelo provedor se estiver configurado; senão devolve o link wa.me para abrir manualmente */
+async function zapEnviar(tel,txt){const ph=soNum(tel);if(!ph)throw new Error('Cliente sem telefone.');
+  if(!zapPronto()){return{via:'link',url:linkZap(tel,txt)}}
+  await zapChama('envio',ph,txt);return{via:'api'}}
+
+window.NUCLEO={get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
   calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,
-  capturar,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,
+  capturar,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,
   cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
   apagarTudo(){D=vazio();grava()},
   substituir(d,c){D=Object.assign(vazio(),d);C=Object.assign(cfgPadrao(),c);limpaCache();grava()}};
