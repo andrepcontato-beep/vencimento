@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ferramentas PDF · André Locatelli</title>
+<link rel="stylesheet" href="ui/base.css?v=202612141115">
+<link rel="stylesheet" href="pdf/pdf.css?v=202612141115">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script></head><body>
+<header>
+ <img src="perfis/andrelocatelli/logo.png" alt="">
+ <div><h1>Ferramentas PDF</h1><small>André Locatelli — Advocacia</small></div>
+ <span class="esp"></span><a class="vt" href="index.html">← Início</a>
+</header>
+<main>
+<section class="view on" id="v-pdf">
+ <div id="pdfHome">
+  <h1 class="tit">Ferramentas PDF</h1>
+  <p class="sub">Tudo roda no seu navegador: o arquivo do cliente não é enviado a nenhum servidor.</p>
+  <div class="pdf-top"><input type="search" id="pdfBusca" placeholder="Buscar ferramenta…" aria-label="Buscar ferramenta"><div class="chips" id="pdfChips"></div></div>
+  <div id="pdfLista"></div>
+ </div>
+ <div id="pdfTool" hidden></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="vendor/pdf-lib.min.js?v=202612141115"></script>
+<script src="vendor/pdf.min.js?v=202612141115"></script>
+<script src="vendor/jszip.min.js?v=202612141115"></script>
+<script>window.PDFJS_WORKER='vendor/pdf.worker.min.js?v=202612141115';</script>
+<script src="pdf/pdf.js?v=202612141115"></script>
+</body></html>

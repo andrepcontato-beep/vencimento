@@ -103,6 +103,9 @@ const COFRE={
   /* Processos & DJEN + configurações do escritório: registro especial 'sys-processos' (criptografado, sincroniza e entra no backup como os clientes) */
   async processos(){const x=await get('clientes','sys-processos');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
   async salvarProcessos(o){await put('clientes',{id:'sys-processos',u:Date.now(),...await cifraJSON({id:'sys-processos',D:o.D,C:o.C})});avisa()},
+  /* Site do escritório (rascunho do editor da aba Site): registro especial 'sys-site' (criptografado, sincroniza e entra no backup) */
+  async site(){const x=await get('clientes','sys-site');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
+  async salvarSite(o){await put('clientes',{id:'sys-site',u:Date.now(),...await cifraJSON({id:'sys-site',S:o.S,em:o.em})});avisa()},
   /* conversa com o agente de IA de cada cliente: registro especial 'sys-chat-<id>' (criptografado, sincroniza e entra no backup) */
   async chat(cid){const x=await get('clientes','sys-chat-'+cid);if(!x||x.apagado)return[];try{return(await decifraJSON(x)).m||[]}catch(e){return[]}},
   async salvarChat(cid,m){await put('clientes',{id:'sys-chat-'+cid,u:Date.now(),...await cifraJSON({id:'sys-chat-'+cid,cid,m:(m||[]).slice(-200)})});avisa()},

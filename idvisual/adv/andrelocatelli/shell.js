@@ -23,7 +23,7 @@ async function abreApp(){
   if(!abreApp.ok){abreApp.ok=true;relogio();setInterval(relogio,1000)}
   if(window.NUCLEO){try{await NUCLEO.iniciarCofre();if(COFRE.demo)await NUCLEO.semeiaDemo(await COFRE.listar())}catch(e){console.warn(e)}}
   await window.CLI.entra();
-  const h=(location.hash||'').replace('#','');ir(['painel','clientes','fin','modelos','certidoes','proc','esc','changelog'].includes(h)?h:'painel');
+  const h=(location.hash||'').replace('#','');ir(['painel','clientes','fin','modelos','certidoes','proc','esc','pdf','site','changelog'].includes(h)?h:'painel');
   procBadge();if(window.NUCLEO)NUCLEO.autoCaptura().then(r=>{procBadge();if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s) — veja em Processos')}).catch(()=>{});
 }
 async function entrar(){
@@ -72,7 +72,7 @@ async function boot(){
 }
 
 /* ---------- menu / telas ---------- */
-const frames={fin:'#fr-fin',changelog:'#fr-cl',proc:'#fr-proc',esc:'#fr-esc'};
+const frames={fin:'#fr-fin',changelog:'#fr-cl',proc:'#fr-proc',esc:'#fr-esc',pdf:'#fr-pdf',site:'#fr-site'};
 function ir(v){
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('.topo button.m').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
