@@ -14,7 +14,7 @@ const padrao=()=>({v:1,
   areas:[],desc:{...DESC0},cor:'#C6A253',logo:null,capa:null,
   sobre:'Texto de exemplo: apresente aqui o escritório, a forma de atendimento e as áreas em que atua. Evite promessas de resultado.',
   tit:{nome:'André Locatelli',cargo:'Advogado — OAB/GO 73.211',msg:'',foto:null},
-  ct:{tel:'',zap:'',email:'',cnpj:'',horario:'',end:'Av. Dr. José Amym Daher, Q. 5, L. 12, Setor Boa Vista — Piracanjuba/GO',mapa:true},
+  ct:{tel:'',zap:'',email:'',cnpj:'',horario:'',log:'Av. Dr. José Amym Daher',num:'',comp:'Q. 5, L. 12',bai:'Setor Boa Vista',cid:'Piracanjuba',uf:'GO',cep:'',coord:'',mapa:true},
   docs:[],priv:{guarda:'1 ano'},chk:[false,false,false,false],status:'fora',aprov:'',sol:[],
   pub:{usuario:'',repo:'',branch:'main',token:'',noAr:false,url:'',quando:'',h:''}
 });
@@ -33,25 +33,37 @@ function estilo(){const t=corTexto(S.cor);return'--c:'+S.cor+';--on:'+t.on+';--c
 function politica(pub){
   const T=S.tit,C=S.ct,mail=C.email||'(informe um e-mail em Contato)';
   return 'POLÍTICA DE PRIVACIDADE E COOKIES\n\n'
-  +'1. Quem é o controlador\n'+(T.nome||S.nome)+' ('+(T.cargo||'responsável pelo escritório')+'), à frente de '+S.nome+', com sede em '+(C.end||'(informe o endereço)')+'. Contato sobre privacidade: '+mail+'.\n\n'
+  +'1. Quem é o controlador\n'+(T.nome||S.nome)+' ('+(T.cargo||'responsável pelo escritório')+'), à frente de '+S.nome+', com sede em '+(endCompleto(C)||'(informe o endereço)')+'. Contato sobre privacidade: '+mail+'.\n\n'
   +'2. Quais dados são tratados\nSomente o que você digita nos formulários deste site: nome, telefone, e-mail, assunto e a mensagem. Os formulários não gravam nada neste site: ao clicar em Enviar, o seu aparelho abre o WhatsApp ou o programa de e-mail com a mensagem pronta, e ela só é enviada se você confirmar por lá. Não coletamos dados por cookies de rastreamento.\n\n'
   +'3. Para que são usados\nResponder ao seu contato, combinar um atendimento e atender pedidos de titulares de dados, nos termos da Lei nº 13.709/2018 (LGPD).\n\n'
   +'4. Base legal\nConsentimento (art. 7º, I), manifestado ao marcar a caixa do formulário, e, quando o contato for para contratar serviços, procedimentos preliminares a pedido do titular (art. 7º, V).\n\n'
   +'5. Compartilhamento\nOs dados não são vendidos nem compartilhados para fins de publicidade. Ao usar o WhatsApp ou o e-mail, a mensagem passa pelos serviços desses aplicativos, conforme as políticas deles.\n\n'
   +'6. Por quanto tempo\nAs mensagens recebidas ficam guardadas por até '+S.priv.guarda+' após o contato, ou pelo tempo necessário para cumprir obrigações legais e profissionais.\n\n'
   +'7. Seus direitos (art. 18 da LGPD)\nConfirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação, portabilidade, informação sobre compartilhamento e revogação do consentimento. Use a aba “Direitos do titular” do formulário deste site ou escreva para '+mail+'.\n\n'
-  +'8. Cookies e serviços de terceiros\nEste site não usa cookies de publicidade nem rastreadores. Ele fica hospedado no GitHub Pages, que pode registrar o endereço IP de quem o acessa, conforme a política do GitHub. O link “Como chegar” abre o OpenStreetMap em outra aba somente se você clicar; nesse momento o serviço de mapas pode receber o seu endereço IP.\n\n'
+  +'8. Cookies e serviços de terceiros\nEste site não usa cookies de publicidade nem rastreadores. Ele fica hospedado em um serviço de hospedagem de páginas, que pode registrar o endereço IP de quem o acessa.'+(C.mapa?' O mapa só é carregado do OpenStreetMap depois que você clica em “Mostrar mapa”, e o botão “Como chegar” abre a rota no aplicativo de mapas do seu aparelho (por exemplo, Google Maps ou Apple Mapas). Nesses momentos esses serviços podem receber o seu endereço IP e dados do aparelho, conforme as políticas deles. Antes do clique, nada é enviado a eles.':'')+'\n\n'
   +'9. Sigilo\nNão envie documentos nem informações sensíveis pelos formulários. Os detalhes do seu caso serão tratados no atendimento.'
   +(pub?'':'\n\nModelo gerado automaticamente. Revise com o responsável pela LGPD do escritório antes de publicar.')
 }
 /* ---------- pendências para publicar ---------- */
+const endCompleto=C=>[[C.log,C.num].map(x=>String(x||'').trim()).filter(Boolean).join(', '),String(C.comp||'').trim(),String(C.bai||'').trim(),[String(C.cid||'').trim(),String(C.uf||'').trim().toUpperCase()].filter(Boolean).join('/'),C.cep&&String(C.cep).trim()?'CEP '+String(C.cep).trim():''].filter(Boolean).join(', ');
+function parseCoord(t){t=String(t||'').replace(/[\u2212\u2013]/g,'-').trim();const m=t.match(/^(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)$/);if(!m)return null;const la=parseFloat(m[1].replace(',','.')),lo=parseFloat(m[2].replace(',','.'));return la>=-90&&la<=90&&lo>=-180&&lo<=180?{lat:+la.toFixed(6),lon:+lo.toFixed(6)}:null}
+/* roda no navegador do visitante (também é copiada para dentro da página publicada): carrega o mapa só depois do clique */
+function abreMapaEm(b){var c=b.closest('.sp-mapa'),la=parseFloat(c.getAttribute('data-lat')),lo=parseFloat(c.getAttribute('data-lon')),d=0.004,f=document.createElement('iframe');f.title='Mapa de localização';f.loading='lazy';f.referrerPolicy='no-referrer';f.src='https://www.openstreetmap.org/export/embed.html?bbox='+encodeURIComponent((lo-d).toFixed(6)+','+(la-d/2).toFixed(6)+','+(lo+d).toFixed(6)+','+(la+d/2).toFixed(6))+'&layer=mapnik&marker='+encodeURIComponent(la+','+lo);c.querySelector('.mapbox').appendChild(f);b.parentNode.removeChild(b)}
+function mapaHtml(C){
+  if(!C.mapa)return '';const co=parseCoord(C.coord),end=endCompleto(C);if(!co&&!end)return '';
+  const dest=co?co.lat+','+co.lon:end,g='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest),ap='https://maps.apple.com/?dirflg=d&daddr='+encodeURIComponent(dest);
+  return '<div class="sp-mapa"'+(co?' data-lat="'+co.lat+'" data-lon="'+co.lon+'"':'')+'>'
+    +(co?'<p class="peqn">O mapa só é carregado depois que você clicar em “Mostrar mapa” (OpenStreetMap, serviço de terceiros).</p><div class="mapbox"></div>':'')
+    +'<div class="bs">'+(co?'<button class="sp-b" type="button" data-mapa="1">Mostrar mapa</button> ':'')+'<a class="sp-b v" target="_blank" rel="noopener" href="'+esc(g)+'" data-dir="1" data-apple="'+esc(ap)+'">Como chegar</a></div>'
+    +'<p class="peqn">“Como chegar” abre a rota no aplicativo de mapas do seu aparelho.</p></div>'}
 function pendencias(){
   const p=[],C=S.ct;
   if(!S.nome.trim())p.push('Informe o nome de exibição.');
   if(!S.areas.length)p.push('Escolha ao menos uma área de atuação.');
   if(!C.email.trim()&&!C.zap.trim()&&!C.tel.trim())p.push('Informe ao menos um contato (telefone, WhatsApp ou e-mail).');
   if(/exemplo/i.test(C.email+C.horario+S.sobre))p.push('Ainda há textos de exemplo (palavra “exemplo”) em e-mail, horário ou “Sobre”.');
-  if(!C.end.trim())p.push('Informe o endereço do escritório (ele consta na Política de Privacidade).');
+  if(!endCompleto(C))p.push('Informe o endereço do escritório (ele consta na Política de Privacidade).');
+  if(C.mapa&&C.coord.trim()&&!parseCoord(C.coord))p.push('As coordenadas do mapa não estão no formato certo (ex.: -17.30, -49.02) — corrija ou desligue o mapa.');
   if(!C.email.trim())p.push('Informe um e-mail: ele é o contato de privacidade da política.');
   else if(!/^[^\s@<>"'?&]+@[^\s@<>"'?&]+\.[^\s@<>"'?&]+$/.test(C.email.trim()))p.push('O e-mail informado não parece válido.');
   const n=S.chk.filter(x=>!x).length;if(n)p.push('Marque os '+n+' item(ns) pendente(s) da revisão.');
@@ -73,9 +85,15 @@ function cabeca(){
   const hAbas=[['id','Identidade e contato'],['cont','Conteúdo'],['docs','Documentos'],['priv','Privacidade e publicação'],['sol','Solicitações']].map(a=>'<button role="tab" data-a="'+a[0]+'" class="'+(aba===a[0]?'on':'')+'" aria-selected="'+(aba===a[0])+'">'+a[1]+(a[0]==='sol'&&nn?'<span class="n">'+nn+'</span>':'')+'</button>').join('');if($('#stAbas').dataset.h!==hAbas){$('#stAbas').dataset.h=hAbas;$('#stAbas').innerHTML=hAbas}
 }
 function contadores(r){$$('[data-cnt]',r).forEach(c=>{const el=$('[data-k="'+c.dataset.cnt+'"]',r);if(!el)return;const n=el.value.length,m=+c.dataset.max;c.textContent=n+'/'+m;c.classList.toggle('max',n>=m)})}
+function ligaCoord(box){const i=$('#k_coord',box),m=$('#coordMsg',box);if(!i||!m)return;
+  const up=()=>{const v=i.value.trim();if(!v){m.className='peq mut';m.textContent='Sem coordenadas, o mapa não aparece; só o botão “Como chegar”, pelo endereço.';return}
+    const c=parseCoord(v);if(!c){m.className='peq gmsg erro';m.textContent='Formato não reconhecido. Use dois números separados por vírgula, como -17.30, -49.02.';return}
+    m.className='peq mut';m.innerHTML='Coordenadas ok: '+c.lat+', '+c.lon+' — <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat='+c.lat+'&mlon='+c.lon+'#map=17/'+c.lat+'/'+c.lon+'">conferir no OpenStreetMap</a>'};
+  i.addEventListener('input',up);up()}
 function liga(r){
   $$('[data-k]',r).forEach(el=>{const p=el.dataset.k,v=get(p);if(el.type==='checkbox')el.checked=!!v;else el.value=v??'';
-    el.oninput=el.onchange=()=>{set(p,el.type==='checkbox'?el.checked:el.value);marcaSujo();contadores(r);atualiza();if(el.dataset.re){desenhaEd();const n=$('[data-k="'+p+'"]');n&&n.focus()}}});
+    el._ult=el.type==='checkbox'?el.checked:el.value;
+    el.oninput=el.onchange=ev=>{const nv=el.type==='checkbox'?el.checked:el.value;if(ev&&ev.type==='change'&&nv===el._ult)return;el._ult=nv;set(p,nv);marcaSujo();contadores(r);atualiza();if(el.dataset.re){desenhaEd();const n=$('[data-k="'+p+'"]');n&&n.focus()}}});
   contadores(r)
 }
 
@@ -94,8 +112,17 @@ function abaId(){
   +'<div class="card"><h2 class="t">Contato</h2><div class="g2c">'
   +'<label for="k_tel">Telefone</label><input type="text" id="k_tel" data-k="ct.tel" maxlength="30"><label for="k_zap">WhatsApp (vira botão no topo da página)</label><input type="text" id="k_zap" data-k="ct.zap" maxlength="30">'
   +'<label for="k_mail">E-mail</label><input type="email" id="k_mail" data-k="ct.email" maxlength="80"><label for="k_cnpj">CNPJ (opcional)</label><input type="text" id="k_cnpj" data-k="ct.cnpj" maxlength="30">'
-  +'<label for="k_hor">Horário de atendimento</label><input type="text" id="k_hor" data-k="ct.horario" maxlength="120"><label for="k_end">Endereço</label><textarea id="k_end" data-k="ct.end" maxlength="200" style="min-height:52px"></textarea></div>'
-  +'<label class="chk"><input type="checkbox" data-k="ct.mapa"> Mostrar o link “Como chegar” (abre o OpenStreetMap em outra aba, só se o visitante clicar)</label></div>'
+  +'<label for="k_hor">Horário de atendimento</label><input type="text" id="k_hor" data-k="ct.horario" maxlength="120"></div></div>'
+  +'<div class="card"><h2 class="t">Endereço</h2><div class="g2c">'
+  +'<label for="k_log">Logradouro</label><input type="text" id="k_log" data-k="ct.log" maxlength="100"><label for="k_num">Número</label><input type="text" id="k_num" data-k="ct.num" maxlength="12">'
+  +'<label for="k_comp">Complemento</label><input type="text" id="k_comp" data-k="ct.comp" maxlength="60"><label for="k_bai">Bairro</label><input type="text" id="k_bai" data-k="ct.bai" maxlength="60">'
+  +'<label for="k_cid">Cidade</label><input type="text" id="k_cid" data-k="ct.cid" maxlength="60"><label for="k_uf">UF</label><input type="text" id="k_uf" data-k="ct.uf" maxlength="2" style="text-transform:uppercase;max-width:90px">'
+  +'<label for="k_cep">CEP</label><input type="text" id="k_cep" data-k="ct.cep" maxlength="9" inputmode="numeric" style="max-width:150px"></div></div>'
+  +'<div class="card"><h2 class="t">Mapa de localização</h2><p class="sub">O visitante vê um botão “Mostrar mapa”; só depois do clique o OpenStreetMap é carregado. O botão “Como chegar” abre a rota no app de mapas dele.</p>'
+  +'<label class="chk"><input type="checkbox" data-k="ct.mapa"> Exibir mapa no site</label>'
+  +'<label for="k_coord">Coordenadas (latitude, longitude)</label><input type="text" id="k_coord" data-k="ct.coord" maxlength="40" inputmode="decimal" placeholder="ex.: -17.30, -49.02" autocomplete="off">'
+  +'<p class="peq mut" id="coordMsg" role="status" style="margin:6px 0 0"></p>'
+  +'<p class="peq mut" style="margin:6px 0 0">Como obter: no Google Maps, clique com o botão direito sobre o prédio do escritório — o primeiro item do menu são os dois números. Clique neles para copiar e cole aqui. Sem coordenadas, aparece só o botão “Como chegar”, pelo endereço.</p></div>'
 }
 function abaCont(){
   return '<div class="card"><h2 class="t">Sobre o escritório</h2><label for="k_sobre">Texto <span class="cnt" data-cnt="sobre" data-max="4000"></span></label><textarea id="k_sobre" data-k="sobre" maxlength="4000" style="min-height:130px"></textarea><p class="nota peq mut">Separe os parágrafos com uma linha em branco.</p></div>'
@@ -131,7 +158,7 @@ function abaSol(){
   +'</div></div>'
 }
 function desenhaEd(){
-  const box=$('#stEd');const f={id:abaId,cont:abaCont,docs:abaDocs,priv:abaPriv,sol:abaSol}[aba];box.innerHTML=f();liga(box);cabeca();desenhaContr();
+  const box=$('#stEd');const f={id:abaId,cont:abaCont,docs:abaDocs,priv:abaPriv,sol:abaSol}[aba];box.innerHTML=f();liga(box);cabeca();desenhaContr();ligaCoord(box);
   const on=(s,fn)=>{const e=$(s,box);if(e)e.onclick=fn};
   if(aba==='id'){
     $('#stAreas',box).onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const k=b.dataset.m,i=S.areas.indexOf(k);if(i<0)S.areas.push(k);else S.areas.splice(i,1);S.areas.sort((a,b)=>MAT.findIndex(m=>m[0]===a)-MAT.findIndex(m=>m[0]===b));marcaSujo();desenhaEd();atualiza()};
@@ -185,8 +212,8 @@ function renderSite(pub){
   +(S.sobre.trim()?'<section class="sp-s" id="sp-sobre"><h2>Sobre o escritório</h2>'+paragrafos(S.sobre)+'</section>':'')
   +(T.nome?'<section class="sp-s"><h2>Titular</h2><div class="sp-tit"><div class="sp-foto">'+(foto?'<img src="'+foto+'" alt="">':esc(ini))+'</div><div><b>'+esc(T.nome)+'</b><div style="color:#666;margin-bottom:6px">'+esc(T.cargo)+'</div>'+paragrafos(T.msg)+'</div></div></section>':'')
   +(!pub&&S.docs.length?'<section class="sp-s"><h2>Documentos para baixar</h2><p class="peqn" style="color:#a15c00">Atenção: esta seção ainda não vai para a página publicada (o envio de arquivos não está ligado).</p>'+S.docs.map(d=>'<div class="sp-doc"><span>📄</span><div style="flex:1"><b>'+esc(d.nome)+'</b><div style="font-size:13px;color:#666">'+esc(d.desc||'')+'</div></div><span class="sp-b v" style="padding:5px 11px;font-size:13px;color:#999!important">Em breve</span></div>').join('')+'</section>':'')
-  +'<section class="sp-s" id="sp-contato"><h2>Contato</h2><div class="sp-ct"><dl>'+(C.horario?'<dt>Horário</dt><dd>'+esc(C.horario)+'</dd>':'')+(C.end?'<dt>Endereço</dt><dd>'+esc(C.end)+'</dd>':'')+(C.tel?'<dt>Telefone</dt><dd>'+esc(C.tel)+'</dd>':'')+(C.email?'<dt>E-mail</dt><dd>'+esc(C.email)+'</dd>':'')+(C.cnpj?'<dt>CNPJ</dt><dd>'+esc(C.cnpj)+'</dd>':'')+'</dl>'
-    +(C.mapa&&C.end?'<div class="sp-mapa">O mapa não é carregado aqui, para proteger a sua privacidade. O link abre o OpenStreetMap em outra aba (serviço de terceiros), só se você clicar.<br><br><a class="sp-b v" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query='+encodeURIComponent(C.end)+'" style="color:var(--ct)!important">Como chegar</a></div>':'')+'</div></section>'
+  +'<section class="sp-s" id="sp-contato"><h2>Contato</h2><div class="sp-ct"><dl>'+(C.horario?'<dt>Horário</dt><dd>'+esc(C.horario)+'</dd>':'')+(endCompleto(C)?'<dt>Endereço</dt><dd>'+esc(endCompleto(C))+'</dd>':'')+(C.tel?'<dt>Telefone</dt><dd>'+esc(C.tel)+'</dd>':'')+(C.email?'<dt>E-mail</dt><dd>'+esc(C.email)+'</dd>':'')+(C.cnpj?'<dt>CNPJ</dt><dd>'+esc(C.cnpj)+'</dd>':'')+'</dl>'
+    +mapaHtml(C)+'</div></section>'
   +secForm
   +(pub?'<section class="sp-s" id="privacidade"><h2>Política de Privacidade e Cookies</h2><div class="pol">'+esc(politica(true))+'</div></section>':'')
   +'<div class="sp-f">© '+new Date().getFullYear()+' '+esc(S.nome)+' · '+esc(S.oab)+' · '+(pub?'<a href="#privacidade">':'<a data-pol="1" href="#">')+'Política de Privacidade e Cookies</a></div></div>'
@@ -197,6 +224,7 @@ function desenhaPrev(){
     if(a.dataset.go){e.preventDefault();const t=$('#'+a.dataset.go,w);t&&t.scrollIntoView({behavior:'smooth',block:'start'})}
     else if(a.getAttribute('href')&&a.getAttribute('href').startsWith('#sp-')){e.preventDefault();const t=$(a.getAttribute('href'),w);t&&t.scrollIntoView({behavior:'smooth',block:'start'})}
     if(a.dataset.ft){ftab=a.dataset.ft;desenhaPrev()}
+    if(a.dataset.mapa){e.preventDefault();abreMapaEm(a)}
     if(a.dataset.pol){e.preventDefault();abrePol()}};
   $$('form[data-f]',w).forEach(fm=>fm.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(fm)),via=(e.submitter&&e.submitter.dataset.via)||'';
     S.sol.unshift({id:Date.now(),tipo:fm.dataset.f,nome:d.nome||'',tel:d.tel||'',mail:d.mail||'',mat:d.mat||'',msg:d.msg||'',data:hoje(),nova:true,teste:true});marcaSujo();cabeca();desenhaPrev();if(aba==='sol')desenhaEd();
@@ -261,6 +289,7 @@ const urlParaUri=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('Não
 function scriptPublico(){
   const cn=canais(),cfg=JSON.stringify({zap:cn.zap,mail:cn.mail}).replace(/</g,'\\u003c');
   return '<script>(function(){function go(u,b){var a=document.createElement("a");a.href=u;if(b){a.target="_blank";a.rel="noopener"}document.body.appendChild(a);a.click();a.remove()}var C='+cfg+',N={atend:"Pedido de atendimento",fale:"Fale conosco",dir:"Direitos do titular (LGPD)"},tabs=document.querySelectorAll("[data-ft]"),fs=document.querySelectorAll("form[data-f]");'
+  +abreMapaEm.toString()+';document.querySelectorAll("[data-mapa]").forEach(function(b){b.addEventListener("click",function(){abreMapaEm(b)})});var dr=document.querySelector("[data-dir]");if(dr&&/iPhone|iPad|iPod/.test(navigator.userAgent)&&dr.dataset.apple)dr.href=dr.dataset.apple;'
   +'tabs.forEach(function(b){b.addEventListener("click",function(){tabs.forEach(function(x){var on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-selected",on)});fs.forEach(function(f){f.hidden=f.dataset.f!==b.dataset.ft})})});'
   +'fs.forEach(function(f){f.addEventListener("submit",function(e){e.preventDefault();var via=(e.submitter&&e.submitter.dataset.via)||(C.zap?"zap":"mail"),d=new FormData(f),k=f.dataset.f,z=via==="zap"?"*":"",L=[z+N[k]+z+" (enviado pelo site)"];'
   +'[["nome","Nome"],["tel","Telefone"],["mail","E-mail"],["mat",k==="dir"?"Pedido":"Assunto"],["msg","Mensagem"]].forEach(function(p){var v=(d.get(p[0])||"").trim();if(v)L.push(p[1]+": "+v)});var t=L.join("\\n");'
@@ -363,6 +392,8 @@ $('#stSalvar').onclick=()=>salvar(true);
 /* ---------- cofre: carregar e salvar ---------- */
 const CF=(()=>{try{if(window.parent!==window&&window.parent.COFRE)return window.parent.COFRE}catch(e){}return window.COFRE})();
 const mescla=(p,j)=>{const o={...p,...j,tit:{...p.tit,...(j.tit||{})},ct:{...p.ct,...(j.ct||{})},priv:{...p.priv,...(j.priv||{})},desc:{...p.desc,...(j.desc||{})},pub:{...p.pub,...(j.pub||{})}};
+  if(j.ct&&j.ct.log===undefined&&j.ct.end){Object.assign(o.ct,{log:String(j.ct.end),num:'',comp:'',bai:'',cid:'',uf:'',cep:''})}
+  delete o.ct.end;
   o.chk=[0,1,2,3].map(i=>!!(j.chk&&j.chk[i]));o.areas=Array.isArray(j.areas)?j.areas.filter(k=>MAT.some(m=>m[0]===k)):p.areas;o.docs=Array.isArray(j.docs)?j.docs:p.docs;o.sol=Array.isArray(j.sol)?j.sol:p.sol;
   if(o.status!=='pronto')o.status='fora';return o};
 function agendaSalvar(){clearTimeout(tmr);if(!pronto)return;tmr=setTimeout(()=>salvar(false),1200)}
@@ -385,5 +416,5 @@ function reduz(file,o){return new Promise((ok,er)=>{const url=URL.createObjectUR
   im.onload=()=>{URL.revokeObjectURL(url);const w0=im.naturalWidth,h0=im.naturalHeight,k=Math.min(1,o.w/w0),w=Math.max(1,Math.round(w0*k)),h=Math.max(1,Math.round(h0*k)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
     if(!o.png){g.fillStyle='#fff';g.fillRect(0,0,w,h)}g.drawImage(im,0,0,w,h);try{ok({uri:o.png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',o.q||.8),larg0:w0})}catch(e){er(new Error('Não consegui processar essa imagem.'))}};im.src=url})}
 inicia();
-window.__SITE={get S(){return S},paginaPublica,hashPub,renderSite,desenhaEd,desenhaPrev,corTexto,corLink,cr,pendencias,politica,salvar,get pronto(){return pronto}};
+window.__SITE={get S(){return S},paginaPublica,hashPub,renderSite,parseCoord,endCompleto,mescla,padrao,mapaHtml,desenhaEd,desenhaPrev,corTexto,corLink,cr,pendencias,politica,salvar,get pronto(){return pronto}};
 })();
