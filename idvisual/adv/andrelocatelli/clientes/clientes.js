@@ -12,6 +12,24 @@ const fmtTam=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
 const copia=async(txt,rot)=>{try{await navigator.clipboard.writeText(txt);toast(rot+' copiado')}catch(e){toast('Não consegui copiar — selecione e copie manualmente')}};
 
+/* ---------- matérias (pastas) ---------- */
+const MATERIAS=[['prev','Previdenciário'],['fam','Família'],['suc','Sucessões'],['pen','Penal'],['trib','Tributário'],['trab','Trabalhista'],['civ','Cível'],['emp','Empresarial'],['ext','Extrajudicial']];
+const MAT_NOME=Object.fromEntries(MATERIAS);
+const CATALOGO={
+ fam:['Divórcio','Pensão alimentícia','Guarda e convivência','União estável'],
+ suc:['Inventário extrajudicial','Inventário judicial','Alvará judicial','Testamento'],
+ pen:['Defesa criminal','Habeas corpus','Execução penal'],
+ trib:['Execução fiscal','Restituição de imposto'],
+ trab:['Reclamação trabalhista','Verbas rescisórias','Reconhecimento de vínculo empregatício','Horas extras'],
+ civ:['Ação de cobrança','Indenização por danos morais','Ação de despejo','Revisão ou rescisão de contrato','Usucapião judicial'],
+ emp:['Abertura de empresa','Alteração contratual','Contratos empresariais','Dissolução de sociedade'],
+ ext:['Usucapião extrajudicial','Retificação de registro','Adjudicação compulsória','Regularização de imóvel','Negociação extrajudicial de dívida','Notificação extrajudicial']};
+const servDe=m=>m==='prev'?BENEFICIOS:(CATALOGO[m]||[]);
+/* a matéria de cada serviço fica em c.bmat[serviço]; serviço antigo (sem registro) cai na do catálogo e, se não estiver nele, em Previdenciário */
+const matDe=(c,sv)=>{const m=c.bmat&&c.bmat[sv];if(m&&MAT_NOME[m])return m;for(const k in CATALOGO)if(CATALOGO[k].includes(sv))return k;return 'prev'};
+const matsDe=c=>[...new Set((c.beneficios||[]).map(x=>matDe(c,x)))];
+const opcoesSrv=m=>`<option value="">Escolha o serviço…</option><optgroup label="${esc(MAT_NOME[m]||'')}">${servDe(m).map(b=>`<option>${esc(b)}</option>`).join('')}</optgroup><option value="__outro">Outro serviço (digitar)…</option>`;
+let abaM='todas',fSrvAberto=false,fSrv=new Set(),matSel='prev',centraAba=false;
 let fAberto=false,fMk=new Set(),clientes=[],sel=null,mostraSenha=false,verExcl=false,histAberto=false,andAberto=false,srvAberto=false;
 const pn=s=>{const p=String(s||'').trim().split(/\s+/);return `<span class="pn1">${esc(p[0]||'(sem nome)')}</span>${p.length>1?`<span class="pnr"> ${esc(p.slice(1).join(' '))}</span>`:''}`};
 const visiveis=()=>clientes.filter(c=>!c.excluido);
@@ -115,13 +133,24 @@ function agrupa(f,itemH){
 function lista(){
   const t=$('#busca').value.trim().toLowerCase(),d=t.replace(/\D/g,'');
   const base=clientes.filter(c=>verExcl?!!c.excluido:!c.excluido),nExcl=clientes.filter(c=>c.excluido).length;
-  const disp=[...new Set(base.flatMap(c=>mkDe(c)))].filter(k=>MARCAS[k]);fMk.forEach(k=>{if(!disp.includes(k))fMk.delete(k)});
-  if($('#bFiltro')){const bf=$('#bFiltro');bf.hidden=!disp.length&&!fMk.size;bf.textContent='Filtrar '+(fAberto?'▴':'▾')+(fMk.size?' · '+fMk.size:'');bf.onclick=()=>{fAberto=!fAberto;lista()};$('#fMks').classList.toggle('fechado',!fAberto)}
+  const baseM=abaM==='todas'?base:base.filter(c=>matsDe(c).includes(abaM));
+  const disp=[...new Set(baseM.flatMap(c=>mkDe(c)))].filter(k=>MARCAS[k]);fMk.forEach(k=>{if(!disp.includes(k))fMk.delete(k)});
+  const svCnt={};baseM.forEach(c=>(c.beneficios||[]).forEach(x=>{const m=matDe(c,x);if(abaM==='todas'||m===abaM){const k=m+'::'+x;svCnt[k]=(svCnt[k]||0)+1}}));fSrv.forEach(k=>{if(!svCnt[k])fSrv.delete(k)});
+  if($('#bFiltro')){const bf=$('#bFiltro');bf.hidden=!disp.length&&!fMk.size;bf.textContent='Ícone '+(fAberto?'▴':'▾')+(fMk.size?' · '+fMk.size:'');bf.classList.toggle('fon',fMk.size>0);bf.onclick=()=>{fAberto=!fAberto;lista()};$('#fMks').classList.toggle('fechado',!fAberto)}
   if($('#fMks')){$('#fMks').innerHTML=disp.length?disp.map(k=>`<button type="button" class="mkf${fMk.has(k)?' on':''}" data-fmk="${k}" title="Filtrar: ${esc(MARCAS[k].nome)}" aria-label="${esc(MARCAS[k].nome)}" aria-pressed="${fMk.has(k)}">${MARCAS[k].svg}</button>`).join('')+(fMk.size?'<button type="button" class="mkf lim" id="fMkLimpa" title="Limpar filtro">×</button>':''):'';
     $('#fMks').querySelectorAll('[data-fmk]').forEach(b=>b.onclick=()=>{const k=b.dataset.fmk,tinha=fMk.has(k);fMk.clear();if(!tinha)fMk.add(k);sel=null;lista();painel()});if($('#fMkLimpa'))$('#fMkLimpa').onclick=()=>{fMk.clear();sel=null;lista();painel()}}
-  const f=base.filter(c=>[...fMk].every(k=>mkDe(c).includes(k))).filter(c=>!t||(c.nome||'').toLowerCase().includes(t)||((c.rep&&c.rep.nome)||'').toLowerCase().includes(t)||(d&&(String(c.cpf||'')+String((c.rep&&c.rep.cpf)||'')).replace(/\D/g,'').includes(d)));
-  const itemH=c=>`<div class="itemw"><button class="item ${c.id===sel?'on':''}${zapDe(c)||mkDe(c).length?' cz':''}" style="--pl:${(zapDe(c)?30.3:0)+mkDe(c).length*30.3+(zapDe(c)||mkDe(c).length?1:0)}px" data-id="${c.id}"><b>${pn(c.nome)}</b>${atualDe(c)?`<span style="display:block;color:var(--ouro2)">● ${esc(atualDe(c).e)}</span>`:''}</button>${zapDe(c)||mkDe(c).length?`<div class="mk">${zapDe(c)?`<a class="zap" href="https://wa.me/${zapDe(c)}" target="_blank" rel="noopener" title="Falar com ${c.repr?'o(a) representante':'este cliente'} no WhatsApp" aria-label="WhatsApp">${ZAP_SVG}</a>`:''}${mkDe(c).map(k=>`<span class="mki" title="${esc(mkTit(c,k))}">${MARCAS[k].svg}</span>`).join('')}</div>`:''}</div>`;
-  $('#lista').innerHTML=(f.length?agrupa(f,itemH):`<div class="vazio">${base.length?'Nenhum cliente encontrado.':'Nenhum cliente ainda.<br>Eles entram aqui quando você gerar um contrato e escolher “Salvar cliente”, ou pelo botão “+ Novo”.'}</div>`)+(nExcl||verExcl?`<div style="margin-top:8px;font-size:12px"><a href="#" id="lnkExcl" style="color:var(--ouro2)">${verExcl?'← Voltar à lista':'Ver excluídos ('+nExcl+')'}</a></div>`:'');
+  {const bs=$('#bFiltroS');if(bs){bs.hidden=!Object.keys(svCnt).length&&!fSrv.size;bs.textContent='Serviço '+(fSrvAberto?'▴':'▾')+(fSrv.size?' · '+fSrv.size:'');bs.classList.toggle('fon',fSrv.size>0);bs.onclick=()=>{fSrvAberto=!fSrvAberto;lista()};
+    $('#fSrv').classList.toggle('fechado',!fSrvAberto||bs.hidden);
+    $('#fSrv').innerHTML=MATERIAS.map(([m,n])=>{const ks=Object.keys(svCnt).filter(k=>k.startsWith(m+'::'));return ks.length?`<div class="gs">${abaM==='todas'?`<b>${esc(n)}</b>`:''}<div class="cw">${ks.map(k=>`<button type="button" class="chipf${fSrv.has(k)?' on':''}" data-fsv="${esc(k)}" aria-pressed="${fSrv.has(k)}">${esc(k.slice(m.length+2))} (${svCnt[k]})</button>`).join('')}</div></div>`:''}).join('')||'<div class="vazio">Nenhum serviço cadastrado nesta pasta.</div>';
+    $('#fSrv').querySelectorAll('[data-fsv]').forEach(b=>b.onclick=()=>{const k=b.dataset.fsv;fSrv.has(k)?fSrv.delete(k):fSrv.add(k);sel=null;lista();painel()});
+    const fr=$('#fpRow');if(fr)fr.style.display=($('#bFiltro').hidden&&bs.hidden)?'none':'flex'}}
+  {const ab=$('#abasM');if(ab){const sl=ab.scrollLeft;ab.innerHTML=[['todas','Todos'],...MATERIAS].map(([m,n])=>{const q=m==='todas'?base.length:base.filter(c=>matsDe(c).includes(m)).length;return `<button type="button" class="tabm${abaM===m?' on':''}" data-mt="${m}" role="tab" aria-selected="${abaM===m}">${esc(n)}${q||m==='todas'?`<i>${q}</i>`:''}</button>`}).join('');ab.scrollLeft=sl;
+    if(centraAba){centraAba=false;const on=ab.querySelector('.on');if(on)ab.scrollLeft=on.offsetLeft-(ab.clientWidth-on.offsetWidth)/2}
+    ab.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{abaM=b.dataset.mt;if(abaM!=='todas')matSel=abaM;fSrv.clear();sel=null;centraAba=true;lista();painel()})}}
+  const passaSrv=c=>!fSrv.size||(c.beneficios||[]).some(x=>{const m=matDe(c,x);return (abaM==='todas'||m===abaM)&&fSrv.has(m+'::'+x)});
+  const f=baseM.filter(c=>[...fMk].every(k=>mkDe(c).includes(k))).filter(passaSrv).filter(c=>!t||(c.nome||'').toLowerCase().includes(t)||((c.rep&&c.rep.nome)||'').toLowerCase().includes(t)||(d&&(String(c.cpf||'')+String((c.rep&&c.rep.cpf)||'')).replace(/\D/g,'').includes(d)));
+  const itemH=c=>`<div class="itemw"><button class="item ${c.id===sel?'on':''}${zapDe(c)||mkDe(c).length?' cz':''}" style="--pl:${(zapDe(c)?30.3:0)+mkDe(c).length*30.3+(zapDe(c)||mkDe(c).length?1:0)}px" data-id="${c.id}"><b>${pn(c.nome)}</b>${atualDe(c)?`<span style="display:block;color:var(--ouro2)">● ${esc(atualDe(c).e)}</span>`:''}${abaM!=='todas'?`<span style="display:block;color:var(--mut);font-size:12px">${esc((c.beneficios||[]).filter(x=>matDe(c,x)===abaM).join(' · '))}</span>`:''}</button>${zapDe(c)||mkDe(c).length?`<div class="mk">${zapDe(c)?`<a class="zap" href="https://wa.me/${zapDe(c)}" target="_blank" rel="noopener" title="Falar com ${c.repr?'o(a) representante':'este cliente'} no WhatsApp" aria-label="WhatsApp">${ZAP_SVG}</a>`:''}${mkDe(c).map(k=>`<span class="mki" title="${esc(mkTit(c,k))}">${MARCAS[k].svg}</span>`).join('')}</div>`:''}</div>`;
+  $('#lista').innerHTML=(f.length?agrupa(f,itemH):`<div class="vazio">${base.length?(abaM!=='todas'&&!baseM.length?'Nenhum cliente nesta matéria ainda.':'Nenhum cliente encontrado.'):'Nenhum cliente ainda.<br>Eles entram aqui quando você gerar um contrato e escolher “Salvar cliente”, ou pelo botão “+ Novo”.'}</div>`)+(nExcl||verExcl?`<div style="margin-top:8px;font-size:12px"><a href="#" id="lnkExcl" style="color:var(--ouro2)">${verExcl?'← Voltar à lista':'Ver excluídos ('+nExcl+')'}</a></div>`:'');
   if($('#lnkExcl'))$('#lnkExcl').onclick=e=>{e.preventDefault();verExcl=!verExcl;sel=null;lista();painel()};
   $('#lista').querySelectorAll('.item').forEach(b=>b.onclick=()=>{if(mod&&b.dataset.id!==sel&&!confirm('Há alterações não salvas neste cliente. Descartar e trocar?'))return;sel=b.dataset.id;mostraSenha=false;novoSel();lista();painel()});
   calendario();
@@ -409,12 +438,13 @@ async function painel(){
   </div>
 
   <div class="tabp${aba==='servicos'?' on':''}" data-tab="servicos"><div class="duo">
-   ${EC('serv','Serviços contratados',`<div id="bens">${(c.beneficios||[]).length?(c.beneficios||[]).map((b,i)=>`<div class="arq"><div class="t"><b>${esc(b)}</b></div><button class="perigo mini ed" data-menos="${i}" title="Remover">−</button></div>`).join(''):'<div class="vazio" style="padding:8px">Nenhum serviço contratado.</div>'}</div>
+   ${EC('serv','Serviços contratados',`<div id="bens">${(c.beneficios||[]).length?(c.beneficios||[]).map((b,i)=>`<div class="arq"><div class="t"><b>${esc(b)}</b><span>${esc(MAT_NOME[matDe(c,b)])}</span></div><button class="perigo mini ed" data-menos="${i}" title="Remover">−</button></div>`).join(''):'<div class="vazio" style="padding:8px">Nenhum serviço contratado.</div>'}</div>
     <div class="mkw" style="margin-top:12px"><label class="ed" style="margin-top:0">Marcadores <span style="font-weight:400;color:var(--mut)">— aparecem na lista, ao lado do WhatsApp</span></label>
       <div class="linha${mkDe(c).length?'':' ed'}" style="gap:8px;flex-wrap:wrap;margin-bottom:8px">${(c.marcas||[]).filter(k=>window.MARCAS&&MARCAS[k]).map(k=>`<span class="mkc" title="${esc(MARCAS[k].nome)}">${MARCAS[k].svg}<button type="button" class="mkx" data-marcax="${k}" title="Remover ${esc(MARCAS[k].nome)}" aria-label="Remover">×</button></span>`).join('')+(mkDe(c).includes('idoso')&&!(c.marcas||[]).includes('idoso')?`<span class="mkc" title="${esc(mkTit(c,'idoso'))}">${MARCAS.idoso.svg}</span>`:'')||'<span style="color:var(--mut);font-size:13px">Nenhum marcador.</span>'}</div>
       <div class="ed" style="position:relative"><button type="button" class="sec" id="bMkAbre" style="width:100%;text-align:left;display:flex;justify-content:space-between;align-items:center">Escolha o marcador… <span>▾</span></button>
         <div id="mkMenu" hidden>${Object.keys(window.MARCAS||{}).filter(k=>!(c.marcas||[]).includes(k)&&!(k==='idoso'&&idosoAuto(c))).map(k=>`<button type="button" class="mkop" data-marcaadd="${k}" title="${esc(MARCAS[k].nome)}" aria-label="${esc(MARCAS[k].nome)}">${MARCAS[k].svg}</button>`).join('')||'<span style="color:var(--mut);font-size:13px;padding:4px 8px">Todos já escolhidos.</span>'}</div></div></div>
-    <div class="linha ed" style="margin-top:10px"><select id="selBen" style="flex:1;min-width:220px"><option value="">Escolha o serviço…</option><optgroup label="Previdenciário">${BENEFICIOS.map(b=>`<option>${esc(b)}</option>`).join('')}</optgroup><option value="__outro">Outro serviço (digitar)…</option></select><input type="text" id="outroBen" placeholder="Nome do serviço" hidden style="flex:1;min-width:200px"><button class="mini" id="bMais" title="Adicionar">+</button></div>`,'srvc'+(ed.has('serv')?' aberto':''))}
+    <div class="ed" style="margin-top:10px"><label style="margin-top:0">Matéria do serviço</label><div class="cw" id="matChips" style="margin-bottom:8px">${MATERIAS.map(([m,n])=>`<button type="button" class="chipf${matSel===m?' on':''}" data-smat="${m}">${esc(n)}</button>`).join('')}</div>
+    <div class="linha"><select id="selBen" style="flex:1;min-width:220px">${opcoesSrv(matSel)}</select><input type="text" id="outroBen" placeholder="Nome do serviço" hidden style="flex:1;min-width:200px"><button class="mini" id="bMais" title="Adicionar">+</button></div></div>`,'srvc'+(ed.has('serv')?' aberto':''))}
    <div>${EC('gov','Acesso gov.br / Meu INSS',`<div class="gov">
       <span class="k">Login</span><span class="v">${esc(fmtCpf(c.cpf))||'<i>informe o CPF acima</i>'}</span><button class="sec mini nolock" id="bCopLogin" ${c.cpf?'':'disabled'}>Copiar</button>
       <span class="k">Senha</span><span class="v">${c.govSenha?(mostraSenha?esc(c.govSenha):'••••••••••'):'<i style="color:var(--mut)">não cadastrada</i>'}</span>
@@ -481,13 +511,14 @@ async function painel(){
   $('#bGovTop').onclick=()=>{const b=$('#bGovAbre');if(b)b.click()};
   $('#bContrTop').onclick=()=>{abreAba('documentos');const s=$('#selDoc');if(s){const i=[...s.options].findIndex(o=>/contrato/i.test(o.text));if(i>=0)s.selectedIndex=i;s.focus()}};
   const ckr=$('#ckRep');if(ckr)ckr.onchange=()=>{dados();c.repr=ckr.checked;if(c.repr){c.rep=c.rep||{};c.cond=c.cond||'menor'}ed.add('dados');mod=true;painel()};
+  P.querySelectorAll('[data-smat]').forEach(b=>b.onclick=()=>{matSel=b.dataset.smat;P.querySelectorAll('[data-smat]').forEach(x=>x.classList.toggle('on',x===b));$('#selBen').innerHTML=opcoesSrv(matSel);$('#outroBen').hidden=true;$('#outroBen').value=''});
   $('#selBen').onchange=e=>{$('#outroBen').hidden=e.target.value!=='__outro';if(!$('#outroBen').hidden)$('#outroBen').focus()};
-  $('#bMais').onclick=async()=>{let v=$('#selBen').value;if(v==='__outro')v=$('#outroBen').value.trim();if(!v)return toast('Escolha o serviço');dados();c.beneficios=c.beneficios||[];if(c.beneficios.includes(v))return toast('Já está na lista');c.beneficios.push(v);await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()};
+  $('#bMais').onclick=async()=>{let v=$('#selBen').value;if(v==='__outro')v=$('#outroBen').value.trim();if(!v)return toast('Escolha o serviço');dados();c.beneficios=c.beneficios||[];if(c.beneficios.includes(v))return toast('Já está na lista');c.beneficios.push(v);(c.bmat=c.bmat||{})[v]=matSel;await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()};
   const mkSalva=async f=>{dados();c.marcas=c.marcas||[];f();await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()};
   if($('#bMkAbre')){$('#bMkAbre').onclick=e=>{e.stopPropagation();$('#mkMenu').hidden=!$('#mkMenu').hidden};document.addEventListener('click',()=>{const m=$('#mkMenu');if(m)m.hidden=true},{once:true});
     P.querySelectorAll('[data-marcaadd]').forEach(b=>b.onclick=()=>mkSalva(()=>{if(!c.marcas.includes(b.dataset.marcaadd))c.marcas.push(b.dataset.marcaadd)}))}
   P.querySelectorAll('[data-marcax]').forEach(b=>b.onclick=()=>mkSalva(()=>{c.marcas=c.marcas.filter(x=>x!==b.dataset.marcax)}));
-  P.querySelectorAll('[data-menos]').forEach(b=>b.onclick=async()=>{dados();c.beneficios.splice(+b.dataset.menos,1);await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()});
+  P.querySelectorAll('[data-menos]').forEach(b=>b.onclick=async()=>{dados();const rm=c.beneficios.splice(+b.dataset.menos,1)[0];if(c.bmat)delete c.bmat[rm];await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()});
   const salvaHon=async(f)=>{dados();c.honorarios=c.honorarios||{};f(c.honorarios);await COFRE.salvar(c);clientes=await COFRE.listar();painel()};
   $('#bPagMais').onclick=()=>{const v=numBR($('#pagVal').value);if(!(v>0))return toast('Informe o valor pago');const d=$('#pagData').value||hoje(),o=$('#pagObs').value.trim();salvaHon(h=>{(h.pagamentos=h.pagamentos||[]).push({id:COFRE.uid(),v,d,o})});toast('Pagamento registrado')};
   P.querySelectorAll('[data-pagx]').forEach(b=>b.onclick=()=>{if(!confirm('Remover este pagamento?'))return;salvaHon(h=>{h.pagamentos.splice(+b.dataset.pagx,1)})});
