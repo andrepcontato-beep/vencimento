@@ -35,7 +35,7 @@ body.blur #cal .dppn{filter:blur(7px);user-select:none;-webkit-user-select:none}
 .fmk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fmk:empty{display:none}.mkf{all:unset;cursor:pointer;padding:4px;border:1px solid var(--bd);border-radius:8px;display:inline-flex;align-items:center;justify-content:center;min-width:33px;min-height:33px;box-sizing:border-box}.mkf svg{display:block;width:24.2px;height:24.2px}.mkf:hover{border-color:var(--ouro)}.mkf.on{border-color:var(--ouro2);background:var(--sel);box-shadow:0 0 0 2px var(--ouro) inset}.mkf.lim{font-size:16px;color:var(--mut)}
 .itemw{position:relative}body.blur #lista .item span,body.blur #painel .card:not(.fh)>*:not(h2):not(.mkw){filter:blur(7px);user-select:none;-webkit-user-select:none}
 .itemw{position:relative}.itemw .item{margin-bottom:7px}.mk{position:absolute;left:11px;top:7px;display:flex;gap:5px;align-items:center}.mk svg{display:block;width:25.3px;height:25.3px}.mk .zap{width:25.3px;height:25.3px}.item.on+.mk{left:14px}body.blur .mk .mki{filter:blur(4px)}.mkop{padding:3px;border:1px solid transparent;border-radius:50%;background:none;cursor:pointer;display:inline-flex}.mkop:hover{border-color:var(--ouro2)}.mkop svg{width:37.4px;height:37.4px;display:block}#mkMenu{margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;}#mkMenu[hidden]{display:none}.mkc{position:relative;display:inline-flex}.mkc svg{width:33px;height:33px;display:block}.mkx{position:absolute;top:-6px;right:-6px;width:16px;height:16px;padding:0;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--red);font-size:12px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}body.blur .mkc svg{filter:blur(4px)}
-.zap{position:static;flex:none;width:20px;height:20px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}.item.cz b{padding-left:var(--pl)}.zap:hover{background:#1ebe5b}
+.zap{position:static;flex:none;width:20px;height:20px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}.item.cz b{padding-left:var(--pl)}.item.cz b+span{margin-top:8px}.zap:hover{background:#1ebe5b}
 .item.on{border-color:var(--ouro);background:var(--sel);border-left:4px solid var(--ouro)}
 .marca{position:relative;min-height:420px}.marca::before{content:'';position:absolute;inset:0;background:url(perfis/andrelocatelli/logo.png) center/auto 70% no-repeat;opacity:.10;pointer-events:none}
 .vazio{color:var(--mut);text-align:center;padding:26px 10px;font-size:13px}
@@ -140,7 +140,7 @@ body.blur .fh .fsv2,body.blur #pDados input,body.blur #pDados textarea,body.blur
 .cols>aside,.cols>section{min-width:0}.abasm{max-width:100%;display:flex;gap:3px;overflow-x:auto;scrollbar-width:thin;padding:0 6px 1px;margin-top:12px;align-items:flex-end;position:relative}
 .tabm{all:unset;cursor:pointer;box-sizing:border-box;flex:none;position:relative;padding:6px 8px;margin-top:6px;border:1px solid var(--bd);border-bottom:none;border-radius:10px 10px 0 0;background:var(--bg);font-size:12.5px;color:var(--mut);white-space:nowrap}.tabm:hover{color:var(--tx)}
 .tabm.on{margin-top:0;padding-top:10px;padding-bottom:7px;margin-bottom:-1px;background:var(--card);color:var(--tx);font-weight:700;box-shadow:inset 0 3px 0 var(--ouro);z-index:2}.tabm i{font-style:normal;font-size:11px;color:var(--mut);margin-left:5px;font-weight:400}
-.listam{border:1px solid var(--bd);border-radius:0 10px 10px 10px;padding:10px 10px 3px;position:relative;z-index:1}
+#lista{margin-top:10px}#lista.listam{margin-top:0;border:1px solid var(--bd);border-radius:0 10px 10px 10px;padding:10px 10px 3px;position:relative;z-index:1}
 html.alltabs .tabp{display:block}
 #demoBar{display:none}
 html.demo #demoBar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;background:#7a1f1f;color:#fff;padding:7px 12px;font-size:13px}
@@ -217,7 +217,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
    <div id="fMks" class="fmk fechado"></div>
    <div id="fSrv" class="fsrv fechado"></div>
    <div id="abasM" class="abasm" role="tablist"></div>
-   <div id="lista" class="listam"></div>
+   <div id="lista"></div>
   </div>
  </aside>
  <section id="painel"></section>
@@ -245,7 +245,8 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
    <a href="https://sistemas.trt18.jus.br/consultasPortal/pages/Processuais/Certidao.seam" target="_blank" rel="noopener"><span class="ci"><img src="certidoes/trt18.png" alt="" class=""></span><span class="tx"><span class="cn">TRT18</span></span></a>
    <a href="https://cndt-certidao.tst.jus.br/" target="_blank" rel="noopener"><span class="ci"><img src="certidoes/cndt.png" alt="" class="cov"></span><span class="tx"><span class="cn">CNDT – TST</span></span></a>
    <a href="https://servicos.ibama.gov.br/sicafiext/" target="_blank" rel="noopener"><span class="ci"><img src="certidoes/ibama.png" alt="" class=""></span><span class="tx"><span class="cn">IBAMA</span></span></a>
-   <a href="https://projudi.tjgo.jus.br/CertidaoNegativaPositivaPublica?PaginaAtual=1&TipoArea=1&InteressePessoal=&Territorio=&Finalidade=" target="_blank" rel="noopener"><span class="ci"><img src="certidoes/tjgo.png" alt="" class=""></span><span class="tx"><span class="cn">TJGO – Projudi</span></span></a>
+   <a href="https://projudi.tjgo.jus.br/CertidaoNegativaPositivaPublica?PaginaAtual=1&TipoArea=1&InteressePessoal=&Territorio=&Finalidade=" target="_blank" rel="noopener"><span class="ci"><img src="certidoes/tjgo.png" alt="" class=""></span><span class="tx"><span class="cn">TJGO – Cível</span></span></a>
+   <a href="https://projudi.tjgo.jus.br/CertidaoNegativaPositivaPublica?PaginaAtual=1&TipoArea=2&InteressePessoal=S" target="_blank" rel="noopener"><span class="ci"><img src="certidoes/tjgo.png" alt="" class=""></span><span class="tx"><span class="cn">TJGO – Criminal</span></span></a>
    <a href="http://cadunico.dataprev.gov.br/" target="_blank" rel="noopener"><span class="ci"><img src="certidoes/cadunico.png" alt=""></span><span class="tx"><span class="cn">CadÚnico</span></span></a>
   </div></div>
  </section>
@@ -272,16 +273,16 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="gerador/ocr/tesseract.min.js"></script>
 <script src="gerador/ocr/pdf.min.js"></script>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="gerador/sexo.js?v=202612140035"></script>
-<script src="gerador/extrair.js?v=202612140035"></script>
-<script src="cofre/cofre.js?v=202612140035"></script>
-<script src="cofre/supabase-config.js?v=202612140035"></script>
-<script src="cofre/sync.js?v=202612140035"></script>
-<script src="clientes/marcas.js?v=202612140035"></script>
+<script src="gerador/sexo.js?v=202612141115"></script>
+<script src="gerador/extrair.js?v=202612141115"></script>
+<script src="cofre/cofre.js?v=202612141115"></script>
+<script src="cofre/supabase-config.js?v=202612141115"></script>
+<script src="cofre/sync.js?v=202612141115"></script>
+<script src="clientes/marcas.js?v=202612141115"></script>
 <script>window.SHELL=true</script>
-<script src="clientes/clientes.js?v=202612140035"></script>
+<script src="clientes/clientes.js?v=202612141115"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="processos/nucleo.js?v=202612140035"></script>
-<script src="shell.js?v=202612140035"></script>
+<script src="processos/nucleo.js?v=202612141115"></script>
+<script src="shell.js?v=202612141115"></script>
 </body></html>

@@ -133,6 +133,8 @@ function agrupa(f,itemH){
 function lista(){
   const t=$('#busca').value.trim().toLowerCase(),d=t.replace(/\D/g,'');
   const base=clientes.filter(c=>verExcl?!!c.excluido:!c.excluido),nExcl=clientes.filter(c=>c.excluido).length;
+  const cntM=m=>base.filter(c=>matsDe(c).includes(m)).length;
+  if(abaM!=='todas'&&!cntM(abaM)){abaM='todas';fSrv.clear()}
   const baseM=abaM==='todas'?base:base.filter(c=>matsDe(c).includes(abaM));
   const disp=[...new Set(baseM.flatMap(c=>mkDe(c)))].filter(k=>MARCAS[k]);fMk.forEach(k=>{if(!disp.includes(k))fMk.delete(k)});
   const svCnt={};baseM.forEach(c=>(c.beneficios||[]).forEach(x=>{const m=matDe(c,x);if(abaM==='todas'||m===abaM){const k=m+'::'+x;svCnt[k]=(svCnt[k]||0)+1}}));fSrv.forEach(k=>{if(!svCnt[k])fSrv.delete(k)});
@@ -144,7 +146,7 @@ function lista(){
     $('#fSrv').innerHTML=MATERIAS.map(([m,n])=>{const ks=Object.keys(svCnt).filter(k=>k.startsWith(m+'::'));return ks.length?`<div class="gs">${abaM==='todas'?`<b>${esc(n)}</b>`:''}<div class="cw">${ks.map(k=>`<button type="button" class="chipf${fSrv.has(k)?' on':''}" data-fsv="${esc(k)}" aria-pressed="${fSrv.has(k)}">${esc(k.slice(m.length+2))} (${svCnt[k]})</button>`).join('')}</div></div>`:''}).join('')||'<div class="vazio">Nenhum serviço cadastrado nesta pasta.</div>';
     $('#fSrv').querySelectorAll('[data-fsv]').forEach(b=>b.onclick=()=>{const k=b.dataset.fsv;fSrv.has(k)?fSrv.delete(k):fSrv.add(k);sel=null;lista();painel()});
     const fr=$('#fpRow');if(fr)fr.style.display=($('#bFiltro').hidden&&bs.hidden)?'none':'flex'}}
-  {const ab=$('#abasM');if(ab){const sl=ab.scrollLeft;ab.innerHTML=[['todas','Todos'],...MATERIAS].map(([m,n])=>{const q=m==='todas'?base.length:base.filter(c=>matsDe(c).includes(m)).length;return `<button type="button" class="tabm${abaM===m?' on':''}" data-mt="${m}" role="tab" aria-selected="${abaM===m}">${esc(n)}${q||m==='todas'?`<i>${q}</i>`:''}</button>`}).join('');ab.scrollLeft=sl;
+  {const ab=$('#abasM');if(ab){const sl=ab.scrollLeft;const comCli=MATERIAS.filter(([m])=>cntM(m));ab.style.display=comCli.length?'flex':'none';$('#lista').classList.toggle('listam',comCli.length>0);ab.innerHTML=comCli.length?[['todas','Todos'],...comCli].map(([m,n])=>{const q=m==='todas'?base.length:cntM(m);return `<button type="button" class="tabm${abaM===m?' on':''}" data-mt="${m}" role="tab" aria-selected="${abaM===m}">${esc(n)}<i>${q}</i></button>`}).join(''):'';ab.scrollLeft=sl;
     if(centraAba){centraAba=false;const on=ab.querySelector('.on');if(on)ab.scrollLeft=on.offsetLeft-(ab.clientWidth-on.offsetWidth)/2}
     ab.querySelectorAll('[data-mt]').forEach(b=>b.onclick=()=>{abaM=b.dataset.mt;if(abaM!=='todas')matSel=abaM;fSrv.clear();sel=null;centraAba=true;lista();painel()})}}
   const passaSrv=c=>!fSrv.size||(c.beneficios||[]).some(x=>{const m=matDe(c,x);return (abaM==='todas'||m===abaM)&&fSrv.has(m+'::'+x)});
