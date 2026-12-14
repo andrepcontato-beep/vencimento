@@ -87,13 +87,15 @@ $('#mdVolta').onclick=()=>{$('#mdFrWrap').hidden=true;$('#mdMenu').hidden=false;
 
 
 /* ---------- Painel: organizar blocos (🔒/🔓) ---------- */
-const PDEF={L:['resumo','agenda','prazos','partos','parados'],R:['relogio','calendario']};
+const PDEF={L:['resumo','agenda','prazos','audiencias','partos','parados'],R:['relogio','calendario']};
 let play=null;
 function pLoad(){let l=null;try{l=JSON.parse(localStorage.getItem('painel.layout'))}catch(e){}
   const ids=$$('#hPool .w, #hGrid .w').map(w=>w.dataset.w),ok=a=>Array.isArray(a)?a.filter(i=>ids.includes(i)):[];
   play=l&&l.L&&l.R?{L:ok(l.L),R:ok(l.R)}:JSON.parse(JSON.stringify(PDEF));
   /* bloco novo 'Prazos judiciais': entra uma vez abaixo da agenda em layouts já salvos */
   try{if(!localStorage.getItem('painel.prazos')){localStorage.setItem('painel.prazos','1');if(!play.L.includes('prazos')&&!play.R.includes('prazos')){const i=play.L.indexOf('agenda');play.L.splice(i<0?play.L.length:i+1,0,'prazos');pSave()}}}catch(e){}
+  /* bloco 'Audiências previstas' (agora alimentado também pelo DJEN): entra uma vez logo abaixo dos prazos em layouts já salvos */
+  try{if(!localStorage.getItem('painel.audi')){localStorage.setItem('painel.audi','1');if(!play.L.includes('audiencias')&&!play.R.includes('audiencias')){const i=play.L.indexOf('prazos');play.L.splice(i<0?play.L.length:i+1,0,'audiencias');pSave()}}}catch(e){}
   const dup=new Set();['L','R'].forEach(k=>play[k]=play[k].filter(i=>!dup.has(i)&&dup.add(i)))}
 function pSave(){try{localStorage.setItem('painel.layout',JSON.stringify(play))}catch(e){}}
 function pRender(){

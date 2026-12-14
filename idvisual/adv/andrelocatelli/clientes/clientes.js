@@ -173,14 +173,31 @@ function avisosDpp(){return dppLista().map(c=>({c,n:diasAte(c.dpp)})).filter(x=>
 const lembAtivos=()=>{const o=[];clientes.filter(c=>!c.excluido).forEach(c=>(c.lembretes||[]).forEach(l=>{if(/^\d{4}-\d{2}-\d{2}$/.test(l.d||''))o.push({c,l})}));return o};
 const lembAvisos=()=>lembAtivos().filter(x=>!x.l.ok).map(x=>({...x,n:diasAte(x.l.d)})).filter(x=>x.n<=3&&x.n>=-7).sort((a,b)=>a.n-b.n);
 const FINAIS=['Arquivado','Deferido','Indeferido','Benefício implantado'];
-/* prazos e audiências do módulo Processos (NUCLEO) para o Painel e o calendário */
-function procAgenda(){
-  const N=window.NUCLEO;if(!N)return[];const hj=isoD(new Date()),o=[];
-  const cli=cnj=>{const p=N.D.procs[cnj],c=p&&p.clienteId?clientes.find(x=>x.id===p.clienteId):null;return c?(c.nome||'(sem nome)'):''};
-  N.D.prazos.filter(p=>p.status==='a aprovar'||p.status==='aprovado').forEach(p=>o.push({k:'prazo',d:p.fatal,t:'Prazo: '+p.ato,cnj:p.cnj,cli:cli(p.cnj),sit:N.situacao(p),apr:p.status==='aprovado'}));
-  Object.values(N.D.pubs).forEach(b=>{const a=b.sug&&b.sug.audiencia;if(a&&a.data&&a.data>=hj&&b.status!=='descartada')o.push({k:'aud',d:a.data,h:a.hora||'',t:'Audiência',cnj:b.cnj,cli:cli(b.cnj),sit:'aud'})});
-  (N.D.compromissos||[]).forEach(c=>{if(c.d&&!c.feito)o.push({k:'aud',d:c.d,h:c.h||'',t:c.t||'Compromisso',cnj:c.cnj||'',cli:cli(c.cnj),sit:'aud'})});
+/* nome mostrado ao lado do processo: o cliente vinculado ou, se não houver, a 1ª parte da publicação */
+function procCli(cnj,b){const N=window.NUCLEO,p=N&&N.D.procs[cnj],c=p&&p.clienteId?clientes.find(x=>x.id===p.clienteId):null;if(c)return c.nome||'(sem nome)';const d=(b&&b.dest&&b.dest[0])||(p&&p.partes&&p.partes[0]);return d?String(d.nome||''):''}
+/* publicações do DJEN ainda não revisadas (status "pendente") com prazo SUGERIDO. Nada disso está lançado: só aparece no Painel como aviso. */
+function procSug(){
+  const N=window.NUCLEO,r={sug:[],venc:[],semPrazo:0,novas:0};if(!N||!N.D)return r;const hj=isoD(new Date());
+  Object.values(N.D.pubs).forEach(b=>{
+    if(b.status!=='pendente')return;r.novas++;
+    const s=b.sug;if(!s||!(s.dias>0))return;
+    if(/prazo geral/i.test(s.origem||'')){r.semPrazo++;return}
+    let f='';try{f=N.calcula(b.pub||b.disp,s.dias,s.uteis).fatal}catch(e){return}
+    (f<hj?r.venc:r.sug).push({k:'sug',d:f,t:'Prazo sugerido: '+s.ato,cnj:b.cnj,cli:procCli(b.cnj,b),sit:'sug',pubId:b.id})});
+  r.sug.sort((a,b)=>a.d.localeCompare(b.d));return r}
+/* prazos e audiências do módulo Processos (NUCLEO) para o Painel e o calendário; op.sug inclui os prazos sugeridos pelo DJEN */
+function procAgenda(op){
+  op=op||{};const N=window.NUCLEO;if(!N)return[];const hj=isoD(new Date()),o=[];
+  N.D.prazos.filter(p=>p.status==='a aprovar'||p.status==='aprovado').forEach(p=>o.push({k:'prazo',d:p.fatal,t:'Prazo: '+p.ato,cnj:p.cnj,cli:procCli(p.cnj,N.D.pubs[p.pubId]),sit:N.situacao(p),apr:p.status==='aprovado'}));
+  Object.values(N.D.pubs).forEach(b=>{const a=b.sug&&b.sug.audiencia;if(a&&a.data&&a.data>=hj&&b.status!=='descartada')o.push({k:'aud',d:a.data,h:a.hora||'',t:'Audiência',cnj:b.cnj,cli:procCli(b.cnj,b),sit:'aud'})});
+  (N.D.compromissos||[]).forEach(c=>{if(c.d&&!c.feito)o.push({k:'aud',d:c.d,h:c.h||'',t:c.t||'Compromisso',cnj:c.cnj||'',cli:procCli(c.cnj),sit:'aud'})});
+  if(op.sug)procSug().sug.forEach(x=>o.push(x));
   return o.sort((a,b)=>a.d.localeCompare(b.d)||(a.h||'').localeCompare(b.h||''))}
+/* processos assumidos sem publicação no DJEN há mais de 30 dias, sem prazo aberto nem audiência marcada */
+function procParados(){
+  const N=window.NUCLEO;if(!N||!N.D)return[];
+  const ab=new Set(N.D.prazos.filter(p=>p.status==='a aprovar'||p.status==='aprovado').map(p=>p.cnj)),au=new Set(procAgenda().filter(x=>x.k==='aud'&&x.cnj).map(x=>x.cnj));
+  return Object.values(N.D.procs).filter(p=>p.status==='assumido'&&p.ultimaPub&&!ab.has(p.cnj)&&!au.has(p.cnj)).map(p=>({p,d:-diasAte(String(p.ultimaPub).slice(0,10))})).filter(x=>x.d>30).sort((a,b)=>b.d-a.d)}
 const procTxt=x=>esc(x.t)+(x.cnj?' — '+esc(x.cnj):'')+(x.cli?' · '+esc(x.cli):'');
 const PVQ=hj=>{const l=procAgenda().filter(x=>x.k==='prazo'&&x.d<=somaDias(hj,3));return l.length?' · <b style="color:var(--red)">'+l.length+' prazo(s) judicial(is) até 3 dias'+(l.some(x=>x.d<hj)?' (há VENCIDO)':'')+'</b>':''};
 async function homeRender(){
@@ -194,28 +211,37 @@ async function homeRender(){
   $('#kAberto').onclick=()=>abreReceber(V);
   const ag=[];dppLista().filter(c=>c.dpp===hj).forEach(c=>ag.push({c,t:'Parto previsto hoje',cor:'d-r'}));lembAtivos().filter(x=>!x.l.ok&&x.l.d===hj).forEach(x=>ag.push({c:x.c,t:x.l.t,cor:'d-w'}));
   lembAtivos().filter(x=>!x.l.ok&&x.l.d&&x.l.d<hj).forEach(x=>ag.push({c:x.c,t:x.l.t+' (atrasado)',cor:'d-r'}));
+  const PS=procSug();
+  PS.sug.filter(x=>x.d===hj).forEach(x=>ag.push({c:null,t:procTxt(x)+' (vence HOJE)',cor:'d-r',raw:1}));
   procAgenda().filter(x=>x.d===hj||(x.k==='prazo'&&x.d<hj)).forEach(x=>ag.push({c:null,t:procTxt(x)+(x.d<hj?' (VENCIDO)':''),cor:x.d<hj||x.sit==='hoje'?'d-r':'d-w',raw:1}));
+  if(PS.novas)ag.push({c:null,t:'📥 '+PS.novas+' publicação(ões) do DJEN para revisar',cor:'d-w',raw:1});
   const lk=c=>`<a data-hc="${c.id}" style="text-decoration:underline">${nm(c)}</a>`;
   $('#hHoje').textContent=brDia(hj).slice(0,5);
   $('#hAgenda').innerHTML=ag.length?ag.map(x=>`<div class="hrow"><span class="dot ${x.cor}"></span><div class="t"><b>${x.raw?x.t:esc(x.t)}</b><small>${x.c?lk(x.c):'<a data-hproc="1" style="text-decoration:underline;cursor:pointer">ver em Processos</a>'}</small></div></div>`).join(''):'<div class="vazio" style="padding:10px">Nada agendado para hoje.</div>';
   const pr=dppLista().map(c=>({c,n:diasAte(c.dpp)})).filter(x=>(x.n>=0&&x.n<=30)||(x.n<0&&x.n>=-30&&x.c.dppVisto!==x.c.dpp)).sort((a,b)=>a.n-b.n);
   $('#hPartos').innerHTML=pr.length?pr.map(x=>`<div class="hrow"><span class="dot ${x.n<=7?'d-r':'d-w'}"></span><div class="t"><b>${lk(x.c)}</b><small>${x.n===0?'parto previsto HOJE':x.n>0?'parto em '+x.n+' dia(s) · '+brDia(x.c.dpp):'parto previsto há '+(-x.n)+' dia(s)'}${x.n>=0&&x.n<=30?' · pedido liberado desde '+brDia(somaDias(x.c.dpp,-28)):''}</small></div></div>`).join(''):'<div class="vazio" style="padding:10px">Nenhum parto previsto nos próximos 30 dias.</div>';
   const pa=V.filter(at).map(c=>{const a=atualDe(c);return a?{c,a,d:Math.floor((Date.now()-a.t)/864e5)}:null}).filter(x=>x&&x.d>30).sort((a,b)=>b.d-a.d);
-  $('#hParados').innerHTML=pa.length?pa.slice(0,12).map(x=>`<div class="hrow"><span class="dot ${x.d>60?'d-r':'d-w'}"></span><div class="t"><b>${lk(x.c)}</b><small>${esc(x.a.e)} · há ${x.d} dias</small></div>${zapDe(x.c)?`<a class="zap" href="https://wa.me/${zapDe(x.c)}" target="_blank" rel="noopener" title="WhatsApp" style="width:26px;height:26px">${ZAP_SVG}</a>`:''}</div>`).join('')+(pa.length>12?`<div class="vazio" style="padding:6px">+ ${pa.length-12} outros</div>`:''):'<div class="vazio" style="padding:10px">Nenhum caso parado.</div>';
+  const PP2=procParados();
+  const hPa=pa.slice(0,12).map(x=>`<div class="hrow"><span class="dot ${x.d>60?'d-r':'d-w'}"></span><div class="t"><b>${lk(x.c)}</b><small>${esc(x.a.e)} · há ${x.d} dias</small></div>${zapDe(x.c)?`<a class="zap" href="https://wa.me/${zapDe(x.c)}" target="_blank" rel="noopener" title="WhatsApp" style="width:26px;height:26px">${ZAP_SVG}</a>`:''}</div>`).join('')+(pa.length>12?`<div class="vazio" style="padding:6px">+ ${pa.length-12} outros</div>`:'');
+  const hPr=PP2.slice(0,8).map(x=>`<div class="hrow" data-hproc="1" style="cursor:pointer" title="Abrir Processos"><span class="dot ${x.d>60?'d-r':'d-w'}"></span><div class="t"><b>⚖️ ${esc(x.p.cnj)}${procCli(x.p.cnj)?' · '+esc(procCli(x.p.cnj)):''}</b><small>sem publicação no DJEN há ${x.d} dias${x.p.fase?' · '+esc(x.p.fase):''}</small></div></div>`).join('')+(PP2.length>8?`<div class="vazio" style="padding:6px">+ ${PP2.length-8} processo(s)</div>`:'');
+  $('#hParados').innerHTML=(pa.length||PP2.length)?hPa+hPr:'<div class="vazio" style="padding:10px">Nenhum caso parado.</div>';
   const h=new Date().getHours(),sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
-  $('#hAvTxt').innerHTML=`☀ ${sd}, André. Hoje: <b>${ag.length} compromisso(s)</b> · <b>${pa.length} caso(s) parado(s) há mais de 30 dias</b> · <b>${brl(aberto)}</b> a receber em honorários (total)${PVQ(hj)}`;
+  $('#hAvTxt').innerHTML=`☀ ${sd}, André. Hoje: <b>${ag.length} compromisso(s)</b> · <b>${pa.length+PP2.length} caso(s) parado(s) há mais de 30 dias</b> · <b>${brl(aberto)}</b> a receber em honorários (total)${PVQ(hj)}${PS.novas?' · <b>'+PS.novas+' publicação(ões) do DJEN para revisar</b>':''}`;
   const aud=lembAtivos().filter(x=>!x.l.ok&&/audi[eê]ncia/i.test(x.l.t||'')).map(x=>({...x,n:diasAte(x.l.d)})).filter(x=>x.n>=0&&x.n<=60).sort((a,b)=>a.n-b.n);
-  if($('#hAudi'))$('#hAudi').innerHTML=aud.length?aud.map(x=>`<div class="hrow"><span class="dot ${x.n<=7?'d-r':'d-w'}"></span><div class="t"><b>${esc(x.l.t)}</b><small>${lk(x.c)} · ${brDia(x.l.d)} · ${x.n===0?'HOJE':'em '+x.n+' dia(s)'}</small></div></div>`).join(''):'<div class="vazio" style="padding:10px">Nenhuma audiência prevista. (Cadastre como lembrete com "audiência" no título.)</div>';
+  const AUD=[...aud.map(x=>({d:x.l.d,h:'',t:x.l.t,sub:lk(x.c)})),...procAgenda().filter(x=>x.k==='aud'&&x.d<=somaDias(hj,60)).map(x=>({d:x.d,h:x.h,t:x.t,sub:'⚖️ '+(x.cnj?esc(x.cnj):'')+(x.cli?(x.cnj?' · ':'')+esc(x.cli):''),proc:1}))].sort((a,b)=>a.d.localeCompare(b.d)||(a.h||'').localeCompare(b.h||''));
+  if($('#hAudi'))$('#hAudi').innerHTML=AUD.length?AUD.map(x=>{const n=diasAte(x.d);return `<div class="hrow"${x.proc?' data-hproc="1" style="cursor:pointer" title="Abrir Processos"':''}><span class="dot ${n<=7?'d-r':'d-w'}"></span><div class="t"><b>${esc(x.t)}</b><small>${x.sub} · ${brDia(x.d)}${x.h?' '+esc(x.h):''} · ${n===0?'HOJE':'em '+n+' dia(s)'}</small></div></div>`}).join(''):'<div class="vazio" style="padding:10px">Nenhuma audiência prevista. (Elas entram sozinhas quando uma publicação do DJEN cita data de audiência, ou como lembrete com "audiência" no título.)</div>';
   const lb=lembAtivos().filter(x=>!x.l.ok).map(x=>({...x,n:diasAte(x.l.d)})).filter(x=>x.n>=0&&x.n<=30).sort((a,b)=>a.n-b.n);
   if($('#hLemb'))$('#hLemb').innerHTML=lb.length?lb.slice(0,15).map(x=>`<div class="hrow"><span class="dot ${x.n<=3?'d-r':'d-w'}"></span><div class="t"><b>${esc(x.l.t)}</b><small>${lk(x.c)} · ${brDia(x.l.d)} · ${x.n===0?'HOJE':'em '+x.n+' dia(s)'}</small></div></div>`).join(''):'<div class="vazio" style="padding:10px">Nenhum lembrete nos próximos 30 dias.</div>';
-  const PA=procAgenda(),PV=PA.filter(x=>x.k==='prazo'&&x.d<hj),PP=PA.filter(x=>x.d>=hj&&x.d<=somaDias(hj,30));
-  if($('#hPrazos'))$('#hPrazos').innerHTML=(PV.length||PP.length)?[...PV,...PP].slice(0,15).map(x=>{const n=diasAte(x.d);return `<div class="hrow"><span class="dot ${x.d<hj||n<=2?'d-r':'d-w'}"></span><div class="t"><b>${procTxt(x)}</b><small>${brDia(x.d)}${x.h?' '+x.h:''} · ${x.d<hj?'VENCIDO há '+(-n)+' dia(s)':n===0?'HOJE':'em '+n+' dia(s)'}${x.k==='prazo'&&!x.apr?' · a aprovar':''}</small></div></div>`}).join(''):'<div class="vazio" style="padding:10px">Nenhum prazo ou audiência nos próximos 30 dias.</div>';
+  const PA=procAgenda(),PV=PA.filter(x=>x.k==='prazo'&&x.d<hj),PP=PA.filter(x=>x.k==='prazo'&&x.d>=hj&&x.d<=somaDias(hj,30)),PG=PS.sug.filter(x=>x.d<=somaDias(hj,30));
+  const nota=[PS.venc.length?`<div class="vazio" style="padding:6px 10px;color:var(--red)" data-hproc="1" title="Abrir Processos">⚠ ${PS.venc.length} publicação(ões) pendente(s) com prazo sugerido <b>já vencido</b> — conferir em Processos</div>`:'',PS.semPrazo?`<div class="vazio" style="padding:6px 10px">${PS.semPrazo} publicação(ões) sem prazo identificado (despachos, juntadas…)</div>`:''].join('');
+  const linhaPz=x=>{const n=diasAte(x.d);return `<div class="hrow"${x.k==='sug'?' data-hproc="1" style="cursor:pointer" title="Revisar e lançar em Processos"':''}><span class="dot ${x.d<hj||n<=2?'d-r':'d-w'}"></span><div class="t"><b>${procTxt(x)}</b><small>${brDia(x.d)}${x.h?' '+x.h:''} · ${x.d<hj?'VENCIDO há '+(-n)+' dia(s)':n===0?'HOJE':'em '+n+' dia(s)'}${x.k==='prazo'&&!x.apr?' · a aprovar':''}${x.k==='sug'?' · sugerido pelo DJEN, ainda não lançado':''}</small></div></div>`};
+  if($('#hPrazos'))$('#hPrazos').innerHTML=((PV.length||PP.length||PG.length)?[...PV,...PP,...PG].slice(0,15).map(linhaPz).join(''):(PS.novas&&!nota?'':'<div class="vazio" style="padding:10px">Nenhum prazo nos próximos 30 dias.'+(PS.novas?' Há '+PS.novas+' publicação(ões) do DJEN esperando revisão em Processos.':'')+'</div>'))+nota+((!PV.length&&!PP.length&&!PG.length&&!nota&&PS.novas)?'<div class="vazio" style="padding:10px">Há '+PS.novas+' publicação(ões) do DJEN esperando revisão em Processos.</div>':'');
   document.querySelectorAll('[data-hproc],#hPrzTodos').forEach(a=>a.onclick=()=>{if(window.SHELLAPI)SHELLAPI.ir('proc')});
   document.querySelectorAll('[data-hc]').forEach(a=>a.onclick=()=>window.CLI.abre(a.dataset.hc));
 }
 function calendario(){
   const E=$('#cal');if(!E)return;
-  const L=dppLista(),LM=lembAtivos().filter(x=>!x.l.ok),agd={};L.forEach(c=>(agd[c.dpp]=agd[c.dpp]||[]).push({c}));LM.forEach(x=>(agd[x.l.d]=agd[x.l.d]||[]).push(x));const PAg=procAgenda();PAg.forEach(x=>(agd[x.d]=agd[x.d]||[]).push({c:null,pr:x}));
+  const L=dppLista(),LM=lembAtivos().filter(x=>!x.l.ok),agd={};L.forEach(c=>(agd[c.dpp]=agd[c.dpp]||[]).push({c}));LM.forEach(x=>(agd[x.l.d]=agd[x.l.d]||[]).push(x));const PAg=procAgenda({sug:true});PAg.forEach(x=>(agd[x.d]=agd[x.d]||[]).push({c:null,pr:x}));const PAi=PAg.filter(x=>x.k!=='sug');
   const av=avisosDpp(),y=calMes.getFullYear(),m=calMes.getMonth(),prim=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),hj=isoD(new Date());
   const l30=lembretes30();
   const txt=n=>n===0?'<b>é HOJE</b>':n>0?'em '+n+(n===1?' dia':' dias'):'há '+(-n)+(n===-1?' dia':' dias');
@@ -225,7 +251,7 @@ function calendario(){
     h+=`<button data-dia="${iso}" class="${q?'tem ':''}${iso===hj?'hj ':''}${iso===calDia?'sel':''}" title="${q?q+' compromisso(s): parto previsto / lembretes / prazos':''}">${d}${q?`<sup>${q}</sup>`:''}</button>`}
   h+='</div>';
   if(calDia&&agd[calDia])h+=`<div style="margin-top:10px;font-size:13px"><b>${brDia(calDia)}</b>${agd[calDia].map(x=>x.pr?`<div class="dppn">⚖️ ${procTxt(x.pr)}${x.pr.h?' às '+x.pr.h:''}</div>`:`<div class="dppn">${x.l?esc(x.l.t)+' — ':'Parto previsto — '}<a data-calc="${x.c.id}" style="cursor:pointer;text-decoration:underline">${esc(x.c.nome||'(sem nome)')}</a></div>`).join('')}</div>`;
-  h+=`<div class="linha" style="margin-top:10px;gap:8px;flex-wrap:wrap">${(L.length||LM.length||PAg.length)?'<button class="sec mini" id="calIcs" title="Baixa um arquivo para a agenda do celular, com lembrete 30 dias antes (qualidade de segurada) e alarme do parto 7 dias antes, 1 dia antes e no dia">📅 Levar para a agenda</button>':''}${(av.length||l30.length||lembAvisos().length)?'<button class="sec mini" id="calAvs">🔔 Ver avisos</button>':''}${('Notification' in window&&Notification.permission==='default')?'<button class="sec mini" id="calNot">🔔 Ativar avisos</button>':''}</div>`;
+  h+=`<div class="linha" style="margin-top:10px;gap:8px;flex-wrap:wrap">${(L.length||LM.length||PAi.length)?'<button class="sec mini" id="calIcs" title="Baixa um arquivo para a agenda do celular, com lembrete 30 dias antes (qualidade de segurada) e alarme do parto 7 dias antes, 1 dia antes e no dia">📅 Levar para a agenda</button>':''}${(av.length||l30.length||lembAvisos().length)?'<button class="sec mini" id="calAvs">🔔 Ver avisos</button>':''}${('Notification' in window&&Notification.permission==='default')?'<button class="sec mini" id="calNot">🔔 Ativar avisos</button>':''}</div>`;
   E.innerHTML=h;
   $('#calAnt').onclick=()=>{calMes=new Date(y,m-1,1);calendario()};$('#calPro').onclick=()=>{calMes=new Date(y,m+1,1);calendario()};
   E.querySelectorAll('[data-dia]').forEach(b=>b.onclick=()=>{calDia=calDia===b.dataset.dia?null:b.dataset.dia;calendario()});
@@ -241,7 +267,7 @@ function calendario(){
       return `BEGIN:VEVENT\r\nUID:dpp30-${c.id}@locatelli\r\nDTSTAMP:${ts}\r\nDTSTART;VALUE=DATE:${d}\r\nDTEND;VALUE=DATE:${f}\r\nSUMMARY:Conferir qualidade de segurada e decidir pedido - ${String(c.nome||'cliente').replace(/[,;\\\n]/g,' ')}\r\nDESCRIPTION:Parto previsto em ${brDia(c.dpp)}. Pedido do salario-maternidade permitido a partir de ${pd} (28 dias antes).\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Conferir qualidade de segurada\r\nTRIGGER:PT9H\r\nEND:VALARM\r\nEND:VEVENT`}).join('\r\n');
     const evL=LM.map(x=>{const d=x.l.d.replace(/-/g,''),f=somaDias(x.l.d,1).replace(/-/g,''),cl=s=>String(s||'').replace(/[,;\\\n]/g,' ');
       return `BEGIN:VEVENT\r\nUID:lem-${x.l.id}@locatelli\r\nDTSTAMP:${ts}\r\nDTSTART;VALUE=DATE:${d}\r\nDTEND;VALUE=DATE:${f}\r\nSUMMARY:${cl(x.l.t)} - ${cl(x.c.nome||'cliente')}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Lembrete\r\nTRIGGER:-P1D\r\nEND:VALARM\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Lembrete\r\nTRIGGER:PT8H\r\nEND:VALARM\r\nEND:VEVENT`}).join('\r\n');
-    const evP=PAg.map((x,i)=>{const d=x.d.replace(/-/g,''),f=somaDias(x.d,1).replace(/-/g,''),cl=t=>String(t||'').replace(/[,;\\\n]/g,' ');return `BEGIN:VEVENT\r\nUID:proc-${x.k}-${x.cnj||i}-${d}@locatelli\r\nDTSTAMP:${ts}\r\nDTSTART;VALUE=DATE:${d}\r\nDTEND;VALUE=DATE:${f}\r\nSUMMARY:${cl(x.t)} ${cl(x.cnj)} ${cl(x.cli)}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Prazo\r\nTRIGGER:-P2D\r\nEND:VALARM\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Prazo\r\nTRIGGER:-P1D\r\nEND:VALARM\r\nEND:VEVENT`}).join('\r\n');
+    const evP=PAi.map((x,i)=>{const d=x.d.replace(/-/g,''),f=somaDias(x.d,1).replace(/-/g,''),cl=t=>String(t||'').replace(/[,;\\\n]/g,' ');return `BEGIN:VEVENT\r\nUID:proc-${x.k}-${x.cnj||i}-${d}@locatelli\r\nDTSTAMP:${ts}\r\nDTSTART;VALUE=DATE:${d}\r\nDTEND;VALUE=DATE:${f}\r\nSUMMARY:${cl(x.t)} ${cl(x.cnj)} ${cl(x.cli)}\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Prazo\r\nTRIGGER:-P2D\r\nEND:VALARM\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Prazo\r\nTRIGGER:-P1D\r\nEND:VALARM\r\nEND:VEVENT`}).join('\r\n');
     const b=new Blob(['BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Locatelli//DPP//PT\r\nCALSCALE:GREGORIAN\r\n'+[ev,ev30,evL,evP].filter(Boolean).join('\r\n')+'\r\nEND:VCALENDAR\r\n'],{type:'text/calendar'});
     const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='agenda-clientes.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Arquivo baixado: abra-o no celular para entrar na agenda')}
   homeRender();
