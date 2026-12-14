@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Processos & DJEN · André Locatelli</title>
 <link rel="stylesheet" href="processos/estilo.css?v=202612141115">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style></head><body>
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Processos & DJEN</h1><small>André Locatelli — Advocacia</small></div>
@@ -15,6 +15,7 @@
   <button id="bCap">⟳ Capturar agora</button>
   <button class="sec" id="bNotif" hidden>🔔 Ligar avisos neste aparelho</button>
  </div>
+ <div class="card" id="oabBar" hidden><div class="linha"><b style="font-size:13px">Ver por OAB</b><div class="abas" id="oabChips" style="margin:0" role="group" aria-label="Filtrar por OAB"></div></div><small id="oabDica" style="display:block;margin-top:6px;color:var(--mut)"></small></div>
  <nav class="abas" id="abas">
   <button data-a="hoje" class="on">Hoje</button>
   <button data-a="pubs">Publicações DJEN <span class="n" id="nPub" hidden></span></button>
@@ -67,7 +68,9 @@
 
  <section class="aba" id="a-rel">
   <div class="card linha"><b style="flex:1">Relatórios</b><button class="sec mini" id="bCsvPrz">Exportar prazos (CSV)</button><button class="sec mini" id="bCsvProc">Exportar processos (CSV)</button><button class="sec mini" id="bCsvPub">Exportar publicações (CSV)</button></div>
+  <div class="card" id="rNota" hidden style="padding:8px 14px;font-size:13px"></div>
   <div class="duo">
+   <div class="card"><h2>Por OAB <small style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--mut)">(todas, sem filtro)</small></h2><div class="barras" id="rOab"></div></div>
    <div class="card"><h2>Publicações por mês</h2><div class="barras" id="rMes"></div></div>
    <div class="card"><h2>Publicações por tribunal</h2><div class="barras" id="rTrib"></div></div>
    <div class="card"><h2>Prazos por situação</h2><div class="barras" id="rPrz"></div></div>
@@ -90,6 +93,44 @@ const cliDe=id=>CLIS.find(c=>c.id===id);
 function cliSugerido(partes){for(const p of partes||[]){const n=norm(p.nome);const c=CLIS.find(c=>c.nome&&norm(c.nome)===n);if(c)return c}return null}
 const sitPill=s=>`<span class="pill ${s==='vencido'||s==='hoje'||s==='urgente'?'r':s==='protocolado'?'v':s==='a aprovar'?'o':''}">${esc(s)}</span>`;
 
+/* ---------- visão por OAB ----------
+   Cada publicação pertence à OAB com que foi capturada (p.oab) e a qualquer OAB monitorada que conste entre os advogados dela.
+   Processo = OAB das publicações dele (ou a OAB escolhida à mão em "OAB responsável"); prazo = a do processo ou da publicação de origem. */
+const SEM='__sem',OKEY='proc.oab';
+const oKey=(n,u)=>String(n||'').replace(/\D+/g,'').replace(/^0+/,'')+'/'+String(u||'').trim().toUpperCase();
+const oKeyStr=t=>{const a=String(t||'').split('/');return oKey(a[0],a[1])};
+const oRot=k=>'OAB '+k;
+let oabSel='';try{oabSel=localStorage.getItem(OKEY)||''}catch(e){}
+let MEMO=null;
+function oabsMonit(){const m=new Map();(N.C.oabs||[]).forEach(o=>{const k=oKey(o.num,o.uf);if(k!=='/'&&!m.has(k))m.set(k,{k,nome:o.nome||''})});return m}
+function memo(){if(MEMO)return MEMO;const mon=oabsMonit(),pub=new Map(),proc=new Map(),extra=new Set();
+  Object.values(N.D.pubs).forEach(p=>{const s=new Set();if(p.oab){const k=oKeyStr(p.oab);s.add(k);if(!mon.has(k))extra.add(k)}
+    (p.advs||[]).forEach(a=>{const k=oKeyStr(a.oab);if(mon.has(k))s.add(k)});pub.set(p.id,s);
+    if(p.cnj){let t=proc.get(p.cnj);if(!t)proc.set(p.cnj,t=new Set());s.forEach(x=>t.add(x))}});
+  const procSet=cnj=>{const pr=N.D.procs[cnj];if(pr&&pr.oabResp)return new Set([pr.oabResp]);return proc.get(cnj)||new Set()};
+  const prazoSet=z=>{if(z.oabResp)return new Set([z.oabResp]);const s=new Set(z.cnj?procSet(z.cnj):[]);if(z.pubId&&pub.has(z.pubId))pub.get(z.pubId).forEach(x=>s.add(x));return s};
+  return MEMO={mon,extra,pubSet:p=>pub.get(p.id)||new Set(),procSet:p=>procSet(p.cnj),prazoSet}}
+const casa=s=>!oabSel||(oabSel===SEM?s.size===0:s.has(oabSel));
+const pubOk=p=>casa(memo().pubSet(p)),procOk=p=>casa(memo().procSet(p)),prazoOk=z=>casa(memo().prazoSet(z));
+const mostraOab=()=>!oabSel&&(oabsMonit().size+memo().extra.size)>1;
+const etqOab=set=>mostraOab()&&set.size?'<br><small style="color:var(--mut)">'+[...set].map(oRot).map(esc).join(' · ')+'</small>':'';
+const oabTxt=set=>[...set].join(', ');
+function itensAbertos(k){/* mesmos números dos selos das abas, para uma OAB (ou todas) */
+  const m=memo(),sel=x=>!k||(k===SEM?x.size===0:x.has(k));
+  const pend=Object.values(N.D.pubs).filter(p=>p.status==='pendente'&&sel(m.pubSet(p))).length;
+  const pz=N.D.prazos.filter(p=>(p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(N.situacao(p))))&&sel(m.prazoSet(p))).length;
+  return pend+pz}
+function desBarraOab(){const m=memo(),mon=m.mon,bar=$('#oabBar');
+  const chaves=[...mon.keys(),...[...m.extra].filter(k=>!mon.has(k))];
+  if(!chaves.length){bar.hidden=true;if(oabSel){oabSel='';try{localStorage.removeItem(OKEY)}catch(e){}}return}
+  const temSem=Object.values(N.D.pubs).some(p=>!m.pubSet(p).size)||Object.values(N.D.procs).some(p=>!m.procSet(p).size)||N.D.prazos.some(p=>!m.prazoSet(p).size);
+  if(oabSel&&oabSel!==SEM&&!chaves.includes(oabSel)||oabSel===SEM&&!temSem){oabSel='';try{localStorage.removeItem(OKEY)}catch(e){}}
+  const chip=(k,t,tit)=>{const n=itensAbertos(k);return `<button type="button" data-oab="${esc(k)}" class="${k===oabSel?'on':''}" aria-pressed="${k===oabSel}" title="${esc(tit||'')}">${esc(t)}${n?` <span class="n">${n}</span>`:''}</button>`};
+  $('#oabChips').innerHTML=chip('','Todas as OAB','Todas as OAB juntas')+chaves.map(k=>{const o=mon.get(k);return chip(k,oRot(k)+(o&&o.nome?' · '+o.nome:'')+(o?'':' (não monitorada)'),'Só o que é desta OAB')}).join('')+(temSem?chip(SEM,'Sem OAB','Itens lançados à mão e sem OAB definida (escolha em Processos → OAB responsável)'):'');
+  $$('#oabChips [data-oab]').forEach(b=>b.onclick=()=>{oabSel=b.dataset.oab;try{oabSel?localStorage.setItem(OKEY,oabSel):localStorage.removeItem(OKEY)}catch(e){}desenha()});
+  $('#oabDica').textContent=chaves.length<2?'Só uma OAB cadastrada. Para separar, cadastre as outras em Escritório → OAB e captura. Os números ao lado de cada OAB contam o que está para revisar ou com prazo em aberto.':oabSel?'Mostrando só '+(oabSel===SEM?'o que não tem OAB definida':oRot(oabSel))+' em todas as abas. “Todas as OAB” volta à visão completa.':'Os números ao lado de cada OAB contam o que está para revisar ou com prazo em aberto.';
+  bar.hidden=false}
+
 /* ---------- abas ---------- */
 $$('#abas button').forEach(b=>b.onclick=()=>aba(b.dataset.a));
 function aba(a){$$('#abas button').forEach(x=>x.classList.toggle('on',x.dataset.a===a));$$('.aba').forEach(x=>x.classList.toggle('on',x.id==='a-'+a));desenha()}
@@ -103,9 +144,9 @@ if('Notification'in window&&Notification.permission==='default')$('#bNotif').hid
 $('#bNotif').onclick=async()=>{await Notification.requestPermission();$('#bNotif').hidden=Notification.permission!=='default';if(Notification.permission==='granted')N.notifica('Avisos ligados','Você vai receber aqui as publicações novas e os prazos D-2 / D-1.')};
 
 /* ---------- Hoje ---------- */
-function desHoje(){const D=N.D,pubs=Object.values(D.pubs),pr=D.prazos;
+function desHoje(){const D=N.D,pubs=Object.values(D.pubs).filter(pubOk),pr=D.prazos.filter(prazoOk),procsV=Object.values(D.procs).filter(procOk);
   const abertos=pr.filter(p=>['a aprovar','aprovado'].includes(p.status)),venc=abertos.filter(p=>N.situacao(p)==='vencido'),hoje=abertos.filter(p=>N.situacao(p)==='hoje');
-  const k=[[pubs.filter(p=>p.status==='pendente').length,'publicações para revisar'],[pr.filter(p=>p.status==='a aprovar').length,'prazos a aprovar'],[hoje.length,'prazos vencem hoje',hoje.length],[venc.length,'prazos vencidos',venc.length],[Object.values(D.procs).filter(p=>p.status==='assumido').length,'processos assumidos'],[Object.values(D.procs).filter(p=>p.status==='carteira').length,'na carteira']];
+  const k=[[pubs.filter(p=>p.status==='pendente').length,'publicações para revisar'],[pr.filter(p=>p.status==='a aprovar').length,'prazos a aprovar'],[hoje.length,'prazos vencem hoje',hoje.length],[venc.length,'prazos vencidos',venc.length],[procsV.filter(p=>p.status==='assumido').length,'processos assumidos'],[procsV.filter(p=>p.status==='carteira').length,'na carteira']];
   $('#kpis').innerHTML=k.map(([n,t,al])=>`<div class="kpi${al?' al':''}"><b>${n}</b><span>${t}</span></div>`).join('');
   const prox=abertos.filter(p=>N.diasUteisAte(p.fatal)<=7).sort((a,b)=>a.fatal.localeCompare(b.fatal));
   $('#hPrz').innerHTML=prox.length?tabPrazos(prox,true):'<div class="vazio">Nenhum prazo nos próximos 7 dias úteis.</div>';
@@ -116,7 +157,7 @@ function desHoje(){const D=N.D,pubs=Object.values(D.pubs),pr=D.prazos;
 
 /* ---------- Publicações ---------- */
 function desPubs(){const f=$('#fPub').value,ft=$('#fTipo').value,q=norm($('#fBusca').value);
-  let l=Object.values(N.D.pubs).filter(p=>(f==='todas'||p.status===f)&&(!ft||p.sug.tipo===ft));
+  let l=Object.values(N.D.pubs).filter(p=>(f==='todas'||p.status===f)&&(!ft||p.sug.tipo===ft)&&pubOk(p));
   if(q)l=l.filter(p=>norm(p.cnj+' '+p.orgao+' '+p.texto+' '+(p.dest||[]).map(d=>d.nome).join(' ')).includes(q));
   l.sort((a,b)=>b.disp.localeCompare(a.disp));$('#lPub').dataset.ids=l.map(p=>p.id).join(',');
   $('#lPub').innerHTML=l.length?l.map(cardPub).join(''):'<div class="card vazio">Nenhuma publicação aqui. Use “Capturar agora”.</div>';
@@ -162,15 +203,15 @@ function ligaForm(k,depois){const w=$(`[data-fp="${CSS.escape(k)}"]`),g=f=>w.que
   g('regra').onchange=()=>{const r=N.C.regras[g('regra').value];if(!r)return;g('ato').value=r.ato;g('dias').value=r.dias;g('uteis').value=r.uteis?'1':'0';g('fund').value=r.fund;prev()};
   ['termo','dias','uteis','fatalManual'].forEach(f=>g(f).oninput=g(f).onchange=prev);prev();
   g('ok').onclick=()=>{const v={cnj:g('cnj').value.trim(),ato:g('ato').value.trim(),termo:g('termo').value,dias:parseInt(g('dias').value),uteis:g('uteis').value==='1',fund:g('fund').value.trim(),fatalManual:g('fatalManual').value,obs:g('obs').value.trim(),pubId:k.startsWith('aj')?k.slice(2):null};
-    if(!v.ato)return alert('Informe o ato.');if(!(v.dias>0))return alert('Informe o prazo em dias.');if(!v.termo)return alert('Informe o termo inicial.');N.criaPrazo(v);toast('Prazo salvo — aguardando aprovação');depois&&depois()}}
+    if(!v.ato)return alert('Informe o ato.');if(!(v.dias>0))return alert('Informe o prazo em dias.');if(!v.termo)return alert('Informe o termo inicial.');const nz=N.criaPrazo(v);if(oabSel&&oabSel!==SEM&&!(nz.cnj&&N.D.procs[nz.cnj])&&!nz.pubId){nz.oabResp=oabSel;N.grava()}toast('Prazo salvo — aguardando aprovação');depois&&depois()}}
 $('#bPrzNovo').onclick=()=>{const c=$('#cPrzNovo');c.hidden=!c.hidden;if(!c.hidden){$('#fmPrz').innerHTML=formPrazo({},'novo');ligaForm('novo',()=>{c.hidden=true;desenha()})}};
 
 /* ---------- Prazos ---------- */
-function tabPrazos(l,curto){return `<table class="t"><tr><th>Data fatal</th><th>Ato</th><th>Processo</th><th>Situação</th>${curto?'':'<th></th>'}</tr>`+l.map(p=>{const pr=N.D.procs[p.cnj],cli=pr&&cliDe(pr.clienteId);return `<tr><td><b>${N.br(p.fatal)}</b><br><small style="color:var(--mut)">${N.sem[N.dt(p.fatal).getDay()]} · ${p.dias}d ${p.uteis?'úteis':'corridos'}</small></td><td>${esc(p.ato)}<br><small style="color:var(--mut)">${esc(p.fund)}</small></td><td>${esc(p.cnj)}${cli?'<br><small>'+esc(cli.nome)+'</small>':''}</td><td>${sitPill(p.status==='aprovado'?N.situacao(p):p.status)}</td>${curto?'':`<td style="white-space:nowrap">${botoesPrazo(p,cli)}</td>`}</tr>`}).join('')+'</table>'}
+function tabPrazos(l,curto){return `<table class="t"><tr><th>Data fatal</th><th>Ato</th><th>Processo</th><th>Situação</th>${curto?'':'<th></th>'}</tr>`+l.map(p=>{const pr=N.D.procs[p.cnj],cli=pr&&cliDe(pr.clienteId);return `<tr><td><b>${N.br(p.fatal)}</b><br><small style="color:var(--mut)">${N.sem[N.dt(p.fatal).getDay()]} · ${p.dias}d ${p.uteis?'úteis':'corridos'}</small></td><td>${esc(p.ato)}<br><small style="color:var(--mut)">${esc(p.fund)}</small></td><td>${esc(p.cnj)}${cli?'<br><small>'+esc(cli.nome)+'</small>':''}${etqOab(memo().prazoSet(p))}</td><td>${sitPill(p.status==='aprovado'?N.situacao(p):p.status)}</td>${curto?'':`<td style="white-space:nowrap">${botoesPrazo(p,cli)}</td>`}</tr>`}).join('')+'</table>'}
 function botoesPrazo(p,cli){const b=(x,t,c='sec')=>`<button class="${c} mini" data-pz="${x}" data-id="${p.id}">${t}</button> `;
   let h='';if(p.status==='a aprovar')h+=b('aprovar','Aprovar','')+b('rejeitar','Rejeitar');if(p.status==='aprovado')h+=b('protocolar','Protocolado','');if(['rejeitado','protocolado','cancelado'].includes(p.status))h+=b('reabrir','Reabrir');
   h+=b('mem','Cálculo');if(cli&&cli.tel)h+=`<a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="${esc(N.linkZap(cli.tel,N.preenche(N.C.modelos.prazo,{cliente:(cli.nome||'').split(' ')[0],processo:p.cnj,ato:p.ato,data:N.br(p.fatal)})))}">WhatsApp</a>`;return h}
-function desPrazos(){const f=$('#fPrz').value;let l=N.D.prazos.slice();
+function desPrazos(){const f=$('#fPrz').value;let l=N.D.prazos.filter(prazoOk);
   l=l.filter(p=>f==='todos'||(f==='abertos'?['a aprovar','aprovado'].includes(p.status):f==='vencido'?['a aprovar','aprovado'].includes(p.status)&&N.situacao(p)==='vencido':p.status===f));
   l.sort((a,b)=>a.fatal.localeCompare(b.fatal));$('#lPrz').innerHTML=l.length?tabPrazos(l)+'<div id="memPz"></div>':'<div class="vazio">Nenhum prazo nesta lista.</div>';
   $$('#lPrz [data-pz]').forEach(b=>b.onclick=()=>{const p=N.D.prazos.find(x=>x.id===b.dataset.id);if(!p)return;const a=b.dataset.pz;
@@ -181,15 +222,15 @@ $('#fPrz').onchange=desPrazos;
 
 /* ---------- Carteira e Processos ---------- */
 function assumir(cnj){const p=N.D.procs[cnj];if(!p)return;p.status='assumido';p.assumido=new Date().toISOString();if(!p.clienteId){const c=cliSugerido(p.partes);if(c)p.clienteId=c.id}N.grava()}
-function desCart(){const f=$('#fCart').value,sc=$('#fCartCli').checked;let l=Object.values(N.D.procs).filter(p=>p.status===f);if(sc)l=l.filter(p=>cliSugerido(p.partes));l.sort((a,b)=>(b.ultimaPub||'').localeCompare(a.ultimaPub||''));
-  $('#lCart').innerHTML=l.length?'<table class="t"><tr><th>Processo</th><th>Classe / órgão</th><th>Partes</th><th>Última publicação</th><th></th></tr>'+l.map(p=>{const c=cliSugerido(p.partes);return `<tr><td><b>${esc(p.cnj)}</b><br><small>${esc(p.tribunal)}</small></td><td>${esc(p.classe)}<br><small style="color:var(--mut)">${esc(p.orgao)}</small></td><td><small>${(p.partes||[]).map(d=>esc(d.nome)).join('; ')}</small>${c?'<br><span class="pill v">cliente: '+esc(c.nome)+'</span>':''}</td><td>${N.br(p.ultimaPub)}</td><td style="white-space:nowrap">${f==='carteira'?`<button class="mini" data-c="a" data-id="${esc(p.cnj)}">Assumir</button> <button class="sec mini" data-c="i" data-id="${esc(p.cnj)}">Ignorar</button>`:`<button class="sec mini" data-c="v" data-id="${esc(p.cnj)}">Voltar à carteira</button>`}</td></tr>`}).join('')+'</table>':'<div class="vazio">'+(f==='carteira'?'A carteira está vazia. Ela se monta sozinha com o que o DJEN publica no nome das OAB monitoradas.':'Nenhum processo ignorado.')+'</div>';
+function desCart(){const f=$('#fCart').value,sc=$('#fCartCli').checked;let l=Object.values(N.D.procs).filter(p=>p.status===f&&procOk(p));if(sc)l=l.filter(p=>cliSugerido(p.partes));l.sort((a,b)=>(b.ultimaPub||'').localeCompare(a.ultimaPub||''));
+  $('#lCart').innerHTML=l.length?'<table class="t"><tr><th>Processo</th><th>Classe / órgão</th><th>Partes</th><th>Última publicação</th><th></th></tr>'+l.map(p=>{const c=cliSugerido(p.partes);return `<tr><td><b>${esc(p.cnj)}</b><br><small>${esc(p.tribunal)}</small>${etqOab(memo().procSet(p))}</td><td>${esc(p.classe)}<br><small style="color:var(--mut)">${esc(p.orgao)}</small></td><td><small>${(p.partes||[]).map(d=>esc(d.nome)).join('; ')}</small>${c?'<br><span class="pill v">cliente: '+esc(c.nome)+'</span>':''}</td><td>${N.br(p.ultimaPub)}</td><td style="white-space:nowrap">${f==='carteira'?`<button class="mini" data-c="a" data-id="${esc(p.cnj)}">Assumir</button> <button class="sec mini" data-c="i" data-id="${esc(p.cnj)}">Ignorar</button>`:`<button class="sec mini" data-c="v" data-id="${esc(p.cnj)}">Voltar à carteira</button>`}</td></tr>`}).join('')+'</table>':'<div class="vazio">'+(f==='carteira'?'A carteira está vazia. Ela se monta sozinha com o que o DJEN publica no nome das OAB monitoradas.':'Nenhum processo ignorado.')+'</div>';
   $$('#lCart [data-c]').forEach(b=>b.onclick=()=>{const p=N.D.procs[b.dataset.id];if(b.dataset.c==='a')assumir(p.cnj);else{p.status=b.dataset.c==='i'?'ignorado':'carteira';N.grava()}desenha()})}
 ['#fCart','#fCartCli'].forEach(s=>$(s).onchange=desCart);
 let procSel=null;
-function desProcs(){const q=norm($('#fProc').value);let l=Object.values(N.D.procs).filter(p=>p.status==='assumido');
+function desProcs(){const q=norm($('#fProc').value);let l=Object.values(N.D.procs).filter(p=>p.status==='assumido'&&procOk(p));
   if(q)l=l.filter(p=>norm(p.cnj+' '+p.classe+' '+p.orgao+' '+(p.partes||[]).map(d=>d.nome).join(' ')+' '+((cliDe(p.clienteId)||{}).nome||'')).includes(q));
   l.sort((a,b)=>(b.ultimaPub||'').localeCompare(a.ultimaPub||''));
-  $('#lProc').innerHTML=l.length?l.map(p=>{const c=cliDe(p.clienteId);return `<button class="item${procSel===p.cnj?' on':''}" data-p="${esc(p.cnj)}"><b>${esc(c?c.nome:(p.partes&&p.partes[0]?p.partes[0].nome:p.cnj))}</b><span>${esc(p.cnj)} · ${esc(p.fase||'')} · ${esc(p.classe||'')}</span></button>`}).join(''):'<div class="vazio">Nenhum processo assumido. Assuma pela Carteira ou cadastre à mão.</div>';
+  $('#lProc').innerHTML=l.length?l.map(p=>{const c=cliDe(p.clienteId);return `<button class="item${procSel===p.cnj?' on':''}" data-p="${esc(p.cnj)}"><b>${esc(c?c.nome:(p.partes&&p.partes[0]?p.partes[0].nome:p.cnj))}</b><span>${esc(p.cnj)} · ${esc(p.fase||'')} · ${esc(p.classe||'')}${mostraOab()&&memo().procSet(p).size?' · '+esc(oabTxt(memo().procSet(p))):''}</span></button>`}).join(''):'<div class="vazio">'+(oabSel?'Nenhum processo assumido nesta visão de OAB.':'Nenhum processo assumido. Assuma pela Carteira ou cadastre à mão.')+'</div>';
   $$('#lProc [data-p]').forEach(b=>b.onclick=()=>{procSel=b.dataset.p;desProcs()});desProc()}
 function desProc(){const p=procSel&&N.D.procs[procSel];if(!p){$('#dProc').innerHTML='<div class="card vazio">Escolha um processo à esquerda.</div>';return}
   const pubs=Object.values(N.D.pubs).filter(x=>x.cnj===p.cnj).sort((a,b)=>b.disp.localeCompare(a.disp)),pz=N.D.prazos.filter(x=>x.cnj===p.cnj).sort((a,b)=>b.fatal.localeCompare(a.fatal)),cli=cliDe(p.clienteId);
@@ -199,39 +240,43 @@ function desProc(){const p=procSel&&N.D.procs[procSel];if(!p){$('#dProc').innerH
    <div class="g2"><div><label>Cliente (do cofre)</label><select id="pCli" ${CLIS.length?'':'disabled'}><option value="">${CLIS.length?'— sem cliente —':'abra o cofre para vincular'}</option>${ops}</select></div>
    <div><label>Fase</label><select id="pFase">${N.C.fases.map(f=>`<option${f===p.fase?' selected':''}>${esc(f)}</option>`).join('')}</select></div>
    <div><label>Classe</label><input type="text" id="pClasse" value="${esc(p.classe||'')}"></div><div><label>Órgão julgador</label><input type="text" id="pOrgao" value="${esc(p.orgao||'')}"></div>
+   <div><label>OAB responsável</label><select id="pOabR"><option value="">Automática (pelas publicações${!p.oabResp&&memo().procSet(p).size?': '+esc(oabTxt(memo().procSet(p))):''})</option>${[...oabsMonit().keys()].map(k=>`<option value="${esc(k)}"${k===p.oabResp?' selected':''}>${esc(oRot(k))}</option>`).join('')}</select></div>
    <div><label>Valor da causa (R$)</label><input type="text" id="pValor" value="${esc(p.valor||'')}"></div><div><label>Risco (chance de perda)</label><select id="pRisco">${['','remota','possível','provável'].map(r=>`<option${r===(p.risco||'')?' selected':''}>${r}</option>`).join('')}</select></div></div>
    <label>Partes</label><div style="font-size:13px">${(p.partes||[]).map(d=>esc(d.nome)+(d.polo?' ('+esc(d.polo)+')':'')).join('<br>')||'—'}</div>
    <label>Observações</label><textarea id="pObs">${esc(p.obs||'')}</textarea>
    <div class="linha" style="margin-top:8px"><button class="mini" id="pSalva">Salvar</button><button class="sec mini" id="pEv">+ Fato na linha do tempo</button><button class="sec mini" id="pPz">+ Prazo</button>${cli&&cli.tel?`<a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="${esc(N.linkZap(cli.tel,N.preenche(N.C.modelos.publicacao,{cliente:(cli.nome||'').split(' ')[0],processo:p.cnj,ato:pubs[0]?pubs[0].sug.tipo:'movimentação'})))}">Avisar cliente no WhatsApp</a>`:''}<a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="https://comunica.pje.jus.br/" title="Pesquise o nº ${esc(p.cnj)} no DJEN">Consultar no DJEN ↗</a><span class="esp" style="flex:1"></span><button class="perigo mini" id="pFora">Tirar do acervo</button></div>
    <div id="pExtra"></div></div>
    <div class="card"><h2>Linha do tempo</h2>${linha.length?linha.map(x=>`<div class="hist"><div class="quando">${N.br(x.d)}</div>${x.t}</div>`).join(''):'<div class="vazio">Sem eventos.</div>'}</div>`;
-  $('#pSalva').onclick=()=>{Object.assign(p,{clienteId:$('#pCli').value||null,fase:$('#pFase').value,classe:$('#pClasse').value,orgao:$('#pOrgao').value,valor:$('#pValor').value,risco:$('#pRisco').value,obs:$('#pObs').value});N.grava();toast('Processo salvo');desProcs()};
+  $('#pSalva').onclick=()=>{Object.assign(p,{oabResp:$('#pOabR').value||null,clienteId:$('#pCli').value||null,fase:$('#pFase').value,classe:$('#pClasse').value,orgao:$('#pOrgao').value,valor:$('#pValor').value,risco:$('#pRisco').value,obs:$('#pObs').value});N.grava();toast('Processo salvo');desProcs()};
   $('#pEv').onclick=()=>{$('#pExtra').innerHTML=`<div class="g3" style="margin-top:8px"><div><label>Data</label><input type="date" id="evD" value="${N.iso(new Date())}"></div><div><label>Tipo</label><select id="evT">${['Despacho','Decisão','Audiência','Protocolo','Recurso','Sentença','Acordo','Comunicação com o cliente','Observação'].map(t=>`<option>${t}</option>`).join('')}</select></div><div><label>Descrição</label><input type="text" id="evX"></div></div><button class="mini" id="evOk" style="margin-top:8px">Adicionar</button>`;$('#evOk').onclick=()=>{if(!$('#evX').value.trim())return;(p.eventos=p.eventos||[]).push({d:$('#evD').value,tipo:$('#evT').value,txt:$('#evX').value.trim()});N.grava();desProc()}};
   $('#pPz').onclick=()=>{$('#pExtra').innerHTML=formPrazo({cnj:p.cnj},'pp');ligaForm('pp',()=>desProc())};
   $('#pFora').onclick=()=>{if(!confirm('Tirar este processo do acervo? Ele volta para a carteira.'))return;p.status='carteira';procSel=null;N.grava();desenha()}}
 $('#fProc').oninput=desProcs;
-$('#bProcNovo').onclick=()=>{const cnj=(prompt('Número CNJ do processo:')||'').trim();if(!cnj)return;if(!N.D.procs[cnj])N.D.procs[cnj]={cnj,tribunal:'',classe:'',orgao:'',status:'assumido',partes:[],criado:new Date().toISOString(),fase:N.C.fases[0],clienteId:null,obs:''};else N.D.procs[cnj].status='assumido';N.grava();procSel=cnj;desProcs()};
+$('#bProcNovo').onclick=()=>{const cnj=(prompt('Número CNJ do processo:')||'').trim();if(!cnj)return;if(!N.D.procs[cnj])N.D.procs[cnj]={cnj,tribunal:'',classe:'',orgao:'',status:'assumido',partes:[],criado:new Date().toISOString(),fase:N.C.fases[0],clienteId:null,obs:'',oabResp:oabSel&&oabSel!==SEM?oabSel:null};else N.D.procs[cnj].status='assumido';N.grava();procSel=cnj;desProcs()};
 
 /* ---------- Relatórios ---------- */
 const barras=(o,ord)=>{const e=Object.entries(o);if(ord)e.sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...e.map(x=>x[1]));return e.length?e.map(([k,v])=>`<div class="r"><span>${esc(k)}</span><div class="bar" style="width:${v/mx*100}%"></div><b>${v}</b></div>`).join(''):'<div class="vazio">Sem dados.</div>'};
-function desRel(){const pubs=Object.values(N.D.pubs),mes={},trib={},ato={};const h=new Date();
+function desRel(){const pubs=Object.values(N.D.pubs).filter(pubOk),mes={},trib={},ato={};const h=new Date();
   for(let i=11;i>=0;i--){const d=new Date(h.getFullYear(),h.getMonth()-i,1);mes[d.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'})]=0}
   pubs.forEach(p=>{const d=N.dt(p.disp),k=d.toLocaleDateString('pt-BR',{month:'short',year:'2-digit'});if(k in mes)mes[k]++;trib[p.tribunal]=(trib[p.tribunal]||0)+1;ato[p.sug.tipo]=(ato[p.sug.tipo]||0)+1});
-  const sit={};N.D.prazos.forEach(p=>{const s=['a aprovar','aprovado'].includes(p.status)?(N.situacao(p)==='vencido'?'vencido (perdido?)':p.status):p.status;sit[s]=(sit[s]||0)+1});
+  const sit={};N.D.prazos.filter(prazoOk).forEach(p=>{const s=['a aprovar','aprovado'].includes(p.status)?(N.situacao(p)==='vencido'?'vencido (perdido?)':p.status):p.status;sit[s]=(sit[s]||0)+1});
+  const nt=$('#rNota');nt.hidden=!oabSel;nt.textContent=oabSel?'Tabelas, gráficos e exportações abaixo mostram só '+(oabSel===SEM?'o que não tem OAB definida':oRot(oabSel))+'. Volte para “Todas as OAB” para ver tudo.':'';
+  const po={},mm=memo();Object.values(N.D.pubs).forEach(p=>{const s=mm.pubSet(p);if(!s.size)po['Sem OAB']=(po['Sem OAB']||0)+1;s.forEach(k=>{const o=mm.mon.get(k),r=oRot(k)+(o&&o.nome?' · '+o.nome:'');po[r]=(po[r]||0)+1})});
+  $('#rOab').innerHTML=Object.keys(po).length?'<small style="color:var(--mut)">Publicações por OAB (uma publicação com duas OAB monitoradas conta nas duas)</small>'+barras(po,1):'<div class="vazio">Sem dados.</div>';
   $('#rMes').innerHTML=barras(mes);$('#rTrib').innerHTML=barras(trib,1);$('#rPrz').innerHTML=barras(sit,1);$('#rAto').innerHTML=barras(ato,1);
-  const lim=N.iso(N.mais(new Date(),-60)),par=Object.values(N.D.procs).filter(p=>p.status==='assumido'&&(p.ultimaPub||'0')<lim);
+  const lim=N.iso(N.mais(new Date(),-60)),par=Object.values(N.D.procs).filter(p=>p.status==='assumido'&&procOk(p)&&(p.ultimaPub||'0')<lim);
   $('#rPar').innerHTML=par.length?'<table class="t"><tr><th>Processo</th><th>Cliente</th><th>Última publicação</th></tr>'+par.map(p=>`<tr><td>${esc(p.cnj)}</td><td>${esc((cliDe(p.clienteId)||{}).nome||'—')}</td><td>${N.br(p.ultimaPub)||'—'}</td></tr>`).join('')+'</table>':'<div class="vazio">Nenhum processo parado.</div>';
   $('#rLog').innerHTML=N.D.log.length?'<table class="t"><tr><th>Quando</th><th>Período</th><th class="n">Encontradas</th><th class="n">Novas</th><th>Erros</th></tr>'+N.D.log.map(l=>`<tr><td>${new Date(l.em).toLocaleString('pt-BR')}</td><td>${N.br(l.de)} a ${N.br(l.ate)}</td><td class="n">${l.total}</td><td class="n">${l.novas}</td><td>${esc((l.erros||[]).join('; '))}</td></tr>`).join('')+'</table>':'<div class="vazio">Nenhuma captura ainda.</div>'}
 const csv=(nome,lin)=>{const t=lin.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(';')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+t],{type:'text/csv'}));a.download=nome;a.click()};
-$('#bCsvPrz').onclick=()=>csv('prazos.csv',[['Processo','Ato','Fundamento','Termo inicial','Dias','Contagem','Data fatal','Status','Observações'],...N.D.prazos.map(p=>[p.cnj,p.ato,p.fund,N.br(p.termo),p.dias,p.uteis?'úteis':'corridos',N.br(p.fatal),p.status,p.obs])]);
-$('#bCsvProc').onclick=()=>csv('processos.csv',[['Processo','Tribunal','Classe','Órgão','Situação','Fase','Cliente','Última publicação'],...Object.values(N.D.procs).map(p=>[p.cnj,p.tribunal,p.classe,p.orgao,p.status,p.fase,(cliDe(p.clienteId)||{}).nome||'',N.br(p.ultimaPub)])]);
-$('#bCsvPub').onclick=()=>csv('publicacoes.csv',[['Disponibilização','Publicação','Tribunal','Processo','Tipo','Órgão','Situação','Texto'],...Object.values(N.D.pubs).map(p=>[N.br(p.disp),N.br(p.pub),p.tribunal,p.cnj,p.sug.tipo,p.orgao,p.status,p.texto])]);
+$('#bCsvPrz').onclick=()=>csv('prazos.csv',[['Processo','Ato','Fundamento','Termo inicial','Dias','Contagem','Data fatal','Status','Observações','OAB'],...N.D.prazos.filter(prazoOk).map(p=>[p.cnj,p.ato,p.fund,N.br(p.termo),p.dias,p.uteis?'úteis':'corridos',N.br(p.fatal),p.status,p.obs,oabTxt(memo().prazoSet(p))])]);
+$('#bCsvProc').onclick=()=>csv('processos.csv',[['Processo','Tribunal','Classe','Órgão','Situação','Fase','Cliente','Última publicação','OAB'],...Object.values(N.D.procs).filter(procOk).map(p=>[p.cnj,p.tribunal,p.classe,p.orgao,p.status,p.fase,(cliDe(p.clienteId)||{}).nome||'',N.br(p.ultimaPub),oabTxt(memo().procSet(p))])]);
+$('#bCsvPub').onclick=()=>csv('publicacoes.csv',[['Disponibilização','Publicação','Tribunal','Processo','Tipo','Órgão','Situação','Texto','OAB'],...Object.values(N.D.pubs).filter(pubOk).map(p=>[N.br(p.disp),N.br(p.pub),p.tribunal,p.cnj,p.sug.tipo,p.orgao,p.status,p.texto,oabTxt(memo().pubSet(p))])]);
 
 /* ---------- geral ---------- */
-function contadores(){const pend=Object.values(N.D.pubs).filter(p=>p.status==='pendente').length,cart=Object.values(N.D.procs).filter(p=>p.status==='carteira').length,pz=N.D.prazos.filter(p=>p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(N.situacao(p)))).length;
+function contadores(){const pend=Object.values(N.D.pubs).filter(p=>p.status==='pendente'&&pubOk(p)).length,cart=Object.values(N.D.procs).filter(p=>p.status==='carteira'&&procOk(p)).length,pz=N.D.prazos.filter(p=>(p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(N.situacao(p))))&&prazoOk(p)).length;
   [['#nPub',pend],['#nCart',cart],['#nPrz',pz]].forEach(([s,n])=>{$(s).hidden=!n;$(s).textContent=n});
-  try{parent!==window&&parent.postMessage({loc:'proc.badge',n:pend+pz},'*')}catch(e){}}
-function desenha(){status();contadores();const a=($('#abas .on')||{}).dataset.a;({hoje:desHoje,pubs:desPubs,cart:desCart,procs:desProcs,prazos:desPrazos,rel:desRel})[a]()}
+  try{parent!==window&&parent.postMessage({loc:'proc.badge',n:itensAbertos('')},'*')}catch(e){}}
+function desenha(){MEMO=null;status();desBarraOab();contadores();const a=($('#abas .on')||{}).dataset.a;({hoje:desHoje,pubs:desPubs,cart:desCart,procs:desProcs,prazos:desPrazos,rel:desRel})[a]()}
 N.ouvir(()=>desenha());
 (async()=>{
   try{if(await COFRE.retomar())CLIS=(await COFRE.listar()).filter(c=>!c.excluido)}catch(e){}
