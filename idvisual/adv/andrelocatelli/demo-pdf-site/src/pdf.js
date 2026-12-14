@@ -14,7 +14,7 @@ const lerBuf=f=>f.arrayBuffer();
 function carregaScript(url){return new Promise((ok,er)=>{if(carregaScript[url])return ok();const s=document.createElement('script');s.src=url;s.onload=()=>{carregaScript[url]=1;ok()};s.onerror=()=>er(new Error('Não consegui carregar a biblioteca ('+url.split('/').slice(-1)[0]+').'));document.head.appendChild(s)})}
 async function baixar(nome,dados,mime){
   const blob=dados instanceof Blob?dados:new Blob([dados],{type:mime||'application/octet-stream'});
-  try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:nome,data:blob});return}}}catch(e){if(e&&e.code==='not_granted')return;console.warn(e)}
+  try{if(window.claude&&claude.use){const d=await claude.use('downloads');if(d){await d.save({filename:nome,data:blob});return}}}catch(e){if(e&&e.code){if(e.code!=='declined')toast('Não foi possível salvar aqui ('+e.code+').');return}console.warn(e)}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)
 }
 /* faixas de páginas: "1-3, 5, 8-" → [[0,1,2],[4],[7..n-1]] */
