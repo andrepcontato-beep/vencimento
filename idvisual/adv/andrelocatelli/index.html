@@ -89,6 +89,8 @@ html,body{min-height:100vh}
 .topo{background:#1f1d16;color:#e8e3d3;display:flex;align-items:center;gap:4px;padding:0 14px;position:sticky;top:0;z-index:20;flex-wrap:wrap}
 .topo .lgb{all:unset;cursor:pointer;padding:8px 12px 8px 0;display:flex}.topo .lgb img{height:30px;display:block}.topo .lgb:hover{opacity:.8}
 .topo button.m{all:unset;cursor:pointer;padding:15px 14px;color:#d6d1c0;display:flex;gap:7px;align-items:center;border-bottom:3px solid transparent}.topo button.m:hover{background:rgba(255,255,255,.06)}.topo button.m.on{color:var(--ouro);border-bottom-color:var(--ouro);font-weight:700}.topo .sp{flex:1}
+@media(max-width:1180px){.topo button.m{padding:15px 8px;gap:5px}.topo{padding:0 8px}}
+@media(max-width:1060px){.topo button.m .tx{display:none}.topo button.m{padding:15px 6px}.topo button.m[data-v=pdf],.topo button.m[data-v=site]{padding:15px 7px}}
 .topo .ib{all:unset;cursor:pointer;padding:8px 10px;border-radius:8px;color:#d6d1c0;font-size:17px;display:inline-flex;align-items:center}.topo .ib:hover{background:rgba(255,255,255,.08)}.topo .ib svg{display:block}.topo .sair{font-size:12px;color:#a39f90}
 #bNuvem.gira{animation:gi .8s linear infinite}@keyframes gi{to{transform:rotate(360deg)}}#bNuvem.auto{position:relative}#bNuvem.auto::after{content:"";position:absolute;right:5px;top:6px;width:7px;height:7px;border-radius:50%;background:#4cd964}
 .shm{padding:18px max(16px,env(safe-area-inset-left,0px)) 70px;max-width:1300px;margin:0 auto}
@@ -180,8 +182,8 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
   <button class="m" data-v="certidoes">📑 Certidões</button>
   <button class="m" data-v="proc">⚖️ Processos <span class="bdg" id="bdgProc" hidden></span></button>
   <button class="m" data-v="esc">🏢 Escritório</button>
-  <button class="m" data-v="pdf">🧰 PDF</button>
-  <button class="m" data-v="site">🌐 Site</button>
+  <button class="m" data-v="pdf" title="Ferramentas PDF">🧰<span class="tx"> PDF</span></button>
+  <button class="m" data-v="site" title="Site do escritório">🌐<span class="tx"> Site</span></button>
   <span class="sp"></span>
   <span id="barraCofre" style="display:contents">
    <span id="stNuvem" style="font-size:11px;color:#a39f90;margin-right:2px"></span>
