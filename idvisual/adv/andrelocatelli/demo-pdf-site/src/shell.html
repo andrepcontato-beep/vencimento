@@ -1,0 +1,59 @@
+<title>Demo PDF e Site</title>
+<style>
+{{CSS}}
+</style>
+<div class="topo" id="topo">
+ <span class="lgb"><img src="{{LOGO}}" alt="André Locatelli · Advocacia"></span>
+ <button class="m off" disabled aria-disabled="true" title="Já existe no sistema; fora desta demo">🏠 Painel</button>
+ <button class="m off" disabled aria-disabled="true" title="Já existe no sistema; fora desta demo">👥 Meus clientes</button>
+ <button class="m off" disabled aria-disabled="true" title="Já existe no sistema; fora desta demo">💰 Financeiro</button>
+ <button class="m off" disabled aria-disabled="true" title="Já existe no sistema; fora desta demo">📄 Modelos</button>
+ <button class="m off" disabled aria-disabled="true" title="Já existe no sistema; fora desta demo">📑 Certidões</button>
+ <button class="m off" disabled aria-disabled="true" title="Já existe no sistema; fora desta demo">⚖️ Processos</button>
+ <button class="m off" disabled aria-disabled="true" title="Já existe no sistema; fora desta demo">🏢 Escritório</button>
+ <button class="m on" data-v="pdf">🧰 PDF <span class="novo">NOVO</span></button>
+ <button class="m" data-v="site">🌐 Site <span class="novo">NOVO</span></button>
+ <span class="sp"></span>
+</div>
+<div class="demo"><b>DEMO</b><span>Esboço para você avaliar. Nada aqui altera o seu site de verdade. Os PDFs escolhidos são processados neste navegador e não são enviados a lugar nenhum.</span></div>
+<main>
+<section class="view on" id="v-pdf">
+ <div id="pdfHome">
+  <h1>Ferramentas PDF</h1>
+  <p class="sub">Tudo roda no seu navegador: o arquivo do cliente não é enviado a nenhum servidor.</p>
+  <div class="pdf-top"><input type="search" id="pdfBusca" placeholder="Buscar ferramenta…" aria-label="Buscar ferramenta"><div class="chips" id="pdfChips"></div></div>
+  <div id="pdfLista"></div>
+ </div>
+ <div id="pdfTool" hidden></div>
+</section>
+<section class="view" id="v-site">
+ <div class="sthead"><h1 style="margin:0">Site do escritório</h1><span class="stat" id="stStatus"></span><span class="peq mut" id="stSalvo"></span><span class="esp"></span><button class="btn sec mini" id="stRestaura">Restaurar exemplo</button><button class="btn sec" id="stPrev"></button><button class="btn" id="stSalvar">Salvar rascunho</button></div>
+ <p class="sub">Monte a página pública do escritório e veja a prévia ao lado. Nada vai ao ar sem a revisão da aba “Privacidade e publicação”.</p>
+ <div class="sitegrid" id="stGrid">
+  <div><div class="abas" id="stAbas" role="tablist" aria-label="Seções do Site"></div><div id="stEd"></div></div>
+  <div class="prevbox" id="stPrevBox"><div class="prevbar"><b class="peq mut">Prévia</b><div class="seg" id="stVe"><button data-v="pc">Computador</button><button data-v="cel">Celular</button></div></div><div class="moldura"><div class="spw" id="spW"></div></div></div>
+ </div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+window.LOGO_DATA="{{LOGO}}";
+window.PDFJS_WORKER="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+(function(){
+ var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+ var ok=['pdf','site'];
+ function ir(v){if(ok.indexOf(v)<0)v='pdf';$$('.view').forEach(function(x){x.classList.toggle('on',x.id==='v-'+v)});$$('.topo button.m[data-v]').forEach(function(b){b.classList.toggle('on',b.dataset.v===v)});try{history.replaceState(null,'','#'+v)}catch(e){}window.scrollTo(0,0)}
+ $$('.topo button.m[data-v]').forEach(function(b){b.onclick=function(){ir(b.dataset.v)}});
+ window.addEventListener('hashchange',function(){ir((location.hash||'').replace('#',''))});
+ window.DEMO_ir=ir;ir((location.hash||'').replace('#',''));
+})();
+</script>
+<script>
+{{PDFJS}}
+</script>
+<script>
+{{SITEJS}}
+</script>
