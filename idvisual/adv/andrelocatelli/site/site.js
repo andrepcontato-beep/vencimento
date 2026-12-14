@@ -307,6 +307,7 @@ function gMsg(t,er){gTxt=t||'';gErr=!!er;const e=$('#gMsg');if(e){e.textContent=
 function cardPub(){
   const P=S.pub,ar=S.status==='pronto',cfg=!!(P.usuario&&P.repo&&P.token),no=P.noAr,mud=no&&hashPub()!==P.h,url=urlSegura(P.url);
   let h='<div class="card"><h2 class="t">Publicar na internet (GitHub Pages)</h2><p class="sub">A página é gerada a partir deste rascunho e enviada para um repositório do escritório no GitHub, que a coloca no ar de graça. Os formulários da página abrem o WhatsApp ou o e-mail do escritório com a mensagem pronta; nada fica gravado no site.</p>'
+  +'<div class="linha" style="margin-bottom:6px"><button class="btn sec" id="gBaixa" type="button" '+(gBusy?'disabled':'')+'>Baixar a página pronta (index.html)</button><span class="peq mut">Um arquivo único, para colocar em qualquer hospedagem (ou me enviar para publicar no seu domínio).</span></div>'
   +'<label for="gUser">Usuário (ou organização) do GitHub</label><input type="text" id="gUser" maxlength="60" autocomplete="off" value="'+esc(P.usuario)+'" placeholder="ex.: meu-usuario">'
   +'<label for="gRepo">Nome do repositório</label><input type="text" id="gRepo" maxlength="100" autocomplete="off" value="'+esc(P.repo)+'" placeholder="ex.: escritorio">'
   +'<label for="gTok">Token de acesso</label><input type="password" id="gTok" maxlength="255" autocomplete="new-password" placeholder="'+(P.token?'••••••••  salvo no cofre (cole outro para trocar)':'github_pat_…')+'">'
@@ -326,6 +327,10 @@ function cardPub(){
   return h}
 function ligaPub(box,on){
   on('#stApagar',abreApagar);
+  on('#gBaixa',async()=>{if(gBusy)return;gMsg('Gerando a página…');
+    try{const html=await paginaPublica(),kb=Math.max(1,Math.round(html.length/1024)),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='index.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      gMsg('Página baixada: index.html ('+kb+' KB). É um arquivo único e funciona em qualquer hospedagem.')}
+    catch(e){gMsg(e.message||String(e),1)}});
   on('#gSalva',async()=>{
     const u=$('#gUser',box).value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\/.*$/,''),r=$('#gRepo',box).value.trim().replace(/^https?:\/\/github\.com\/[^/]+\//i,'').replace(/\.git$/,'').replace(/^.*\//,''),t=$('#gTok',box).value.trim();
     if(!/^[A-Za-z0-9-]{1,39}$/.test(u)){gMsg('Usuário do GitHub inválido (só letras, números e hífen).',1);return}
