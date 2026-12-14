@@ -11,5 +11,6 @@ for k, v in {'{{CSS}}': css, '{{PDFJS}}': (src / 'pdf.js').read_text(encoding='u
              '{{SITEJS}}': (src / 'site.js').read_text(encoding='utf-8'), '{{LOGO}}': logo_uri}.items():
     html = html.replace(k, v)
 (d / 'artifact.html').write_text(html, encoding='utf-8')
-(d / 'index.html').write_text('<!doctype html>\n<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>\n' + html + '\n</body></html>\n', encoding='utf-8')
+cut = html.index('<div class="topo"')
+(d / 'index.html').write_text('<!DOCTYPE html>\n<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">\n' + html[:cut] + '</head><body>\n' + html[cut:] + '\n</body></html>\n', encoding='utf-8')
 print('ok', len(html) // 1024, 'KB')
