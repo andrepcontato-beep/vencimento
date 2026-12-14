@@ -16,7 +16,7 @@ const padrao=()=>({v:1,
   tit:{nome:'André Locatelli',cargo:'Advogado — OAB/GO 73.211',msg:'',foto:null},
   ct:{tel:'',zap:'',email:'',cnpj:'',horario:'',log:'Av. Dr. José Amym Daher',num:'',comp:'Q. 5, L. 12',bai:'Setor Boa Vista',cid:'Piracanjuba',uf:'GO',cep:'',coord:'',mapa:true},
   docs:[],priv:{guarda:'1 ano'},chk:[false,false,false,false],status:'fora',aprov:'',sol:[],
-  pub:{usuario:'',repo:'',branch:'main',token:'',noAr:false,url:'',quando:'',h:''}
+  pub:{modo:'sis',slug:'',slugNoAr:'',usuario:'',repo:'',branch:'main',token:'',noAr:false,url:'',quando:'',h:''}
 });
 let S=padrao(),sujo=false,aba='id',veTela='pc',prevOn=true,ftab='atend',salvoEm=null,solFiltro='todas',ver=0,pronto=false,tmr=0;
 
@@ -278,6 +278,32 @@ async function publicaGh(html){
     else aviso='Arquivo enviado, mas não consegui ligar o GitHub Pages sozinho. No repositório, abra Settings → Pages → “Deploy from a branch”, escolha '+br+' e a pasta /(root) e clique em Save.'}
   url=urlSegura(url)||urlPadrao(u,r);if(!url.endsWith('/'))url+='/';
   return{url,branch:br,aviso}}
+const URL_BASE='https://onrfacil.com.br/escritorio/',RESERV=['admin','administrador','api','app','assets','cdn','demo','escritorio','exemplo','index','login','logout','onrfacil','painel','privacidade','sistema','site','sites','suporte','teste','test','www','static','vencimento','idvisual'];
+function slugMsg(v){if(typeof v!=='string'||!v)return 'Escolha o nome do link.';if(v.length<3||v.length>40)return 'O nome do link precisa ter de 3 a 40 caracteres.';
+  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v))return 'Use só letras minúsculas sem acento, números e hífen (sem hífen no começo, no fim ou dois seguidos).';
+  if(RESERV.includes(v))return 'Esse nome é reservado pelo sistema. Escolha outro.';return ''}
+const slugDoNome=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40).replace(/-+$/,'');
+const slugDigitado=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9-]+/g,'-').replace(/-{2,}/g,'-').replace(/^-+/,'').slice(0,40);
+const SY=(()=>{try{if(window.parent!==window&&window.parent.SYNC)return window.parent.SYNC}catch(e){}return window.SYNC})();
+const DEMO_OCUPADOS=['andre-locatelli','exemplo-adv','escritorio-demo'];
+/* fala com a função "publicar-site" do Supabase (o token do GitHub fica lá, nunca aqui). Na demonstração só simula. */
+async function chamaSite(c){
+  if(CF&&CF.demo){await new Promise(r=>setTimeout(r,450));const m=slugMsg(c.slug||''),oc=DEMO_OCUPADOS.includes(c.slug);
+    if(c.acao==='verificar')return m?{ok:true,valido:false,livre:false,motivo:m}:{ok:true,valido:true,livre:!oc,url:URL_BASE+c.slug+'/'};
+    if(c.acao==='publicar'){if(m)throw new Error(m);if(oc)throw new Error('Esse nome de link já está em uso por outro escritório. Escolha outro.');return{ok:true,url:URL_BASE+c.slug+'/',slug:c.slug}}
+    return{ok:true,removido:true}}
+  if(!SY||!SY.chamarFuncao)throw new Error('Atualize a página (Ctrl+F5) para usar esta função.');
+  return SY.chamarFuncao('publicar-site',c,'publicar o site')}
+async function publicaSite(html){
+  if(S.pub.modo==='gh')return publicaGh(html);
+  const slug=S.pub.slug||'',m=slugMsg(slug);if(m)throw new Error(m);
+  if(new Blob([html]).size>4*1048576)throw new Error('A página ficou grande demais (limite de 4 MB). Use imagens menores (logo, capa e foto).');
+  const r=await chamaSite({acao:'publicar',slug,html,titulo:S.nome+(S.oab?' · '+S.oab:''),descricao:S.frase||S.nome}),url=urlSegura(r&&r.url);
+  if(!url)throw new Error('O servidor devolveu um endereço inesperado. Tente de novo.');
+  return{url,branch:'',aviso:'',slug}}
+async function tiraSite(){
+  if(S.pub.modo==='gh')return tiraGh();
+  const slug=S.pub.slugNoAr||S.pub.slug;if(slugMsg(slug))return;await chamaSite({acao:'tirar',slug})}
 async function tiraGh(){
   const P=S.pub,u=P.usuario,r=P.repo,tok=P.token,base='/repos/'+u+'/'+r;
   const rp=await gh(tok,'GET',base);if(!rp.ok)throw new Error(erroGh(rp,u,r));const br=(rp.j&&rp.j.default_branch)||P.branch||'main';
@@ -302,12 +328,12 @@ async function paginaPublica(){
   const corpo=renderSite({logo}),tit=S.nome+(S.oab?' · '+S.oab:''),desc=S.frase||S.nome;
   return '<!doctype html>\n<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(tit)+'</title><meta name="description" content="'+esc(desc)+'"><meta property="og:title" content="'+esc(tit)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:type" content="website"><meta name="robots" content="index,follow"><style>body{margin:0;background:#fff}'+css+'</style></head><body><div class="spw">'+corpo+'</div>'+scriptPublico()+'</body></html>\n'}
 let apErros=0,apBloq=0;
-function cardApagar(){return '<div class="card"><h2 class="t">Apagar o site</h2><p class="sub">Remove o rascunho, as imagens, as solicitações de teste e os dados do GitHub (inclusive o token) deste cofre. Se o site estiver no ar, ele é tirado do ar antes. Pede a senha mestra para continuar.</p><div class="linha"><button class="btn perigo" id="stApagar">Apagar o site…</button></div></div>'}
+function cardApagar(){return '<div class="card"><h2 class="t">Apagar o site</h2><p class="sub">Remove o rascunho, as imagens, as solicitações de teste e os dados de publicação (inclusive o token do GitHub, se houver) deste cofre. Se o site estiver no ar, ele é tirado do ar antes. Pede a senha mestra para continuar.</p><div class="linha"><button class="btn perigo" id="stApagar">Apagar o site…</button></div></div>'}
 function abreApagar(){
-  const P=S.pub,no=!!(P.noAr&&P.token),m=document.createElement('div');m.className='modal';let busy=false;
+  const P=S.pub,no=!!(P.noAr&&(P.modo==='gh'?P.token:true)),m=document.createElement('div');m.className='modal';let busy=false;
   m.innerHTML='<div class="m" role="dialog" aria-modal="true" aria-labelledby="apT"><h2 class="t" id="apT">Apagar o site</h2>'
-   +'<p>Isto apaga, <b>deste cofre e dos aparelhos sincronizados</b>: textos, imagens, solicitações de teste e os dados do GitHub (inclusive o token).'+(no?' Antes, o site será <b>tirado do ar</b> (o arquivo é apagado do repositório).':'')+'</p>'
-   +'<p class="peq mut">O GitHub continua guardando as versões antigas da página no histórico do repositório. Para apagar isso também, exclua o repositório no GitHub (Settings → Danger Zone). Backups que você já exportou não são alterados.</p>'
+   +'<p>Isto apaga, <b>deste cofre e dos aparelhos sincronizados</b>: textos, imagens, solicitações de teste e os dados de publicação (inclusive o token do GitHub, se houver).'+(no?' Antes, o site será <b>tirado do ar</b>'+(P.modo==='gh'?' (o arquivo é apagado do repositório).':' (a página é apagada e o nome do link fica livre).'):'')+'</p>'
+   +'<p class="peq mut">'+(P.modo==='gh'?'O GitHub continua guardando as versões antigas da página no histórico do repositório. Para apagar isso também, exclua o repositório no GitHub (Settings → Danger Zone). ':'O histórico de versões do GitHub do sistema pode manter cópias antigas da página; peça ao suporte se precisar apagá-las. ')+'Backups que você já exportou não são alterados.</p>'
    +(no?'<label class="chk"><input type="checkbox" id="apSo"> <span>Apagar só o rascunho, sem mexer no GitHub (o site continua no ar até eu tirar de lá)</span></label>':'')
    +'<label for="apPw">Para continuar, digite a senha mestra</label><input type="password" id="apPw" autocomplete="off" maxlength="200">'
    +(CF&&CF.demo?'<p class="peq mut">Na demonstração, a senha mestra é “demonstracao”.</p>':'')
@@ -324,7 +350,7 @@ function abreApagar(){
       if(!CF||!CF.confirmarSenha||!CF.apagarSite)throw new Error('Atualize a página (Ctrl+F5) para usar esta função.');
       try{await CF.confirmarSenha(pw)}catch(e){apErros++;if(apErros>=5){apBloq=Date.now()+30000;apErros=0}throw e}
       apErros=0;const so=$('#apSo',m);
-      if(no&&!(so&&so.checked)){msg.textContent='Tirando o site do ar…';try{await tiraGh()}catch(e){throw new Error('Não apaguei nada. Não consegui tirar o site do ar: '+(e.message||e)+' Resolva isso ou marque “Apagar só o rascunho”.')}}
+      if(no&&!(so&&so.checked)){msg.textContent='Tirando o site do ar…';try{await tiraSite()}catch(e){throw new Error('Não apaguei nada. Não consegui tirar o site do ar: '+(e.message||e)+' Resolva isso ou marque “Apagar só o rascunho”.')}}
       msg.textContent='Apagando do cofre…';clearTimeout(tmr);try{await emVoo}catch(e){}
       await CF.apagarSite();
       S=padrao();salvoEm=null;sujo=false;ver++;hv=-1;aba='id';gTxt='';gErr=false;gConf=false;solFiltro='todas';ftab='atend';
@@ -333,10 +359,23 @@ function abreApagar(){
     finally{busy=false;if(m.isConnected){btns().forEach(b=>b.disabled=false);$('#apPw',m).select()}}};
   $('#apPw',m).focus()}
 function gMsg(t,er){gTxt=t||'';gErr=!!er;const e=$('#gMsg');if(e){e.textContent=gTxt;e.className='gmsg'+(gErr?' erro':'')}}
+let gSlugEst='';
+function slugTexto(){const v=S.pub.slug||'';if(!v)return 'Escolha um nome curto: 3 a 40 letras minúsculas, números e hífen. Trocar depois quebra o link que você já divulgou.';const m=slugMsg(v);return m||(gSlugEst||'Seu site ficará em '+URL_BASE+v+'/')}
+function slugBloco(){
+  const P=S.pub,dif=P.noAr&&P.slugNoAr&&P.slug!==P.slugNoAr,m=slugMsg(P.slug||'');
+  return '<label for="gSlug">Nome do link do seu site</label>'
+   +'<div class="slugrow"><span class="peq mut">onrfacil.com.br/escritorio/</span><input type="text" id="gSlug" maxlength="40" autocomplete="off" spellcheck="false" value="'+esc(P.slug||'')+'" placeholder="ex.: '+esc(slugDoNome(S.nome)||'meu-escritorio')+'"></div>'
+   +'<div class="linha" style="margin-top:6px"><button class="btn sec" id="gGera" type="button">Gerar pelo nome</button><button class="btn sec" id="gVer" type="button" '+(m||gBusy?'disabled':'')+'>Ver se está livre</button></div>'
+   +'<p class="peq'+(P.slug&&m?' gmsg erro':' mut')+'" id="gSlugMsg" role="status" aria-live="polite" style="margin:6px 0 0">'+esc(slugTexto())+'</p>'
+   +'<p class="gmsg erro" id="gSlugAv" role="status" '+(dif?'':'hidden ')+'style="margin:6px 0 0">Você está trocando o nome do link. Ao publicar, o link antigo ('+esc(URL_BASE+(P.slugNoAr||'')+'/')+') sai do ar e quem o recebeu não vai mais achar o site.</p>'
+   +'<p class="peq mut" style="margin:6px 0 0">Para publicar é preciso estar conectado à nuvem (☁). Cada conta tem um link só.</p>'}
 function cardPub(){
-  const P=S.pub,ar=S.status==='pronto',cfg=!!(P.usuario&&P.repo&&P.token),no=P.noAr,mud=no&&hashPub()!==P.h,url=urlSegura(P.url);
-  let h='<div class="card"><h2 class="t">Publicar na internet (GitHub Pages)</h2><p class="sub">A página é gerada a partir deste rascunho e enviada para um repositório do escritório no GitHub, que a coloca no ar de graça. Os formulários da página abrem o WhatsApp ou o e-mail do escritório com a mensagem pronta; nada fica gravado no site.</p>'
-  +'<div class="linha" style="margin-bottom:6px"><button class="btn sec" id="gBaixa" type="button" '+(gBusy?'disabled':'')+'>Baixar a página pronta (index.html)</button><span class="peq mut">Um arquivo único, para colocar em qualquer hospedagem (ou me enviar para publicar no seu domínio).</span></div>'
+  const P=S.pub,gh=P.modo==='gh',ar=S.status==='pronto',cfg=gh?!!(P.usuario&&P.repo&&P.token):!slugMsg(P.slug||''),no=P.noAr,mud=no&&hashPub()!==P.h,url=urlSegura(P.url);
+  let h='<div class="card"><h2 class="t">Publicar na internet</h2><p class="sub">'+(gh?'A página é gerada a partir deste rascunho e enviada para um repositório do escritório no GitHub, que a coloca no ar de graça.':'A página é gerada a partir deste rascunho e publicada no endereço do sistema, <b>onrfacil.com.br/escritorio/seu-nome</b>.')+' Os formulários da página abrem o WhatsApp ou o e-mail do escritório com a mensagem pronta; nada fica gravado no site.</p>'
+  +'<fieldset class="modos"'+(P.noAr?' disabled':'')+'><legend class="peq mut">Onde publicar'+(P.noAr?' (tire o site do ar para trocar)':'')+'</legend>'
+  +'<label class="chk"><input type="radio" name="gModo" value="sis" '+(gh?'':'checked')+'> <span><b>No link do sistema</b> (recomendado): você escolhe o nome e o sistema publica.</span></label>'
+  +'<label class="chk"><input type="radio" name="gModo" value="gh" '+(gh?'checked':'')+'> <span>No meu próprio GitHub (avançado): precisa de repositório e token seus.</span></label></fieldset>'
+  +(gh?(''
   +'<label for="gUser">Usuário (ou organização) do GitHub</label><input type="text" id="gUser" maxlength="60" autocomplete="off" value="'+esc(P.usuario)+'" placeholder="ex.: meu-usuario">'
   +'<label for="gRepo">Nome do repositório</label><input type="text" id="gRepo" maxlength="100" autocomplete="off" value="'+esc(P.repo)+'" placeholder="ex.: escritorio">'
   +'<label for="gTok">Token de acesso</label><input type="password" id="gTok" maxlength="255" autocomplete="new-password" placeholder="'+(P.token?'••••••••  salvo no cofre (cole outro para trocar)':'github_pat_…')+'">'
@@ -347,15 +386,37 @@ function cardPub(){
   +'<li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>. Dê um nome ao token e escolha a validade (ex.: 1 ano). Em <b>Repository access</b> marque <b>Only select repositories</b> e escolha o repositório criado.</li>'
   +'<li>Em <b>Permissions → Repository permissions</b>, ajuste <b>Contents</b> e <b>Pages</b> para <b>Read and write</b>. Clique em Generate token e copie o código (começa com <b>github_pat_</b>).</li>'
   +'<li>Cole o token acima, preencha usuário e repositório e clique em <b>Salvar e testar conexão</b>.</li></ol></details>'
+  ):slugBloco())
   +'<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">';
-  if(no)h+='<div class="okbox"><b>No ar</b> desde '+esc(P.quando)+(mud?' — <b>há alterações ainda não publicadas</b>':'')+'<br>Endereço: '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" id="gLink">'+esc(url)+'</a>':'')+'<br><span class="peq mut">O GitHub pode levar 1 a 2 minutos para mostrar a versão nova.</span></div>'
+  if(no)h+='<div class="okbox"><b>No ar</b> desde '+esc(P.quando)+(mud?' — <b>há alterações ainda não publicadas</b>':'')+'<br>Endereço: '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" id="gLink">'+esc(url)+'</a>':'')+'<br><span class="peq mut">'+(CF&&CF.demo&&!gh?'Demonstração: nada foi publicado de verdade.':'O GitHub pode levar 1 a 2 minutos para mostrar a versão nova.')+'</span></div>'
     +(url?'<div class="linha"><button class="btn sec" id="gCopia">Copiar link</button><a class="btn sec" href="'+esc(url)+'" target="_blank" rel="noopener">Abrir o site</a></div>':'');
   h+='<div class="linha" style="margin-top:10px"><button class="btn" id="gPub" '+(!cfg||!ar||gBusy?'disabled':'')+'>'+(no?'Publicar alterações':'Publicar agora')+'</button>'+(no?'<button class="btn perigo" id="gDes" '+(gBusy?'disabled':'')+'>'+(gConf?'Confirmar: tirar do ar':'Tirar do ar')+'</button>':'')+'</div>'
-  +'<p class="peq mut" style="margin:6px 0 0">'+(!ar?'Aprove a revisão acima para liberar a publicação.':!cfg?'Sem os dados do GitHub salvos acima, nada vai ao ar.':'Ao publicar, a página fica aberta a qualquer pessoa com o link.')+'</p>'
-  +'<p class="gmsg'+(gErr?' erro':'')+'" id="gMsg" role="status" aria-live="polite">'+esc(gTxt)+'</p></div>';
+  +'<p class="peq mut" style="margin:6px 0 0">'+(!ar?'Aprove a revisão acima para liberar a publicação.':!cfg?(gh?'Sem os dados do GitHub salvos acima, nada vai ao ar.':'Escolha o nome do link acima para poder publicar.'):'Ao publicar, a página fica aberta a qualquer pessoa com o link.')+'</p>'
+  +'<p class="gmsg'+(gErr?' erro':'')+'" id="gMsg" role="status" aria-live="polite">'+esc(gTxt)+'</p>'
+  +'<div class="linha" style="margin-top:12px"><button class="btn sec" id="gBaixa" type="button" '+(gBusy?'disabled':'')+'>Baixar a página pronta (index.html)</button><span class="peq mut">Um arquivo único, para colocar em qualquer hospedagem (ou me enviar para publicar no seu domínio).</span></div>'
+  +'</div>';
   return h}
 function ligaPub(box,on){
   on('#stApagar',abreApagar);
+  $$('input[name=gModo]',box).forEach(r=>r.onchange=()=>{if(S.pub.noAr)return;S.pub.modo=r.value==='gh'?'gh':'sis';marcaSujo();salvar(false);gMsg('');desenhaEd();atualiza()});
+  const sl=$('#gSlug',box);
+  const atSlug=()=>{const m=slugMsg(S.pub.slug||''),e=$('#gSlugMsg',box),b=$('#gPub',box),v=$('#gVer',box),av=$('#gSlugAv',box);
+    if(e){e.textContent=slugTexto();e.className='peq'+(S.pub.slug&&m?' gmsg erro':' mut')}
+    if(b)b.disabled=!!(m||S.status!=='pronto'||gBusy);if(v)v.disabled=!!(m||gBusy);
+    if(av)av.hidden=!(S.pub.noAr&&S.pub.slugNoAr&&S.pub.slug!==S.pub.slugNoAr)};
+  if(sl){sl.oninput=()=>{const v=slugDigitado(sl.value);if(v!==sl.value){const p=sl.selectionStart;sl.value=v;try{sl.setSelectionRange(Math.min(p,v.length),Math.min(p,v.length))}catch(e){}}
+      S.pub.slug=v;gSlugEst='';marcaSujo();atSlug()};
+    sl.onblur=()=>{if(S.pub.slug&&/-$/.test(S.pub.slug)){S.pub.slug=S.pub.slug.replace(/-+$/,'');sl.value=S.pub.slug;atSlug()}}}
+  on('#gGera',()=>{const v=slugDoNome(S.nome);if(!v){gMsg('Preencha o nome do escritório na aba Identidade para gerar o link.',1);return}
+    S.pub.slug=v;gSlugEst='';if(sl)sl.value=v;marcaSujo();gMsg('');atSlug()});
+  on('#gVer',async()=>{if(gBusy)return;const v=S.pub.slug||'';if(slugMsg(v))return;
+    gBusy=true;atSlug();const e=$('#gSlugMsg',box);if(e){e.className='peq mut';e.textContent='Conferindo…'}
+    try{const r=await chamaSite({acao:'verificar',slug:v});
+      if(S.pub.slug!==v)return;
+      gSlugEst=!r.valido?(r.motivo||'Nome inválido.'):r.seu?'Esse nome já é do seu escritório.':r.livre?'Livre! Seu site ficará em '+URL_BASE+v+'/':'Esse nome já está em uso por outro escritório. Escolha outro.';
+      const e2=$('#gSlugMsg',box);if(e2){e2.textContent=gSlugEst;e2.className='peq'+(r.valido&&r.livre?' mut':' gmsg erro')}}
+    catch(er){gSlugEst='';const e2=$('#gSlugMsg',box);if(e2){e2.textContent=er.message||String(er);e2.className='peq gmsg erro'}}
+    finally{gBusy=false;const b=$('#gVer',box);if(b)b.disabled=!!slugMsg(S.pub.slug||'');const pb=$('#gPub',box);if(pb)pb.disabled=!!(slugMsg(S.pub.slug||'')||S.status!=='pronto')}});
   on('#gBaixa',async()=>{if(gBusy)return;gMsg('Gerando a página…');
     try{const html=await paginaPublica(),kb=Math.max(1,Math.round(html.length/1024)),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}));a.download='index.html';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
       gMsg('Página baixada: index.html ('+kb+' KB). É um arquivo único e funciona em qualquer hospedagem.')}
@@ -373,13 +434,13 @@ function ligaPub(box,on){
     catch(e){gMsg(e.message||String(e),1)}finally{gBusy=false;desenhaEd();atualiza()}});
   on('#gLimpa',()=>{S.pub.token='';S.pub.noAr=false;S.pub.url='';S.pub.quando='';S.pub.h='';marcaSujo();salvar(false);gMsg('Token apagado do cofre. O que já foi publicado continua no ar no GitHub até você tirar do ar.');desenhaEd();atualiza()});
   on('#gPub',async()=>{if(gBusy)return;gBusy=true;$('#gPub',box).disabled=true;gMsg('Gerando a página…');const h0=hashPub();
-    try{const html=await paginaPublica();gMsg('Enviando para o GitHub…');const r=await publicaGh(html);
-      S.pub.noAr=true;S.pub.url=r.url;S.pub.quando=agora();S.pub.h=h0;S.pub.branch=r.branch;marcaSujo();salvar(false);
-      gMsg(r.aviso||'Publicado. O GitHub pode levar 1 a 2 minutos para mostrar o site.');toast('Publicado no GitHub. Pode levar 1 a 2 minutos para aparecer.')}
+    try{const html=await paginaPublica();gMsg(S.pub.modo==='gh'?'Enviando para o GitHub…':'Publicando…');const r=await publicaSite(html);
+      S.pub.noAr=true;S.pub.url=r.url;S.pub.quando=agora();S.pub.h=h0;if(S.pub.modo==='gh')S.pub.branch=r.branch;else S.pub.slugNoAr=r.slug;marcaSujo();salvar(false);
+      gMsg(r.aviso||(CF&&CF.demo&&S.pub.modo!=='gh'?'DEMONSTRAÇÃO: nada foi publicado de verdade. Na versão real o site ficaria em '+r.url:'Publicado em '+r.url+' — o GitHub pode levar 1 a 2 minutos para mostrar o site.'));toast(CF&&CF.demo&&S.pub.modo!=='gh'?'Demonstração: nada foi publicado de verdade.':'Publicado. Pode levar 1 a 2 minutos para aparecer.')}
     catch(e){gMsg(e.message||String(e),1)}finally{gBusy=false;desenhaEd();cabeca();atualiza()}});
   on('#gDes',async()=>{if(gBusy)return;if(!gConf){gConf=true;clearTimeout(ligaPub.t);ligaPub.t=setTimeout(()=>{gConf=false;if(aba==='priv')desenhaEd()},6000);desenhaEd();return}
     gConf=false;gBusy=true;gMsg('Tirando do ar…');
-    try{await tiraGh();S.pub.noAr=false;S.pub.url='';S.pub.quando='';S.pub.h='';marcaSujo();salvar(false);gMsg('Site tirado do ar (o arquivo foi apagado do repositório). Para publicar de novo, use “Publicar agora”.')}
+    try{await tiraSite();S.pub.noAr=false;S.pub.url='';S.pub.quando='';S.pub.h='';S.pub.slugNoAr='';marcaSujo();salvar(false);gMsg(S.pub.modo==='gh'?'Site tirado do ar (o arquivo foi apagado do repositório). Para publicar de novo, use “Publicar agora”.':'Site tirado do ar (a página foi apagada e o nome do link ficou livre). Para publicar de novo, use “Publicar agora”.')}
     catch(e){gMsg(e.message||String(e),1)}finally{gBusy=false;desenhaEd();cabeca();atualiza()}});
   on('#gCopia',async()=>{const u=urlSegura(S.pub.url);try{await navigator.clipboard.writeText(u);toast('Link copiado.')}catch(e){const l=$('#gLink',box);if(l){const g=getSelection(),rg=document.createRange();rg.selectNodeContents(l);g.removeAllRanges();g.addRange(rg)}toast('Não consegui copiar sozinho: o link ficou selecionado, use Ctrl+C.')}})
 }
@@ -394,6 +455,7 @@ const CF=(()=>{try{if(window.parent!==window&&window.parent.COFRE)return window.
 const mescla=(p,j)=>{const o={...p,...j,tit:{...p.tit,...(j.tit||{})},ct:{...p.ct,...(j.ct||{})},priv:{...p.priv,...(j.priv||{})},desc:{...p.desc,...(j.desc||{})},pub:{...p.pub,...(j.pub||{})}};
   if(j.ct&&j.ct.log===undefined&&j.ct.end){Object.assign(o.ct,{log:String(j.ct.end),num:'',comp:'',bai:'',cid:'',uf:'',cep:''})}
   delete o.ct.end;
+  if(j.pub&&j.pub.modo===undefined&&(j.pub.token||j.pub.noAr))o.pub.modo='gh';
   o.chk=[0,1,2,3].map(i=>!!(j.chk&&j.chk[i]));o.areas=Array.isArray(j.areas)?j.areas.filter(k=>MAT.some(m=>m[0]===k)):p.areas;o.docs=Array.isArray(j.docs)?j.docs:p.docs;o.sol=Array.isArray(j.sol)?j.sol:p.sol;
   if(o.status!=='pronto')o.status='fora';return o};
 function agendaSalvar(){clearTimeout(tmr);if(!pronto)return;tmr=setTimeout(()=>salvar(false),1200)}
