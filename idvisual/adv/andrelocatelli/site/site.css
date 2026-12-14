@@ -48,56 +48,12 @@ details>summary{cursor:pointer;color:var(--ouro2);font-weight:600;margin:6px 0}
 .spw{container-type:inline-size;width:100%;margin:0 auto}
 .spw.cel{width:min(390px,100%);border:8px solid #1f1d16;border-radius:26px;overflow:hidden}
 
-/* ---------- Aba Site: página pública (prévia) ---------- */
-.sp{background:#fff;color:#222;font:15px/1.55 system-ui,Segoe UI,Arial,sans-serif;position:relative}
-.sp *{box-sizing:border-box}
-.sp a{color:var(--ct)}
-.sp .rib{background:#222;color:#fff;font-size:12px;text-align:center;padding:4px 8px}
-.sp .rib.ar{background:#1e6b3a}
-.sp-h{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid #e7e3d8;flex-wrap:wrap}
-.sp-h img{height:44px;max-width:120px;object-fit:contain}
-.sp-h .t b{display:block;font-size:16px;line-height:1.2}.sp-h .t small{color:#666}
-.sp-h nav{margin-left:auto;display:flex;gap:16px;font-size:14px}.sp-h nav a{text-decoration:none;color:#333}
-.sp-b{display:inline-block;background:var(--c);color:var(--on)!important;text-decoration:none;font-weight:700;border-radius:8px;padding:9px 16px;border:2px solid var(--c);font-size:14px;cursor:pointer}
-.sp-b.v{background:transparent;color:inherit!important;border-color:currentColor}
-.sp-hero{padding:56px 24px;background:var(--c);color:var(--on)}
-.sp-hero.capa{background-size:cover;background-position:center;color:#fff}
-.sp-hero h1{margin:0 0 8px;font-size:30px;line-height:1.15;max-width:640px}
-.sp-hero p{margin:0 0 20px;max-width:560px;opacity:.95}
-.sp-hero .bs{display:flex;gap:10px;flex-wrap:wrap}
-.sp-hero:not(.capa) .sp-b{background:var(--on);color:var(--c)!important;border-color:var(--on)}
-.sp-hero:not(.capa) .sp-b.v{background:transparent;color:var(--on)!important;border-color:var(--on)}
-.sp-hero.capa .sp-b{background:var(--c);color:var(--on)!important;border-color:var(--c)}
-.sp-hero.capa .sp-b.v{background:transparent;color:#fff!important;border-color:#fff}
-.sp-s{padding:30px 24px;border-bottom:1px solid #eee}
-.sp-s h2{margin:0 0 12px;font-size:20px;color:var(--ct)}
-.sp-s p{margin:0 0 10px;overflow-wrap:anywhere}
-.sp-areas{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.sp-areas div{border:1px solid #e7e3d8;border-left:4px solid var(--c);border-radius:8px;padding:10px 12px}
-.sp-areas b{display:block}.sp-areas span{font-size:13px;color:#555}
-.sp-tit{display:flex;gap:16px;align-items:flex-start}
-.sp-foto{width:96px;height:96px;border-radius:50%;background:var(--c);color:var(--on);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;overflow:hidden;flex:none}
-.sp-foto img{width:100%;height:100%;object-fit:cover}
-.sp-doc{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #eee}.sp-doc:first-of-type{border-top:0}
-.sp-ct{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
-.sp-ct dl{margin:0}.sp-ct dt{font-size:12px;color:#777;text-transform:uppercase;letter-spacing:.05em;margin-top:8px}.sp-ct dd{margin:0;overflow-wrap:anywhere}
-.sp-mapa{border:1px dashed #bbb;border-radius:8px;padding:14px;background:#f7f6f2;font-size:13px;color:#555}
-.sp-abas{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
-.sp-abas button{all:unset;cursor:pointer;padding:7px 12px;border:1px solid #d8d3c4;border-radius:16px;font-size:13px;color:#333}
-.sp-abas button.on{background:var(--c);color:var(--on);border-color:var(--c);font-weight:700}
-.sp-abas button:focus-visible{outline:2px solid var(--ct);outline-offset:2px}
-.sp form label{display:block;font-size:12.5px;color:#555;margin:9px 0 2px}
-.sp form input[type=text],.sp form input[type=email],.sp form input[type=tel],.sp form select,.sp form textarea{width:100%;padding:8px;border:1px solid #cfc9b8;border-radius:6px;font:inherit;background:#fff;color:#222}
-.sp form textarea{min-height:84px}
-.sp .cons{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:#444;margin:10px 0}
-.sp .aviso2{font-size:12.5px;background:#fff7e0;border:1px solid #ecd58a;border-radius:6px;padding:7px 9px;margin:8px 0}
-.sp-f{padding:18px 24px;font-size:12.5px;color:#666;background:#f7f6f2}
-.sp-f a{cursor:pointer}
-@container (max-width:640px){
-  .sp-h nav{display:none}.sp-hero{padding:34px 18px}.sp-hero h1{font-size:24px}.sp-s{padding:24px 18px}.sp-tit{flex-direction:column}
-}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal .m{background:var(--card);color:var(--tx);border-radius:12px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:16px}
 
 /* o título já está no cabeçalho da página (avulsa) ou no menu do sistema (embutida) */
 h1.tit{display:none}
+
+.okbox{background:var(--okbg);border:1px solid var(--ok);border-radius:8px;padding:9px 11px;font-size:13px;margin:10px 0;overflow-wrap:anywhere}
+.gmsg{font-size:13px}.gmsg.erro{color:var(--red);font-weight:600}
+ol.peq{margin:8px 0 0;padding-left:20px;line-height:1.5}

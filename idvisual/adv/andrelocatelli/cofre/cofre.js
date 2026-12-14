@@ -88,6 +88,12 @@ const COFRE={
     await put('meta',{k:'sal',v:b64(sal),trocada:agora});await put('meta',{k:'verif',v:vv});
     chave=k1;await lembra();if(await COFRE.temDispositivo())await COFRE.lembrarDispositivo();
     avisa();return true},
+  /* confere a senha mestra SEM alterar nada (para confirmar ações perigosas) */
+  async confirmarSenha(senha){
+    const sal=await get('meta','sal'),ver=await get('meta','verif');if(!sal||!ver)throw new Error('Cofre ainda não foi criado.');
+    const k=await derivar(senha||'',deb64(sal.v));
+    try{if(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:deb64(ver.v.iv)},k,ver.v.ct))!=='cofre-locatelli-ok')throw 0}catch(e){throw new Error('Senha mestra incorreta.')}
+    return true},
   async lembrarDispositivo(){if(!chave)return false;try{const raw=await crypto.subtle.exportKey('raw',chave);const k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);await put('meta',{k:'dev',v:k});return true}catch(e){return false}},
   async esquecerDispositivo(){try{await del('meta','dev')}catch(e){}},
   async temDispositivo(){try{const d=await get('meta','dev');return !!(d&&d.v)}catch(e){return false}},
@@ -104,6 +110,7 @@ const COFRE={
   async processos(){const x=await get('clientes','sys-processos');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
   async salvarProcessos(o){await put('clientes',{id:'sys-processos',u:Date.now(),...await cifraJSON({id:'sys-processos',D:o.D,C:o.C})});avisa()},
   /* Site do escritório (rascunho do editor da aba Site): registro especial 'sys-site' (criptografado, sincroniza e entra no backup) */
+  async apagarSite(){await put('clientes',{id:'sys-site',u:Date.now(),apagado:true});avisa()},
   async site(){const x=await get('clientes','sys-site');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
   async salvarSite(o){await put('clientes',{id:'sys-site',u:Date.now(),...await cifraJSON({id:'sys-site',S:o.S,em:o.em})});avisa()},
   /* conversa com o agente de IA de cada cliente: registro especial 'sys-chat-<id>' (criptografado, sincroniza e entra no backup) */

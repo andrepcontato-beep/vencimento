@@ -1,4 +1,4 @@
-/* ===== Aba Site: editor + prévia ao vivo. O rascunho fica no cofre criptografado ('sys-site'). A publicação na internet ainda NÃO existe: "Aprovar" só marca o rascunho como pronto. ===== */
+/* ===== Aba Site: editor + prévia ao vivo. O rascunho fica no cofre criptografado ('sys-site'). A publicação é feita pela API do GitHub (repositório do próprio escritório, token guardado no cofre). ===== */
 (function(){
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -15,9 +15,10 @@ const padrao=()=>({v:1,
   sobre:'Texto de exemplo: apresente aqui o escritório, a forma de atendimento e as áreas em que atua. Evite promessas de resultado.',
   tit:{nome:'André Locatelli',cargo:'Advogado — OAB/GO 73.211',msg:'',foto:null},
   ct:{tel:'',zap:'',email:'',cnpj:'',horario:'',end:'Av. Dr. José Amym Daher, Q. 5, L. 12, Setor Boa Vista — Piracanjuba/GO',mapa:true},
-  docs:[],priv:{guarda:'1 ano'},chk:[false,false,false,false],status:'fora',aprov:'',sol:[]
+  docs:[],priv:{guarda:'1 ano'},chk:[false,false,false,false],status:'fora',aprov:'',sol:[],
+  pub:{usuario:'',repo:'',branch:'main',token:'',noAr:false,url:'',quando:'',h:''}
 });
-let S=padrao(),sujo=false,aba='id',veTela='pc',prevOn=true,ftab='atend',mapaAberto=false,salvoEm=null,solFiltro='todas',ver=0,pronto=false,tmr=0;
+let S=padrao(),sujo=false,aba='id',veTela='pc',prevOn=true,ftab='atend',salvoEm=null,solFiltro='todas',ver=0,pronto=false,tmr=0;
 
 /* ---------- cores e contraste (WCAG) ---------- */
 const rgb=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
@@ -29,19 +30,19 @@ function corLink(c){let a=rgb(c),h=c,i=0;while(cr(h,'#ffffff')<4.5&&i<40){a=a.ma
 function estilo(){const t=corTexto(S.cor);return'--c:'+S.cor+';--on:'+t.on+';--ct:'+corLink(S.cor)}
 
 /* ---------- política de privacidade (modelo) ---------- */
-function politica(){
+function politica(pub){
   const T=S.tit,C=S.ct,mail=C.email||'(informe um e-mail em Contato)';
   return 'POLÍTICA DE PRIVACIDADE E COOKIES\n\n'
   +'1. Quem é o controlador\n'+(T.nome||S.nome)+' ('+(T.cargo||'responsável pelo escritório')+'), à frente de '+S.nome+', com sede em '+(C.end||'(informe o endereço)')+'. Contato sobre privacidade: '+mail+'.\n\n'
-  +'2. Quais dados são coletados\nSomente o que você digita nos formulários deste site: nome, telefone, e-mail, matéria de interesse e a mensagem. Não coletamos dados por cookies de rastreamento.\n\n'
+  +'2. Quais dados são tratados\nSomente o que você digita nos formulários deste site: nome, telefone, e-mail, assunto e a mensagem. Os formulários não gravam nada neste site: ao clicar em Enviar, o seu aparelho abre o WhatsApp ou o programa de e-mail com a mensagem pronta, e ela só é enviada se você confirmar por lá. Não coletamos dados por cookies de rastreamento.\n\n'
   +'3. Para que são usados\nResponder ao seu contato, combinar um atendimento e atender pedidos de titulares de dados, nos termos da Lei nº 13.709/2018 (LGPD).\n\n'
   +'4. Base legal\nConsentimento (art. 7º, I), manifestado ao marcar a caixa do formulário, e, quando o contato for para contratar serviços, procedimentos preliminares a pedido do titular (art. 7º, V).\n\n'
-  +'5. Compartilhamento\nOs dados não são vendidos nem compartilhados para fins de publicidade.\n\n'
-  +'6. Por quanto tempo\nPor até '+S.priv.guarda+' após o contato, ou pelo tempo necessário para cumprir obrigações legais e profissionais.\n\n'
-  +'7. Seus direitos (art. 18 da LGPD)\nConfirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação, portabilidade, informação sobre compartilhamento e revogação do consentimento. Use a aba “Direitos do titular” deste site.\n\n'
-  +'8. Cookies e serviços de terceiros\nEste site não usa cookies de publicidade. O mapa só é carregado depois que você clica em “Mostrar mapa”; nesse momento o serviço de mapas (OpenStreetMap) pode receber o seu endereço IP.\n\n'
-  +'9. Sigilo\nNão envie documentos nem informações sensíveis pelos formulários. Os detalhes do seu caso serão tratados no atendimento.\n\n'
-  +'Modelo gerado automaticamente. Revise com o responsável pela LGPD do escritório antes de publicar.'
+  +'5. Compartilhamento\nOs dados não são vendidos nem compartilhados para fins de publicidade. Ao usar o WhatsApp ou o e-mail, a mensagem passa pelos serviços desses aplicativos, conforme as políticas deles.\n\n'
+  +'6. Por quanto tempo\nAs mensagens recebidas ficam guardadas por até '+S.priv.guarda+' após o contato, ou pelo tempo necessário para cumprir obrigações legais e profissionais.\n\n'
+  +'7. Seus direitos (art. 18 da LGPD)\nConfirmação do tratamento, acesso, correção, anonimização, bloqueio ou eliminação, portabilidade, informação sobre compartilhamento e revogação do consentimento. Use a aba “Direitos do titular” do formulário deste site ou escreva para '+mail+'.\n\n'
+  +'8. Cookies e serviços de terceiros\nEste site não usa cookies de publicidade nem rastreadores. Ele fica hospedado no GitHub Pages, que pode registrar o endereço IP de quem o acessa, conforme a política do GitHub. O link “Como chegar” abre o OpenStreetMap em outra aba somente se você clicar; nesse momento o serviço de mapas pode receber o seu endereço IP.\n\n'
+  +'9. Sigilo\nNão envie documentos nem informações sensíveis pelos formulários. Os detalhes do seu caso serão tratados no atendimento.'
+  +(pub?'':'\n\nModelo gerado automaticamente. Revise com o responsável pela LGPD do escritório antes de publicar.')
 }
 /* ---------- pendências para publicar ---------- */
 function pendencias(){
@@ -52,6 +53,7 @@ function pendencias(){
   if(/exemplo/i.test(C.email+C.horario+S.sobre))p.push('Ainda há textos de exemplo (palavra “exemplo”) em e-mail, horário ou “Sobre”.');
   if(!C.end.trim())p.push('Informe o endereço do escritório (ele consta na Política de Privacidade).');
   if(!C.email.trim())p.push('Informe um e-mail: ele é o contato de privacidade da política.');
+  else if(!/^[^\s@<>"'?&]+@[^\s@<>"'?&]+\.[^\s@<>"'?&]+$/.test(C.email.trim()))p.push('O e-mail informado não parece válido.');
   const n=S.chk.filter(x=>!x).length;if(n)p.push('Marque os '+n+' item(ns) pendente(s) da revisão.');
   return p
 }
@@ -63,7 +65,7 @@ const set=(p,v)=>{const k=p.split('.');let o=S;k.slice(0,-1).forEach(x=>o=o[x]);
 function marcaSujo(){sujo=true;ver++;cabeca();agendaSalvar()}
 let raf=0;const atualiza=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{desenhaPrev();desenhaContr()})};
 function cabeca(){
-  const ar=S.status==='pronto';$('#stStatus').className='stat'+(ar?' ar':'');$('#stStatus').innerHTML='<i></i>'+(ar?'Aprovado (ainda não publicado)':'Rascunho');
+  const ar=S.status==='pronto',no=S.pub.noAr,mud=no&&hashPub()!==S.pub.h;$('#stStatus').className='stat'+(ar||no?' ar':'');$('#stStatus').innerHTML='<i></i>'+(no?(mud?'No ar · com alterações não publicadas':'No ar'):ar?'Aprovado (ainda não publicado)':'Rascunho');
   $('#stSalvo').textContent=!pronto?'':sujo?'Salvando…':salvoEm?'Salvo no cofre às '+salvoEm:'Ainda sem rascunho salvo';
   $('#stPrev').textContent=prevOn?'Ocultar prévia':'Mostrar prévia';$('#stGrid').classList.toggle('sem',!prevOn);$('#stPrevBox').hidden=!prevOn;
   $$('#stVe button').forEach(b=>b.classList.toggle('on',b.dataset.v===veTela));
@@ -93,7 +95,7 @@ function abaId(){
   +'<label for="k_tel">Telefone</label><input type="text" id="k_tel" data-k="ct.tel" maxlength="30"><label for="k_zap">WhatsApp (vira botão no topo da página)</label><input type="text" id="k_zap" data-k="ct.zap" maxlength="30">'
   +'<label for="k_mail">E-mail</label><input type="email" id="k_mail" data-k="ct.email" maxlength="80"><label for="k_cnpj">CNPJ (opcional)</label><input type="text" id="k_cnpj" data-k="ct.cnpj" maxlength="30">'
   +'<label for="k_hor">Horário de atendimento</label><input type="text" id="k_hor" data-k="ct.horario" maxlength="120"><label for="k_end">Endereço</label><textarea id="k_end" data-k="ct.end" maxlength="200" style="min-height:52px"></textarea></div>'
-  +'<label class="chk"><input type="checkbox" data-k="ct.mapa"> Mostrar o botão “Mostrar mapa” e o link “Como chegar” (o mapa só carrega depois do clique do visitante)</label></div>'
+  +'<label class="chk"><input type="checkbox" data-k="ct.mapa"> Mostrar o link “Como chegar” (abre o OpenStreetMap em outra aba, só se o visitante clicar)</label></div>'
 }
 function abaCont(){
   return '<div class="card"><h2 class="t">Sobre o escritório</h2><label for="k_sobre">Texto <span class="cnt" data-cnt="sobre" data-max="4000"></span></label><textarea id="k_sobre" data-k="sobre" maxlength="4000" style="min-height:130px"></textarea><p class="nota peq mut">Separe os parágrafos com uma linha em branco.</p></div>'
@@ -107,7 +109,7 @@ function abaDocs(){
   return '<div class="card"><h2 class="t">Documentos para baixar</h2><p class="sub">Modelos e formulários que o visitante pode baixar na página.</p><div class="lista-docs" id="stDocs">'
   +(S.docs.map((d,i)=>'<div class="d"><div class="nm"><b>'+esc(d.nome)+'</b><span>'+esc(d.desc||'')+' · '+(d.arq?'arquivo: '+esc(d.arq):'<i>sem arquivo anexado</i>')+'</span></div><button class="btn perigo mini" data-rm="'+i+'" aria-label="Remover">Remover</button></div>').join('')||'<p class="mut">Nenhum documento ainda.</p>')
   +'</div><label for="stDn">Novo documento</label><input type="text" id="stDn" maxlength="80" placeholder="Nome (ex.: Declaração de hipossuficiência)"><label for="stDd">Descrição</label><input type="text" id="stDd" maxlength="140"><label for="stDf">Arquivo</label><input type="file" id="stDf"><div class="linha" style="margin-top:10px"><button class="btn" id="stDadd">Adicionar</button></div>'
-  +'<p class="nota peq mut">Por enquanto só o nome e a descrição ficam guardados. O envio do arquivo será ligado junto com o armazenamento de arquivos do escritório. Sem arquivo, o documento aparece como “Em breve”.</p></div>'
+  +'<p class="nota peq mut">Por enquanto só o nome e a descrição ficam guardados, e esta seção ainda não vai para a página publicada: o envio de arquivos será ligado junto com o armazenamento de arquivos do escritório.</p></div>'
 }
 function abaPriv(){
   const p=pendencias(),ar=S.status==='pronto';
@@ -117,13 +119,12 @@ function abaPriv(){
   +'<div class="card"><h2 class="t">Revisão antes de publicar</h2>'+CHK.map((t,i)=>'<label class="chk"><input type="checkbox" data-k="chk.'+i+'" data-re="1"> <span>'+esc(t)+'</span></label>').join('')
   +(p.length&&!ar?'<ul class="pend">'+p.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')
   +'<div class="linha" style="margin-top:12px">'+(ar?'<button class="btn sec" id="stDes">Voltar para rascunho</button>':'<button class="btn" id="stPub"'+(p.length?' disabled':'')+'>Aprovar para publicação</button>')
-  +'<span class="peq mut">'+(ar?'Aprovado em '+esc(S.aprov||'')+'. Ainda não está na internet.':p.length?'Resolva as pendências para aprovar.':'Tudo certo para aprovar.')+'</span></div>'
-  +'<div class="aviso"><b>A publicação na internet ainda não está ligada.</b> “Aprovar para publicação” só marca este rascunho como pronto; nada vai ao ar.</div></div>'
-  +'<div class="card"><h2 class="t">O que falta para publicar de verdade</h2><ul class="peq" style="margin:0;padding-left:18px"><li>Um endereço (domínio) para a página do escritório.</li><li>Gerar a página pública a partir deste rascunho.</li><li>Receber os formulários (tabela no Supabase, com proteção contra spam). Até lá, os envios da prévia são só testes.</li><li>Armazenamento dos arquivos da aba Documentos.</li></ul></div>'
+  +'<span class="peq mut">'+(ar?'Aprovado em '+esc(S.aprov||'')+'.':p.length?'Resolva as pendências para aprovar.':'Tudo certo para aprovar.')+'</span></div>'
+  +'</div>'+cardPub()+cardApagar()
 }
 function abaSol(){
   const l=S.sol.filter(x=>solFiltro==='todas'||x.nova),T={atend:'Pedido de atendimento',fale:'Fale conosco',dir:'Direitos do titular'};
-  return '<div class="card"><h2 class="t">Solicitações recebidas</h2><div class="linha"><div class="seg" id="stSolF"><button data-f="todas" class="'+(solFiltro==='todas'?'on':'')+'">Todas ('+S.sol.length+')</button><button data-f="novas" class="'+(solFiltro==='novas'?'on':'')+'">Novas ('+S.sol.filter(x=>x.nova).length+')</button></div></div><p class="peq mut">Quando a página estiver na internet, os pedidos feitos nos formulários chegam aqui. Por enquanto, preencha o formulário da prévia para testar: o envio aparece abaixo marcado como teste.</p><div id="stSols">'
+  return '<div class="card"><h2 class="t">Solicitações recebidas</h2><div class="linha"><div class="seg" id="stSolF"><button data-f="todas" class="'+(solFiltro==='todas'?'on':'')+'">Todas ('+S.sol.length+')</button><button data-f="novas" class="'+(solFiltro==='novas'?'on':'')+'">Novas ('+S.sol.filter(x=>x.nova).length+')</button></div></div><p class="peq mut">Na página publicada, os formulários abrem o WhatsApp ou o e-mail do escritório com a mensagem pronta: os pedidos chegam por lá, não aqui. Esta aba guarda só os testes feitos na prévia (marcados como teste).</p><div id="stSols">'
   +(l.map(x=>'<div class="sol'+(x.nova?' nova':'')+'"><div class="topo2"><span class="tag">'+T[x.tipo]+'</span>'+(x.teste?'<span class="tag f2">teste</span>':'')+(x.nova?'<b class="peq" style="color:var(--ouro2)">Nova</b>':'<span class="peq mut">Respondida</span>')+'<span class="esp"></span><span class="peq mut">'+esc(x.data)+'</span></div><b>'+esc(x.nome)+'</b><span class="peq mut"> '+esc([x.mail,x.tel].filter(Boolean).join(' · '))+'</span>'+(x.mat?'<div class="peq">'+(x.tipo==='dir'?'Pedido: ':'Matéria: ')+esc(x.mat)+'</div>':'')+'<p>'+esc(x.msg)+'</p>'
     +(x.tipo==='dir'?'<p class="peq mut">Confirmação de existência ou acesso: resposta imediata em formato simplificado, ou declaração completa em até 15 dias (art. 19 da LGPD).</p>':'')
     +'<div class="linha"><button class="btn sec mini" data-t="'+x.id+'">'+(x.nova?'Marcar como respondida':'Marcar como nova')+'</button>'+(x.teste?'<button class="btn perigo mini" data-del="'+x.id+'">Apagar teste</button>':'')+'</div></div>').join('')||'<p class="mut">Nenhuma solicitação.</p>')
@@ -145,8 +146,8 @@ function desenhaEd(){
   if(aba==='docs'){
     on('#stDadd',()=>{const n=$('#stDn',box).value.trim();if(!n){toast('Dê um nome ao documento.');return}const f=$('#stDf',box).files[0];S.docs.push({nome:n,desc:$('#stDd',box).value.trim(),arq:f?f.name:null});marcaSujo();desenhaEd();atualiza()});
     $('#stDocs',box).onclick=e=>{const b=e.target.closest('[data-rm]');if(b){S.docs.splice(+b.dataset.rm,1);marcaSujo();desenhaEd();atualiza()}}}
-  if(aba==='priv'){on('#stPub',()=>{S.status='pronto';S.aprov=new Date().toLocaleDateString('pt-BR');marcaSujo();desenhaEd();atualiza();toast('Marcado como aprovado. A publicação na internet ainda não está ligada: nada foi ao ar.')});
-    on('#stDes',()=>{S.status='fora';S.aprov='';marcaSujo();desenhaEd();atualiza()})}
+  if(aba==='priv'){on('#stPub',()=>{S.status='pronto';S.aprov=new Date().toLocaleDateString('pt-BR');marcaSujo();desenhaEd();atualiza();toast('Marcado como aprovado. Para colocar no ar, use “Publicar agora” logo abaixo.')});
+    on('#stDes',()=>{S.status='fora';S.aprov='';marcaSujo();desenhaEd();atualiza()});ligaPub(box,on)}
   if(aba==='sol'){$('#stSolF',box).onclick=e=>{const b=e.target.closest('[data-f]');if(b){solFiltro=b.dataset.f;desenhaEd()}};
     $('#stSols',box).onclick=e=>{const d=e.target.closest('[data-del]');if(d){S.sol=S.sol.filter(s=>!(s.teste&&s.id===+d.dataset.del));marcaSujo();desenhaEd();return}const b=e.target.closest('[data-t]');if(!b)return;const x=S.sol.find(s=>s.id===+b.dataset.t);if(!x)return;x.nova=!x.nova;marcaSujo();desenhaEd()}}
 }
@@ -157,39 +158,197 @@ function desenhaContr(){const el=$('#stContr');if(!el)return;const t=corTexto(S.
 const paragrafos=t=>String(t||'').split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean).map(x=>'<p>'+esc(x).replace(/\n/g,'<br>')+'</p>').join('');
 const digitos=s=>String(s||'').replace(/\D/g,'');
 function wa(){const d=digitos(S.ct.zap);return d?'https://wa.me/'+(d.startsWith('55')?d:'55'+d):''}
-function renderSite(){
+const imgOk=u=>typeof u==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(u)?u:'';
+const canais=()=>({zap:wa(),mail:S.ct.email.trim()});
+/* pub = null → prévia do editor; pub = {logo} → página publicada (sem faixa de prévia, política embutida, formulários por WhatsApp/e-mail) */
+function renderSite(pub){
   const C=S.ct,T=S.tit,zap=wa(),ini=(T.nome||S.nome||'?').split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0]).join('').toUpperCase();
   const areas=S.areas.map(k=>({n:MAT.find(m=>m[0]===k)[1],d:S.desc[k]||''}));
-  const ft={atend:['Pedido de atendimento'],fale:['Fale conosco'],dir:['Direitos do titular']};
-  const F={atend:'<label>Nome*</label><input type="text" name="nome" required maxlength="80"><label>Telefone ou WhatsApp</label><input type="tel" name="tel" maxlength="30"><label>E-mail*</label><input type="email" name="mail" required maxlength="80"><label>Assunto</label><select name="mat"><option value="">Escolha…</option>'+areas.map(a=>'<option>'+esc(a.n)+'</option>').join('')+'</select><label>Mensagem*</label><textarea name="msg" required maxlength="1000"></textarea>',
-    fale:'<label>Nome*</label><input type="text" name="nome" required maxlength="80"><label>E-mail*</label><input type="email" name="mail" required maxlength="80"><label>Mensagem*</label><textarea name="msg" required maxlength="1000"></textarea>',
-    dir:'<label>Nome completo*</label><input type="text" name="nome" required maxlength="80"><label>E-mail*</label><input type="email" name="mail" required maxlength="80"><label>O que você precisa?*</label><select name="mat" required><option value="">Escolha…</option><option>Confirmação de que há tratamento de dados</option><option>Acesso aos dados</option><option>Correção de dados</option><option>Eliminação de dados</option><option>Portabilidade</option><option>Informação sobre compartilhamento</option><option>Revogação do consentimento</option></select><label>Detalhes*</label><textarea name="msg" required maxlength="1000"></textarea>'};
-  const ar=S.status==='pronto';
-  return '<div class="sp" style="'+estilo()+'"><div class="rib'+(ar?' ar':'')+'">'+(ar?'Prévia — aprovado (ainda não publicado)':'Prévia — rascunho (ainda não publicado)')+'</div>'
-  +'<div class="sp-h"><img src="'+esc(logoSrc())+'" alt=""><div class="t"><b>'+esc(S.nome)+'</b><small>'+esc(S.oab)+'</small></div><nav><a href="#sp-areas">Áreas</a><a href="#sp-sobre">Sobre</a><a href="#sp-contato">Contato</a></nav>'+(zap?'<a class="sp-b" target="_blank" rel="noopener" href="'+zap+'">WhatsApp</a>':'')+'</div>'
-  +'<section class="sp-hero'+(S.capa?' capa':'')+'"'+(S.capa?' style="background-image:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),url('+S.capa+')"':'')+'><h1>'+esc(S.frase||S.nome)+'</h1><p>'+esc(S.areas.length?areas.map(a=>a.n).join(' · '):'')+'</p><div class="bs"><a class="sp-b" href="#sp-form" data-go="sp-form">Solicitar atendimento</a>'+(zap?'<a class="sp-b v" target="_blank" rel="noopener" href="'+zap+'">Falar pelo WhatsApp</a>':'')+'</div></section>'
+  const ft={atend:'Pedido de atendimento',fale:'Fale conosco',dir:'Direitos do titular'};
+  const I=(k,n,l,t,req,ml)=>'<label for="'+k+'_'+n+'">'+l+(req?'*':'')+'</label><input type="'+t+'" id="'+k+'_'+n+'" name="'+n+'"'+(req?' required':'')+' maxlength="'+ml+'">';
+  const SEL=(k,l,o,req)=>'<label for="'+k+'_mat">'+l+(req?'*':'')+'</label><select id="'+k+'_mat" name="mat"'+(req?' required':'')+'><option value="">Escolha…</option>'+o.map(x=>'<option>'+esc(x)+'</option>').join('')+'</select>';
+  const TA=(k,l)=>'<label for="'+k+'_msg">'+l+'*</label><textarea id="'+k+'_msg" name="msg" required maxlength="1000"></textarea>';
+  const F={atend:I('atend','nome','Nome','text',1,80)+I('atend','tel','Telefone ou WhatsApp','tel',0,30)+I('atend','mail','E-mail','email',1,80)+SEL('atend','Assunto',areas.map(a=>a.n),0)+TA('atend','Mensagem'),
+    fale:I('fale','nome','Nome','text',1,80)+I('fale','mail','E-mail','email',1,80)+TA('fale','Mensagem'),
+    dir:I('dir','nome','Nome completo','text',1,80)+I('dir','mail','E-mail','email',1,80)+SEL('dir','O que você precisa?',['Confirmação de que há tratamento de dados','Acesso aos dados','Correção de dados','Eliminação de dados','Portabilidade','Informação sobre compartilhamento','Revogação do consentimento'],1)+TA('dir','Detalhes')};
+  const ar=S.status==='pronto',cn=canais(),act=pub?'atend':ftab;
+  const polA=pub?'<a href="#privacidade">':'<a href="#" data-pol="1">';
+  const bt=(cn.zap&&cn.mail)?'<button class="sp-b" type="submit" data-via="zap">Enviar pelo WhatsApp</button> <button class="sp-b v" type="submit" data-via="mail">Enviar por e-mail</button>':(cn.zap?'<button class="sp-b" type="submit" data-via="zap">Enviar pelo WhatsApp</button>':'<button class="sp-b" type="submit" data-via="mail">Enviar por e-mail</button>');
+  const logo=pub?pub.logo:logoSrc(),capa=imgOk(S.capa),foto=imgOk(T.foto);
+  const secForm=(cn.zap||cn.mail)?'<section class="sp-s" id="sp-form"><h2>Solicitações</h2><div class="sp-abas" role="tablist">'+Object.keys(ft).map(k=>'<button role="tab" type="button" data-ft="'+k+'" class="'+(act===k?'on':'')+'" aria-selected="'+(act===k)+'">'+ft[k]+'</button>').join('')+'</div>'
+    +Object.keys(ft).map(k=>'<form data-f="'+k+'"'+(act===k?'':' hidden')+'>'+F[k]+'<div class="aviso2">Não envie documentos nem informações sensíveis por aqui. Os detalhes do caso ficam para o atendimento.</div><p class="peqn">Ao enviar, o seu aparelho abre o '+(cn.zap&&cn.mail?'WhatsApp ou o e-mail':cn.zap?'WhatsApp':'programa de e-mail')+' com a mensagem pronta; ela só é enviada se você confirmar por lá. Nada é gravado neste site.</p><label class="cons"><input type="checkbox" name="ok" required> <span>Li e concordo com a '+polA+'Política de Privacidade e Cookies</a>.</span></label>'+bt+'</form>').join('')+'</section>'
+    :'<section class="sp-s" id="sp-form"><h2>Solicitações</h2><p>Para pedir atendimento, use os dados de contato acima.</p></section>';
+  return '<div class="sp" style="'+estilo()+'">'+(pub?'':'<div class="rib'+(ar?' ar':'')+'">'+(ar?'Prévia — aprovado ('+(S.pub.noAr?'publicado':'ainda não publicado')+')':'Prévia — rascunho ('+(S.pub.noAr?'publicado':'ainda não publicado')+')')+'</div>')
+  +'<div class="sp-h"><img src="'+esc(logo)+'" alt=""><div class="t"><b>'+esc(S.nome)+'</b><small>'+esc(S.oab)+'</small></div><nav><a href="#sp-areas">Áreas</a><a href="#sp-sobre">Sobre</a><a href="#sp-contato">Contato</a></nav>'+(zap?'<a class="sp-b" target="_blank" rel="noopener" href="'+zap+'">WhatsApp</a>':'')+'</div>'
+  +'<section class="sp-hero'+(capa?' capa':'')+'"'+(capa?' style="background-image:linear-gradient(rgba(0,0,0,.5),rgba(0,0,0,.5)),url('+capa+')"':'')+'><h1>'+esc(S.frase||S.nome)+'</h1><p>'+esc(S.areas.length?areas.map(a=>a.n).join(' · '):'')+'</p><div class="bs"><a class="sp-b" href="#sp-form" data-go="sp-form">Solicitar atendimento</a>'+(zap?'<a class="sp-b v" target="_blank" rel="noopener" href="'+zap+'">Falar pelo WhatsApp</a>':'')+'</div></section>'
   +(areas.length?'<section class="sp-s" id="sp-areas"><h2>Áreas de atuação</h2><div class="sp-areas">'+areas.map(a=>'<div><b>'+esc(a.n)+'</b><span>'+esc(a.d)+'</span></div>').join('')+'</div></section>':'')
   +(S.sobre.trim()?'<section class="sp-s" id="sp-sobre"><h2>Sobre o escritório</h2>'+paragrafos(S.sobre)+'</section>':'')
-  +(T.nome?'<section class="sp-s"><h2>Titular</h2><div class="sp-tit"><div class="sp-foto">'+(T.foto?'<img src="'+T.foto+'" alt="">':esc(ini))+'</div><div><b>'+esc(T.nome)+'</b><div style="color:#666;margin-bottom:6px">'+esc(T.cargo)+'</div>'+paragrafos(T.msg)+'</div></div></section>':'')
-  +(S.docs.length?'<section class="sp-s"><h2>Documentos para baixar</h2>'+S.docs.map(d=>'<div class="sp-doc"><span>📄</span><div style="flex:1"><b>'+esc(d.nome)+'</b><div style="font-size:13px;color:#666">'+esc(d.desc||'')+'</div></div><span class="sp-b v" style="padding:5px 11px;font-size:13px;color:'+(d.arq?'var(--ct)':'#999')+'!important">'+(d.arq?'Baixar':'Em breve')+'</span></div>').join('')+'</section>':'')
+  +(T.nome?'<section class="sp-s"><h2>Titular</h2><div class="sp-tit"><div class="sp-foto">'+(foto?'<img src="'+foto+'" alt="">':esc(ini))+'</div><div><b>'+esc(T.nome)+'</b><div style="color:#666;margin-bottom:6px">'+esc(T.cargo)+'</div>'+paragrafos(T.msg)+'</div></div></section>':'')
+  +(!pub&&S.docs.length?'<section class="sp-s"><h2>Documentos para baixar</h2><p class="peqn" style="color:#a15c00">Atenção: esta seção ainda não vai para a página publicada (o envio de arquivos não está ligado).</p>'+S.docs.map(d=>'<div class="sp-doc"><span>📄</span><div style="flex:1"><b>'+esc(d.nome)+'</b><div style="font-size:13px;color:#666">'+esc(d.desc||'')+'</div></div><span class="sp-b v" style="padding:5px 11px;font-size:13px;color:#999!important">Em breve</span></div>').join('')+'</section>':'')
   +'<section class="sp-s" id="sp-contato"><h2>Contato</h2><div class="sp-ct"><dl>'+(C.horario?'<dt>Horário</dt><dd>'+esc(C.horario)+'</dd>':'')+(C.end?'<dt>Endereço</dt><dd>'+esc(C.end)+'</dd>':'')+(C.tel?'<dt>Telefone</dt><dd>'+esc(C.tel)+'</dd>':'')+(C.email?'<dt>E-mail</dt><dd>'+esc(C.email)+'</dd>':'')+(C.cnpj?'<dt>CNPJ</dt><dd>'+esc(C.cnpj)+'</dd>':'')+'</dl>'
-    +(C.mapa&&C.end?'<div class="sp-mapa">'+(mapaAberto?'Aqui seria carregado o mapa do OpenStreetMap (serviço de terceiros), só depois do seu clique.<br><a target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query='+encodeURIComponent(C.end)+'">Como chegar</a>':'O mapa só é carregado se você pedir, para proteger a sua privacidade.<br><br><a class="sp-b v" href="#" data-mapa="1" style="color:var(--ct)!important">Mostrar mapa</a>')+'</div>':'')+'</div></section>'
-  +'<section class="sp-s" id="sp-form"><h2>Solicitações</h2><div class="sp-abas" role="tablist">'+Object.keys(ft).map(k=>'<button role="tab" type="button" data-ft="'+k+'" class="'+(ftab===k?'on':'')+'" aria-selected="'+(ftab===k)+'">'+ft[k][0]+'</button>').join('')+'</div>'
-  +'<form data-f="'+ftab+'">'+F[ftab]+'<div class="aviso2">Não envie documentos nem informações sensíveis por aqui. Os detalhes do caso ficam para o atendimento.</div><label class="cons"><input type="checkbox" name="ok" required> <span>Li e concordo com a <a href="#" data-pol="1">Política de Privacidade e Cookies</a>.</span></label><button class="sp-b" type="submit">Enviar</button></form></section>'
-  +'<div class="sp-f">© '+new Date().getFullYear()+' '+esc(S.nome)+' · '+esc(S.oab)+' · <a data-pol="1" href="#">Política de Privacidade e Cookies</a></div></div>'
+    +(C.mapa&&C.end?'<div class="sp-mapa">O mapa não é carregado aqui, para proteger a sua privacidade. O link abre o OpenStreetMap em outra aba (serviço de terceiros), só se você clicar.<br><br><a class="sp-b v" target="_blank" rel="noopener" href="https://www.openstreetmap.org/search?query='+encodeURIComponent(C.end)+'" style="color:var(--ct)!important">Como chegar</a></div>':'')+'</div></section>'
+  +secForm
+  +(pub?'<section class="sp-s" id="privacidade"><h2>Política de Privacidade e Cookies</h2><div class="pol">'+esc(politica(true))+'</div></section>':'')
+  +'<div class="sp-f">© '+new Date().getFullYear()+' '+esc(S.nome)+' · '+esc(S.oab)+' · '+(pub?'<a href="#privacidade">':'<a data-pol="1" href="#">')+'Política de Privacidade e Cookies</a></div></div>'
 }
 function desenhaPrev(){
-  const w=$('#spW');if(!w)return;w.className='spw'+(veTela==='cel'?' cel':'');w.innerHTML=renderSite();
+  const w=$('#spW');if(!w)return;w.className='spw'+(veTela==='cel'?' cel':'');w.innerHTML=renderSite(null);
   w.onclick=e=>{const a=e.target.closest('a,button');if(!a)return;
     if(a.dataset.go){e.preventDefault();const t=$('#'+a.dataset.go,w);t&&t.scrollIntoView({behavior:'smooth',block:'start'})}
     else if(a.getAttribute('href')&&a.getAttribute('href').startsWith('#sp-')){e.preventDefault();const t=$(a.getAttribute('href'),w);t&&t.scrollIntoView({behavior:'smooth',block:'start'})}
-    if(a.dataset.mapa){e.preventDefault();mapaAberto=true;desenhaPrev()}
     if(a.dataset.ft){ftab=a.dataset.ft;desenhaPrev()}
     if(a.dataset.pol){e.preventDefault();abrePol()}};
-  const fm=$('form',w);if(fm)fm.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(fm));
-    S.sol.unshift({id:Date.now(),tipo:ftab,nome:d.nome||'',tel:d.tel||'',mail:d.mail||'',mat:d.mat||'',msg:d.msg||'',data:hoje(),nova:true,teste:true});marcaSujo();cabeca();desenhaPrev();if(aba==='sol')desenhaEd();toast('Enviado (teste): a solicitação apareceu na aba Solicitações, marcada como teste.')}
+  $$('form[data-f]',w).forEach(fm=>fm.onsubmit=e=>{e.preventDefault();const d=Object.fromEntries(new FormData(fm)),via=(e.submitter&&e.submitter.dataset.via)||'';
+    S.sol.unshift({id:Date.now(),tipo:fm.dataset.f,nome:d.nome||'',tel:d.tel||'',mail:d.mail||'',mat:d.mat||'',msg:d.msg||'',data:hoje(),nova:true,teste:true});marcaSujo();cabeca();desenhaPrev();if(aba==='sol')desenhaEd();
+    toast('Teste: na página publicada isto abriria '+(via==='mail'?'o seu programa de e-mail':'o WhatsApp')+' com a mensagem pronta. Aqui a solicitação só foi guardada na aba Solicitações, marcada como teste.')})
 }
 function abrePol(){const m=document.createElement('div');m.className='modal';m.innerHTML='<div class="m" role="dialog" aria-modal="true" aria-label="Política de Privacidade"><div class="pol" style="max-height:none">'+esc(politica())+'</div><div class="linha" style="margin-top:10px"><button class="btn" id="mPolX">Fechar</button></div></div>';document.body.appendChild(m);$('#mPolX',m).onclick=()=>m.remove();m.onclick=e=>{if(e.target===m)m.remove()};$('#mPolX',m).focus()}
+
+/* ---------- publicação (API do GitHub) ---------- */
+const GH='https://api.github.com';
+let gTxt='',gErr=false,gBusy=false,gConf=false,hv=-1,hc='';
+const agora=()=>new Date().toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+function hashPub(){if(hv===ver&&hc)return hc;const x=JSON.stringify([S.nome,S.oab,S.frase,S.areas,S.desc,S.cor,S.logo,S.capa,S.sobre,S.tit,S.ct,S.priv]);let h=5381;for(let i=0;i<x.length;i++)h=((h<<5)+h+x.charCodeAt(i))|0;hv=ver;hc=(h>>>0).toString(36)+'-'+x.length.toString(36);return hc}
+const urlPadrao=(u,r)=>'https://'+u.toLowerCase()+'.github.io/'+(r.toLowerCase()===u.toLowerCase()+'.github.io'?'':r+'/');
+const urlSegura=u=>/^https:\/\/[A-Za-z0-9.-]+(\/[A-Za-z0-9._~\-\/]*)?$/.test(u||'')?u:'';
+function b64(t){const b=new TextEncoder().encode(t);let o='';for(let i=0;i<b.length;i+=0x8000)o+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(o)}
+async function gh(tok,m,p,body){let r;
+  try{r=await fetch(GH+p,{method:m,headers:{Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',Authorization:'Bearer '+tok,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined,cache:'no-store'})}
+  catch(e){throw new Error('Não consegui falar com o GitHub (sem internet, ou o acesso está bloqueado neste aparelho ou rede).')}
+  let j=null;try{j=await r.json()}catch(e){}return{ok:r.ok,s:r.status,j}}
+function erroGh(x,u,r){const m=x.j&&x.j.message?String(x.j.message):'';
+  if(x.s===401)return'O GitHub recusou o token (inválido, apagado ou vencido). Crie outro token e cole de novo.';
+  if(x.s===403)return/rate limit|abuse|secondary/i.test(m)?'O GitHub pediu para esperar um pouco (muitas tentativas). Tente de novo em alguns minutos.':'O token não tem permissão para isso neste repositório. Ao criar o token, escolha este repositório e marque Contents: Read and write (e Pages: Read and write).';
+  if(x.s===404)return'Não achei o repositório '+u+'/'+r+', ou o token não tem acesso a ele. Confira usuário e nome do repositório e, no token, se este repositório foi selecionado.';
+  if(x.s===409)return'O arquivo mudou no GitHub enquanto eu enviava. Tente publicar de novo.';
+  if(x.s===422)return'O GitHub não aceitou o envio'+(m?': '+m:'.');
+  return'O GitHub respondeu com erro '+x.s+(m?': '+m:'')+'.'}
+async function testaGh(u,r,tok){
+  const x=await gh(tok,'GET','/repos/'+u+'/'+r);if(!x.ok)return{ok:false,erro:erroGh(x,u,r)};
+  const j=x.j||{};if(j.archived)return{ok:false,erro:'Esse repositório está arquivado (somente leitura). Use outro.'};
+  if(j.permissions&&j.permissions.push===false)return{ok:false,erro:'Esse token só consegue ler o repositório. Crie outro com Contents: Read and write.'};
+  let msg='Conexão ok com '+(j.full_name||u+'/'+r)+(j.private?' (repositório privado).':' (público).');
+  if(j.private)msg+=' Atenção: o GitHub Pages gratuito só publica repositório público.';
+  try{const pg=await gh(tok,'GET','/repos/'+u+'/'+r+'/pages');if(pg.ok)msg+=' O GitHub Pages já está ligado.';else if(pg.s===404)msg+=' O GitHub Pages será ligado na primeira publicação.'}catch(e){}
+  return{ok:true,branch:j.default_branch||'main',msg}}
+async function publicaGh(html){
+  const P=S.pub,u=P.usuario,r=P.repo,tok=P.token,base='/repos/'+u+'/'+r;
+  const rp=await gh(tok,'GET',base);if(!rp.ok)throw new Error(erroGh(rp,u,r));const br=(rp.j&&rp.j.default_branch)||P.branch||'main';
+  let ok=false,ult=null;
+  for(let t=0;t<2&&!ok;t++){
+    const ex=await gh(tok,'GET',base+'/contents/index.html?ref='+encodeURIComponent(br));
+    if(!ex.ok&&ex.s!==404)throw new Error(erroGh(ex,u,r));
+    const sha=ex.ok&&ex.j&&ex.j.sha?ex.j.sha:undefined;
+    const put=await gh(tok,'PUT',base+'/contents/index.html',{message:'Publicação do site pelo sistema ('+agora()+')',content:b64(html),branch:br,...(sha?{sha}:{})});
+    if(put.ok)ok=true;else ult=put}
+  if(!ok)throw new Error(erroGh(ult,u,r));
+  let url='',aviso='';
+  const pg=await gh(tok,'GET',base+'/pages');
+  if(pg.ok&&pg.j&&pg.j.html_url)url=pg.j.html_url;
+  else{const c=await gh(tok,'POST',base+'/pages',{source:{branch:br,path:'/'}});
+    if(c.ok&&c.j&&c.j.html_url)url=c.j.html_url;
+    else aviso='Arquivo enviado, mas não consegui ligar o GitHub Pages sozinho. No repositório, abra Settings → Pages → “Deploy from a branch”, escolha '+br+' e a pasta /(root) e clique em Save.'}
+  url=urlSegura(url)||urlPadrao(u,r);if(!url.endsWith('/'))url+='/';
+  return{url,branch:br,aviso}}
+async function tiraGh(){
+  const P=S.pub,u=P.usuario,r=P.repo,tok=P.token,base='/repos/'+u+'/'+r;
+  const rp=await gh(tok,'GET',base);if(!rp.ok)throw new Error(erroGh(rp,u,r));const br=(rp.j&&rp.j.default_branch)||P.branch||'main';
+  const ex=await gh(tok,'GET',base+'/contents/index.html?ref='+encodeURIComponent(br));
+  if(ex.s===404)return;if(!ex.ok)throw new Error(erroGh(ex,u,r));
+  const d=await gh(tok,'DELETE',base+'/contents/index.html',{message:'Site tirado do ar pelo sistema ('+agora()+')',sha:ex.j.sha,branch:br});
+  if(!d.ok)throw new Error(erroGh(d,u,r))}
+const urlParaUri=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('Não consegui ler a logo do sistema.');const b=await r.blob();return await new Promise((ok,er)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=()=>er(new Error('Não consegui ler a logo do sistema.'));f.readAsDataURL(b)})};
+function scriptPublico(){
+  const cn=canais(),cfg=JSON.stringify({zap:cn.zap,mail:cn.mail}).replace(/</g,'\\u003c');
+  return '<script>(function(){function go(u,b){var a=document.createElement("a");a.href=u;if(b){a.target="_blank";a.rel="noopener"}document.body.appendChild(a);a.click();a.remove()}var C='+cfg+',N={atend:"Pedido de atendimento",fale:"Fale conosco",dir:"Direitos do titular (LGPD)"},tabs=document.querySelectorAll("[data-ft]"),fs=document.querySelectorAll("form[data-f]");'
+  +'tabs.forEach(function(b){b.addEventListener("click",function(){tabs.forEach(function(x){var on=x===b;x.classList.toggle("on",on);x.setAttribute("aria-selected",on)});fs.forEach(function(f){f.hidden=f.dataset.f!==b.dataset.ft})})});'
+  +'fs.forEach(function(f){f.addEventListener("submit",function(e){e.preventDefault();var via=(e.submitter&&e.submitter.dataset.via)||(C.zap?"zap":"mail"),d=new FormData(f),k=f.dataset.f,z=via==="zap"?"*":"",L=[z+N[k]+z+" (enviado pelo site)"];'
+  +'[["nome","Nome"],["tel","Telefone"],["mail","E-mail"],["mat",k==="dir"?"Pedido":"Assunto"],["msg","Mensagem"]].forEach(function(p){var v=(d.get(p[0])||"").trim();if(v)L.push(p[1]+": "+v)});var t=L.join("\\n");'
+  +'if(via==="zap")go(C.zap+"?text="+encodeURIComponent(t),1);else go("mailto:"+C.mail+"?subject="+encodeURIComponent(N[k]+" — "+(d.get("nome")||"").trim())+"&body="+encodeURIComponent(t),0)})})})();<\/script>'}
+async function paginaPublica(){
+  const pend=pendencias();if(pend.length)throw new Error('Ainda há pendências na revisão: '+pend[0]);
+  const l=document.querySelector('link[href*="site/pagina.css"]'),rc=await fetch(l?l.href:'site/pagina.css',{cache:'no-cache'});if(!rc.ok)throw new Error('Não consegui ler o estilo da página.');
+  const css=(await rc.text()).replace(/<\/style/gi,'<\\/style');
+  const logo=imgOk(S.logo)||await urlParaUri(LOGO_SIS);
+  const corpo=renderSite({logo}),tit=S.nome+(S.oab?' · '+S.oab:''),desc=S.frase||S.nome;
+  return '<!doctype html>\n<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(tit)+'</title><meta name="description" content="'+esc(desc)+'"><meta property="og:title" content="'+esc(tit)+'"><meta property="og:description" content="'+esc(desc)+'"><meta property="og:type" content="website"><meta name="robots" content="index,follow"><style>body{margin:0;background:#fff}'+css+'</style></head><body><div class="spw">'+corpo+'</div>'+scriptPublico()+'</body></html>\n'}
+let apErros=0,apBloq=0;
+function cardApagar(){return '<div class="card"><h2 class="t">Apagar o site</h2><p class="sub">Remove o rascunho, as imagens, as solicitações de teste e os dados do GitHub (inclusive o token) deste cofre. Se o site estiver no ar, ele é tirado do ar antes. Pede a senha mestra para continuar.</p><div class="linha"><button class="btn perigo" id="stApagar">Apagar o site…</button></div></div>'}
+function abreApagar(){
+  const P=S.pub,no=!!(P.noAr&&P.token),m=document.createElement('div');m.className='modal';let busy=false;
+  m.innerHTML='<div class="m" role="dialog" aria-modal="true" aria-labelledby="apT"><h2 class="t" id="apT">Apagar o site</h2>'
+   +'<p>Isto apaga, <b>deste cofre e dos aparelhos sincronizados</b>: textos, imagens, solicitações de teste e os dados do GitHub (inclusive o token).'+(no?' Antes, o site será <b>tirado do ar</b> (o arquivo é apagado do repositório).':'')+'</p>'
+   +'<p class="peq mut">O GitHub continua guardando as versões antigas da página no histórico do repositório. Para apagar isso também, exclua o repositório no GitHub (Settings → Danger Zone). Backups que você já exportou não são alterados.</p>'
+   +(no?'<label class="chk"><input type="checkbox" id="apSo"> <span>Apagar só o rascunho, sem mexer no GitHub (o site continua no ar até eu tirar de lá)</span></label>':'')
+   +'<label for="apPw">Para continuar, digite a senha mestra</label><input type="password" id="apPw" autocomplete="off" maxlength="200">'
+   +(CF&&CF.demo?'<p class="peq mut">Na demonstração, a senha mestra é “demonstracao”.</p>':'')
+   +'<p class="gmsg erro" id="apMsg" role="alert"></p>'
+   +'<div class="linha" style="margin-top:10px"><button class="btn sec" id="apNo" type="button">Cancelar</button><button class="btn perigo" id="apOk" type="button">Apagar tudo</button></div></div>';
+  document.body.appendChild(m);const fecha=()=>m.remove(),msg=$('#apMsg',m),btns=()=>$$('button,input',m);
+  $('#apNo',m).onclick=fecha;m.onclick=e=>{if(e.target===m&&!busy)fecha()};
+  m.addEventListener('keydown',e=>{if(e.key==='Escape'&&!busy)fecha();if(e.key==='Enter'&&e.target.id==='apPw')$('#apOk',m).click()});
+  $('#apOk',m).onclick=async()=>{if(busy)return;const pw=$('#apPw',m).value;
+    if(Date.now()<apBloq){msg.textContent='Muitas tentativas erradas. Espere alguns segundos.';return}
+    if(!pw){msg.textContent='Digite a senha mestra.';$('#apPw',m).focus();return}
+    busy=true;msg.className='gmsg';msg.textContent='Conferindo a senha…';btns().forEach(b=>b.disabled=true);
+    try{
+      if(!CF||!CF.confirmarSenha||!CF.apagarSite)throw new Error('Atualize a página (Ctrl+F5) para usar esta função.');
+      try{await CF.confirmarSenha(pw)}catch(e){apErros++;if(apErros>=5){apBloq=Date.now()+30000;apErros=0}throw e}
+      apErros=0;const so=$('#apSo',m);
+      if(no&&!(so&&so.checked)){msg.textContent='Tirando o site do ar…';try{await tiraGh()}catch(e){throw new Error('Não apaguei nada. Não consegui tirar o site do ar: '+(e.message||e)+' Resolva isso ou marque “Apagar só o rascunho”.')}}
+      msg.textContent='Apagando do cofre…';clearTimeout(tmr);try{await emVoo}catch(e){}
+      await CF.apagarSite();
+      S=padrao();salvoEm=null;sujo=false;ver++;hv=-1;aba='id';gTxt='';gErr=false;gConf=false;solFiltro='todas';ftab='atend';
+      m.remove();desenhaEd();desenhaPrev();cabeca();toast('Site apagado: rascunho, imagens, testes e dados do GitHub foram removidos do cofre.')}
+    catch(e){msg.className='gmsg erro';msg.textContent=e&&e.message||String(e)}
+    finally{busy=false;if(m.isConnected){btns().forEach(b=>b.disabled=false);$('#apPw',m).select()}}};
+  $('#apPw',m).focus()}
+function gMsg(t,er){gTxt=t||'';gErr=!!er;const e=$('#gMsg');if(e){e.textContent=gTxt;e.className='gmsg'+(gErr?' erro':'')}}
+function cardPub(){
+  const P=S.pub,ar=S.status==='pronto',cfg=!!(P.usuario&&P.repo&&P.token),no=P.noAr,mud=no&&hashPub()!==P.h,url=urlSegura(P.url);
+  let h='<div class="card"><h2 class="t">Publicar na internet (GitHub Pages)</h2><p class="sub">A página é gerada a partir deste rascunho e enviada para um repositório do escritório no GitHub, que a coloca no ar de graça. Os formulários da página abrem o WhatsApp ou o e-mail do escritório com a mensagem pronta; nada fica gravado no site.</p>'
+  +'<label for="gUser">Usuário (ou organização) do GitHub</label><input type="text" id="gUser" maxlength="60" autocomplete="off" value="'+esc(P.usuario)+'" placeholder="ex.: meu-usuario">'
+  +'<label for="gRepo">Nome do repositório</label><input type="text" id="gRepo" maxlength="100" autocomplete="off" value="'+esc(P.repo)+'" placeholder="ex.: escritorio">'
+  +'<label for="gTok">Token de acesso</label><input type="password" id="gTok" maxlength="255" autocomplete="new-password" placeholder="'+(P.token?'••••••••  salvo no cofre (cole outro para trocar)':'github_pat_…')+'">'
+  +'<div class="linha" style="margin-top:10px"><button class="btn sec" id="gSalva" '+(gBusy?'disabled':'')+'>Salvar e testar conexão</button>'+(P.token?'<button class="btn sec" id="gLimpa">Esquecer o token</button>':'')+'</div>'
+  +'<p class="peq mut" style="margin:6px 0 0">O token fica só no cofre criptografado deste sistema (e nos backups dele, também criptografados). Use um token que alcance apenas este repositório.</p>'
+  +'<details><summary>Como criar o repositório e o token (só na primeira vez)</summary><ol class="peq">'
+  +'<li>Entre em <a href="https://github.com/new" target="_blank" rel="noopener">github.com/new</a>. Dê um nome (ex.: <b>escritorio</b>), marque <b>Public</b> e <b>Add a README file</b>, e clique em Create repository.</li>'
+  +'<li>Abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a>. Dê um nome ao token e escolha a validade (ex.: 1 ano). Em <b>Repository access</b> marque <b>Only select repositories</b> e escolha o repositório criado.</li>'
+  +'<li>Em <b>Permissions → Repository permissions</b>, ajuste <b>Contents</b> e <b>Pages</b> para <b>Read and write</b>. Clique em Generate token e copie o código (começa com <b>github_pat_</b>).</li>'
+  +'<li>Cole o token acima, preencha usuário e repositório e clique em <b>Salvar e testar conexão</b>.</li></ol></details>'
+  +'<hr style="border:0;border-top:1px solid var(--bd);margin:14px 0">';
+  if(no)h+='<div class="okbox"><b>No ar</b> desde '+esc(P.quando)+(mud?' — <b>há alterações ainda não publicadas</b>':'')+'<br>Endereço: '+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener" id="gLink">'+esc(url)+'</a>':'')+'<br><span class="peq mut">O GitHub pode levar 1 a 2 minutos para mostrar a versão nova.</span></div>'
+    +(url?'<div class="linha"><button class="btn sec" id="gCopia">Copiar link</button><a class="btn sec" href="'+esc(url)+'" target="_blank" rel="noopener">Abrir o site</a></div>':'');
+  h+='<div class="linha" style="margin-top:10px"><button class="btn" id="gPub" '+(!cfg||!ar||gBusy?'disabled':'')+'>'+(no?'Publicar alterações':'Publicar agora')+'</button>'+(no?'<button class="btn perigo" id="gDes" '+(gBusy?'disabled':'')+'>'+(gConf?'Confirmar: tirar do ar':'Tirar do ar')+'</button>':'')+'</div>'
+  +'<p class="peq mut" style="margin:6px 0 0">'+(!ar?'Aprove a revisão acima para liberar a publicação.':!cfg?'Sem os dados do GitHub salvos acima, nada vai ao ar.':'Ao publicar, a página fica aberta a qualquer pessoa com o link.')+'</p>'
+  +'<p class="gmsg'+(gErr?' erro':'')+'" id="gMsg" role="status" aria-live="polite">'+esc(gTxt)+'</p></div>';
+  return h}
+function ligaPub(box,on){
+  on('#stApagar',abreApagar);
+  on('#gSalva',async()=>{
+    const u=$('#gUser',box).value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\/.*$/,''),r=$('#gRepo',box).value.trim().replace(/^https?:\/\/github\.com\/[^/]+\//i,'').replace(/\.git$/,'').replace(/^.*\//,''),t=$('#gTok',box).value.trim();
+    if(!/^[A-Za-z0-9-]{1,39}$/.test(u)){gMsg('Usuário do GitHub inválido (só letras, números e hífen).',1);return}
+    if(!/^[A-Za-z0-9._-]{1,100}$/.test(r)){gMsg('Nome do repositório inválido (só letras, números, ponto, hífen e sublinhado).',1);return}
+    const tok=t||S.pub.token;if(!tok){gMsg('Cole o token de acesso.',1);return}
+    if(t&&!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(t)){gMsg('Isso não parece um token do GitHub (ele começa com github_pat_).',1);return}
+    gBusy=true;$('#gSalva',box).disabled=true;gMsg('Testando a conexão…');
+    try{const x=await testaGh(u,r,tok);if(!x.ok){gMsg(x.erro,1);return}
+      if(S.pub.usuario.toLowerCase()!==u.toLowerCase()||S.pub.repo.toLowerCase()!==r.toLowerCase()){S.pub.noAr=false;S.pub.url='';S.pub.quando='';S.pub.h=''}
+      S.pub.usuario=u;S.pub.repo=r;S.pub.token=tok;S.pub.branch=x.branch;marcaSujo();salvar(false);gMsg(x.msg+' Dados salvos no cofre.')}
+    catch(e){gMsg(e.message||String(e),1)}finally{gBusy=false;desenhaEd();atualiza()}});
+  on('#gLimpa',()=>{S.pub.token='';S.pub.noAr=false;S.pub.url='';S.pub.quando='';S.pub.h='';marcaSujo();salvar(false);gMsg('Token apagado do cofre. O que já foi publicado continua no ar no GitHub até você tirar do ar.');desenhaEd();atualiza()});
+  on('#gPub',async()=>{if(gBusy)return;gBusy=true;$('#gPub',box).disabled=true;gMsg('Gerando a página…');const h0=hashPub();
+    try{const html=await paginaPublica();gMsg('Enviando para o GitHub…');const r=await publicaGh(html);
+      S.pub.noAr=true;S.pub.url=r.url;S.pub.quando=agora();S.pub.h=h0;S.pub.branch=r.branch;marcaSujo();salvar(false);
+      gMsg(r.aviso||'Publicado. O GitHub pode levar 1 a 2 minutos para mostrar o site.');toast('Publicado no GitHub. Pode levar 1 a 2 minutos para aparecer.')}
+    catch(e){gMsg(e.message||String(e),1)}finally{gBusy=false;desenhaEd();cabeca();atualiza()}});
+  on('#gDes',async()=>{if(gBusy)return;if(!gConf){gConf=true;clearTimeout(ligaPub.t);ligaPub.t=setTimeout(()=>{gConf=false;if(aba==='priv')desenhaEd()},6000);desenhaEd();return}
+    gConf=false;gBusy=true;gMsg('Tirando do ar…');
+    try{await tiraGh();S.pub.noAr=false;S.pub.url='';S.pub.quando='';S.pub.h='';marcaSujo();salvar(false);gMsg('Site tirado do ar (o arquivo foi apagado do repositório). Para publicar de novo, use “Publicar agora”.')}
+    catch(e){gMsg(e.message||String(e),1)}finally{gBusy=false;desenhaEd();cabeca();atualiza()}});
+  on('#gCopia',async()=>{const u=urlSegura(S.pub.url);try{await navigator.clipboard.writeText(u);toast('Link copiado.')}catch(e){const l=$('#gLink',box);if(l){const g=getSelection(),rg=document.createRange();rg.selectNodeContents(l);g.removeAllRanges();g.addRange(rg)}toast('Não consegui copiar sozinho: o link ficou selecionado, use Ctrl+C.')}})
+}
 
 /* ---------- início ---------- */
 $('#stAbas').onclick=e=>{const b=e.target.closest('[data-a]');if(b){aba=b.dataset.a;desenhaEd()}};
@@ -198,11 +357,13 @@ $('#stPrev').onclick=()=>{prevOn=!prevOn;cabeca()};
 $('#stSalvar').onclick=()=>salvar(true);
 /* ---------- cofre: carregar e salvar ---------- */
 const CF=(()=>{try{if(window.parent!==window&&window.parent.COFRE)return window.parent.COFRE}catch(e){}return window.COFRE})();
-const mescla=(p,j)=>{const o={...p,...j,tit:{...p.tit,...(j.tit||{})},ct:{...p.ct,...(j.ct||{})},priv:{...p.priv,...(j.priv||{})},desc:{...p.desc,...(j.desc||{})}};
+const mescla=(p,j)=>{const o={...p,...j,tit:{...p.tit,...(j.tit||{})},ct:{...p.ct,...(j.ct||{})},priv:{...p.priv,...(j.priv||{})},desc:{...p.desc,...(j.desc||{})},pub:{...p.pub,...(j.pub||{})}};
   o.chk=[0,1,2,3].map(i=>!!(j.chk&&j.chk[i]));o.areas=Array.isArray(j.areas)?j.areas.filter(k=>MAT.some(m=>m[0]===k)):p.areas;o.docs=Array.isArray(j.docs)?j.docs:p.docs;o.sol=Array.isArray(j.sol)?j.sol:p.sol;
   if(o.status!=='pronto')o.status='fora';return o};
 function agendaSalvar(){clearTimeout(tmr);if(!pronto)return;tmr=setTimeout(()=>salvar(false),1200)}
-async function salvar(manual){clearTimeout(tmr);if(!pronto)return;const v=ver;
+let emVoo=Promise.resolve();
+function salvar(manual){clearTimeout(tmr);if(!pronto)return Promise.resolve();emVoo=salvarX(manual);return emVoo}
+async function salvarX(manual){const v=ver;
   try{const x=JSON.parse(JSON.stringify(S));const tam=JSON.stringify(x).length;const n=new Date();const hora=n.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     await CF.salvarSite({S:x,em:hora});salvoEm=hora;if(v===ver)sujo=false;cabeca();
     if(tam>1.5e6)toast('Atenção: as imagens deixam o rascunho com '+(tam/1048576).toFixed(1).replace('.',',')+' MB. Use imagens menores para não pesar na sincronização.');else if(manual)toast('Salvo no cofre.')}
@@ -212,12 +373,12 @@ function bloqueia(msg){$('#stGrid').hidden=true;$('.sthead').hidden=true;$('#stS
 async function inicia(){
   let ab=false;try{ab=!!(CF&&CF.aberto&&CF.aberto())||!!(CF&&await CF.retomar())}catch(e){}
   if(!ab){bloqueia();return}
-  try{const r=await CF.site();if(r&&r.S){S=mescla(padrao(),r.S);salvoEm=r.em||null}}catch(e){toast('Não consegui ler o rascunho salvo: '+(e&&e.message||e))}
+  try{const r=await CF.site();if(r&&r.S){S=mescla(padrao(),r.S);salvoEm=r.em||null;hv=-1}}catch(e){toast('Não consegui ler o rascunho salvo: '+(e&&e.message||e))}
   pronto=true;sujo=false;desenhaEd();desenhaPrev()}
 /* redimensiona a imagem antes de guardar (o rascunho vai criptografado para o cofre e para a nuvem) */
 function reduz(file,o){return new Promise((ok,er)=>{const url=URL.createObjectURL(file),im=new Image();im.onerror=()=>{URL.revokeObjectURL(url);er(new Error('Não consegui abrir essa imagem.'))};
   im.onload=()=>{URL.revokeObjectURL(url);const w0=im.naturalWidth,h0=im.naturalHeight,k=Math.min(1,o.w/w0),w=Math.max(1,Math.round(w0*k)),h=Math.max(1,Math.round(h0*k)),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
     if(!o.png){g.fillStyle='#fff';g.fillRect(0,0,w,h)}g.drawImage(im,0,0,w,h);try{ok({uri:o.png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',o.q||.8),larg0:w0})}catch(e){er(new Error('Não consegui processar essa imagem.'))}};im.src=url})}
 inicia();
-window.__SITE={get S(){return S},desenhaEd,desenhaPrev,corTexto,corLink,cr,pendencias,politica,salvar,get pronto(){return pronto}};
+window.__SITE={get S(){return S},paginaPublica,hashPub,renderSite,desenhaEd,desenhaPrev,corTexto,corLink,cr,pendencias,politica,salvar,get pronto(){return pronto}};
 })();
