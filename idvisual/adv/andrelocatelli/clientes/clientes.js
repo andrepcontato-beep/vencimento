@@ -172,6 +172,8 @@ function avisosDpp(){return dppLista().map(c=>({c,n:diasAte(c.dpp)})).filter(x=>
 /* lembretes agendados por cliente (perícia, visita…): c.lembretes=[{id,t,d,ok}] */
 const lembAtivos=()=>{const o=[];clientes.filter(c=>!c.excluido).forEach(c=>(c.lembretes||[]).forEach(l=>{if(/^\d{4}-\d{2}-\d{2}$/.test(l.d||''))o.push({c,l})}));return o};
 const lembAvisos=()=>lembAtivos().filter(x=>!x.l.ok).map(x=>({...x,n:diasAte(x.l.d)})).filter(x=>x.n<=3&&x.n>=-7).sort((a,b)=>a.n-b.n);
+/* anotações da linha do tempo com data futura = agendamentos (n.ag marca as que já nasceram agendadas, para continuarem aparecendo no próprio dia) */
+const notasAg=hj=>{const o=[];clientes.filter(c=>!c.excluido).forEach(c=>(c.tlNotas||[]).forEach(n=>{if(/^\d{4}-\d{2}-\d{2}$/.test(n.d||'')&&(n.d>hj||n.ag))o.push({c,n})}));return o};
 const FINAIS=['Arquivado','Deferido','Indeferido','Benefício implantado'];
 /* nome mostrado ao lado do processo: o cliente vinculado ou, se não houver, a 1ª parte da publicação */
 function procCli(cnj,b){const N=window.NUCLEO,p=N&&N.D.procs[cnj],c=p&&p.clienteId?clientes.find(x=>x.id===p.clienteId):null;if(c)return c.nome||'(sem nome)';const d=(b&&b.dest&&b.dest[0])||(p&&p.partes&&p.partes[0]);return d?String(d.nome||''):''}
@@ -211,13 +213,16 @@ async function homeRender(){
   $('#kAberto').onclick=()=>abreReceber(V);
   const ag=[];dppLista().filter(c=>c.dpp===hj).forEach(c=>ag.push({c,t:'Parto previsto hoje',cor:'d-r'}));lembAtivos().filter(x=>!x.l.ok&&x.l.d===hj).forEach(x=>ag.push({c:x.c,t:x.l.t,cor:'d-w'}));
   lembAtivos().filter(x=>!x.l.ok&&x.l.d&&x.l.d<hj).forEach(x=>ag.push({c:x.c,t:x.l.t+' (atrasado)',cor:'d-r'}));
+  notasAg(hj).filter(x=>x.n.d===hj).forEach(x=>ag.push({c:x.c,t:'📝 '+x.n.t,cor:'d-w'}));
+  const lim7=somaDias(hj,7),prox=[...lembAtivos().filter(x=>!x.l.ok&&x.l.d>hj&&x.l.d<=lim7).map(x=>({d:x.l.d,c:x.c,t:x.l.t})),...notasAg(hj).filter(x=>x.n.d>hj&&x.n.d<=lim7).map(x=>({d:x.n.d,c:x.c,t:'📝 '+x.n.t}))].sort((a,b)=>a.d.localeCompare(b.d));
   const PS=procSug();
   PS.sug.filter(x=>x.d===hj).forEach(x=>ag.push({c:null,t:procTxt(x)+' (vence HOJE)',cor:'d-r',raw:1}));
   procAgenda().filter(x=>x.d===hj||(x.k==='prazo'&&x.d<hj)).forEach(x=>ag.push({c:null,t:procTxt(x)+(x.d<hj?' (VENCIDO)':''),cor:x.d<hj||x.sit==='hoje'?'d-r':'d-w',raw:1}));
   if(PS.novas)ag.push({c:null,t:'📥 '+PS.novas+' publicação(ões) do DJEN para revisar',cor:'d-w',raw:1});
   const lk=c=>`<a data-hc="${c.id}" style="text-decoration:underline">${nm(c)}</a>`;
   $('#hHoje').textContent=brDia(hj).slice(0,5);
-  $('#hAgenda').innerHTML=ag.length?ag.map(x=>`<div class="hrow"><span class="dot ${x.cor}"></span><div class="t"><b>${x.raw?x.t:esc(x.t)}</b><small>${x.c?lk(x.c):'<a data-hproc="1" style="text-decoration:underline;cursor:pointer">ver em Processos</a>'}</small></div></div>`).join(''):'<div class="vazio" style="padding:10px">Nada agendado para hoje.</div>';
+  const hrAg=x=>`<div class="hrow"><span class="dot ${x.cor}"></span><div class="t"><b>${x.raw?x.t:esc(x.t)}</b><small>${x.c?lk(x.c):'<a data-hproc="1" style="text-decoration:underline;cursor:pointer">ver em Processos</a>'}</small></div></div>`;
+  $('#hAgenda').innerHTML=(ag.length?ag.map(hrAg).join(''):'<div class="vazio" style="padding:10px">Nada agendado para hoje.</div>')+(prox.length?'<div class="vazio" style="padding:8px 10px 2px;text-align:left"><b>Próximos 7 dias</b> <span style="font-weight:400">(o que você agendou na pasta do cliente)</span></div>'+prox.slice(0,10).map(x=>{const n=diasAte(x.d);return `<div class="hrow"><span class="dot ${n<=1?'d-r':'d-w'}"></span><div class="t"><b>${esc(x.t)}</b><small>${lk(x.c)} · ${brDia(x.d)} · ${n===1?'amanhã':'em '+n+' dias'}</small></div></div>`}).join('')+(prox.length>10?`<div class="vazio" style="padding:6px">+ ${prox.length-10} agendamento(s)</div>`:''):'');
   const pr=dppLista().map(c=>({c,n:diasAte(c.dpp)})).filter(x=>(x.n>=0&&x.n<=30)||(x.n<0&&x.n>=-30&&x.c.dppVisto!==x.c.dpp)).sort((a,b)=>a.n-b.n);
   $('#hPartos').innerHTML=pr.length?pr.map(x=>`<div class="hrow"><span class="dot ${x.n<=7?'d-r':'d-w'}"></span><div class="t"><b>${lk(x.c)}</b><small>${x.n===0?'parto previsto HOJE':x.n>0?'parto em '+x.n+' dia(s) · '+brDia(x.c.dpp):'parto previsto há '+(-x.n)+' dia(s)'}${x.n>=0&&x.n<=30?' · pedido liberado desde '+brDia(somaDias(x.c.dpp,-28)):''}</small></div></div>`).join(''):'<div class="vazio" style="padding:10px">Nenhum parto previsto nos próximos 30 dias.</div>';
   const pa=V.filter(at).map(c=>{const a=atualDe(c);return a?{c,a,d:Math.floor((Date.now()-a.t)/864e5)}:null}).filter(x=>x&&x.d>30).sort((a,b)=>b.d-a.d);
@@ -241,7 +246,7 @@ async function homeRender(){
 }
 function calendario(){
   const E=$('#cal');if(!E)return;
-  const L=dppLista(),LM=lembAtivos().filter(x=>!x.l.ok),agd={};L.forEach(c=>(agd[c.dpp]=agd[c.dpp]||[]).push({c}));LM.forEach(x=>(agd[x.l.d]=agd[x.l.d]||[]).push(x));const PAg=procAgenda({sug:true});PAg.forEach(x=>(agd[x.d]=agd[x.d]||[]).push({c:null,pr:x}));const PAi=PAg.filter(x=>x.k!=='sug');
+  const L=dppLista(),LM=lembAtivos().filter(x=>!x.l.ok),agd={};L.forEach(c=>(agd[c.dpp]=agd[c.dpp]||[]).push({c}));LM.forEach(x=>(agd[x.l.d]=agd[x.l.d]||[]).push(x));notasAg(isoD(new Date())).forEach(x=>(agd[x.n.d]=agd[x.n.d]||[]).push({c:x.c,l:{t:'📝 '+x.n.t}}));const PAg=procAgenda({sug:true});PAg.forEach(x=>(agd[x.d]=agd[x.d]||[]).push({c:null,pr:x}));const PAi=PAg.filter(x=>x.k!=='sug');
   const av=avisosDpp(),y=calMes.getFullYear(),m=calMes.getMonth(),prim=new Date(y,m,1).getDay(),nd=new Date(y,m+1,0).getDate(),hj=isoD(new Date());
   const l30=lembretes30();
   const txt=n=>n===0?'<b>é HOJE</b>':n>0?'em '+n+(n===1?' dia':' dias'):'há '+(-n)+(n===-1?' dia':' dias');
@@ -561,7 +566,7 @@ async function painel(){
   P.querySelectorAll('[data-andx]').forEach(b=>b.onclick=async()=>{dados();c.andamento.splice(+b.dataset.andx,1);await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()});
   $('#bGovAbre').onclick=()=>{const cpf=String(c.cpf).replace(/\D/g,'');if(document.documentElement.dataset.locGovbr==='1'&&c.govSenha){window.postMessage({loc:'govbr-entrar',cpf,senha:c.govSenha,alvo:'inss'},location.origin);toast('Abrindo o Meu INSS e preenchendo…')}else{window.open('https://meu.inss.gov.br/','_blank','noopener');copia(cpf,'CPF (cole no login; a senha está no botão Copiar)')}};
   const salvaCl=async()=>{await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel()};
-  $('#bTlAdd').onclick=async()=>{const t=$('#tlTxt').value.trim();if(!t)return toast('Escreva a anotação');dados();(c.tlNotas=c.tlNotas||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,d:$('#tlData').value||hoje()});await salvaCl()};
+  $('#bTlAdd').onclick=async()=>{const t=$('#tlTxt').value.trim();if(!t)return toast('Escreva a anotação');dados();const dN=$('#tlData').value||hoje();(c.tlNotas=c.tlNotas||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,d:dN,...(dN>hoje()?{ag:1}:{})});await salvaCl()};
   $('#tlTxt').onkeydown=e=>{if(e.key==='Enter')$('#bTlAdd').click()};
   P.querySelectorAll('[data-tlx]').forEach(b=>b.onclick=async()=>{dados();c.tlNotas=(c.tlNotas||[]).filter(n=>n.id!==b.dataset.tlx);await salvaCl()});
   {const box=$('#chMsgs');if(box)box.scrollTop=box.scrollHeight;
