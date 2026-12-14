@@ -73,19 +73,20 @@ function ligaNuvem(){ligaOlho();
   SYNC.aoMudarEstado(async(tipo,x)=>{
     if(tipo==='inicio')statusNuvem('Sincronizando…');
     else if(tipo==='prog')statusNuvem('Sincronizando… '+x);
-    else if(tipo==='erro'){const lim=x&&/MAIOR que o limite|plano da nuvem encheu/.test(x.message||'');statusNuvem('⚠ '+(x&&x.message==='SEM_CONFIG'?'nuvem não configurada':lim?'limite da nuvem atingido':'falha ao sincronizar'),'var(--red)',x&&x.message);if(lim&&!window.__avL){window.__avL=1;toast('Nuvem: '+x.message)}}
+    else if(tipo==='erro'){const lim=x&&/MAIOR que o limite|plano da nuvem encheu/.test(x.message||'');statusNuvem('⚠ '+(x&&x.message==='SEM_CONFIG'?'nuvem não configurada':lim?'limite da nuvem atingido':'falha ao sincronizar'),'#ff8a80',x&&x.message);if(lim&&!window.__avL){window.__avL=1;toast('Nuvem: '+x.message)}}
     else if(tipo==='fim'){
       if(x&&x.precisaEntrar)return statusNuvem('Nuvem: não conectado');
       if(x&&x.falhas&&x.falhas.length){const F=x.falhas,big=F.reduce((m,f)=>Math.max(m,f.mb),0);
         /* diz QUAL arquivo a nuvem recusou (cliente, nome e tamanho), para você saber o que reduzir */
         let L=[];try{for(const f of F){let nome='(arquivo)',cli='';try{const a=(await COFRE.arquivos(f.cid,true)).find(z=>z.id===f.id);if(a)nome=a.nome}catch(e){}const cc=clientes.find(z=>z.id===f.cid);if(cc)cli=cc.nome||'';L.push((cli?cli+' — ':'')+nome+' ('+f.mb+' MB)')}}catch(e){}
         window.__nuvemFalhas=L;
-        statusNuvem('⚠ '+F.length+' arquivo(s) não subiram (maior: '+big+' MB) — clique aqui','var(--red)',L.join('\n')+'\n\n'+F[0].msg);
-        const e=$('#stNuvem');if(e){e.style.cursor='pointer';e.onclick=()=>{if(window.__nuvemFalhas&&window.__nuvemFalhas.length&&/^⚠/.test(e.textContent))alert('A nuvem recusou estes arquivos (continuam salvos neste aparelho):\n\n'+window.__nuvemFalhas.join('\n')+'\n\n'+F[0].msg+'\n\nReduza o arquivo (ex.: comprimir o PDF ou diminuir as fotos) e anexe de novo. O Supabase gratuito aceita até 50 MB por arquivo.')}}
+        statusNuvem('⚠ '+F.length+' arquivo(s) não subiram (maior: '+big+' MB) — clique aqui','#ff8a80',L.join('\n')+'\n\n'+F[0].msg);
         console.warn('Arquivos que a nuvem recusou:',F,L);if(!window.__avF){window.__avF=1;toast('A nuvem recusou '+F.length+' arquivo(s): '+(L[0]||'')+'. O restante foi sincronizado. Clique no aviso vermelho para ver a lista.')}}
-      else statusNuvem('☁ Sincronizado às '+hhmm(Date.now())+(x&&(x.subiu||x.baixou)?` (↑${x.subiu} ↓${x.baixou})`:''));
+      else statusNuvem('☁ Sincronizado às '+hhmm(Date.now())+(x&&(x.subiu||x.baixou)?` (↑${x.subiu} ↓${x.baixou})`:'')+(x&&x.locais&&x.locais.length?' · '+x.locais.length+' arquivo(s) só neste aparelho':''),'',x&&x.locais&&x.locais.length?'Arquivos que você mandou manter só neste aparelho não estão na nuvem. Veja em ⚙ → Problemas de sincronização e arquivos.':'');
       if(x&&x.baixou){clientes=await COFRE.listar();try{if(window.NUCLEO)await NUCLEO.recarrega()}catch(e){}const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()}
     }});
+  /* clicar no aviso vermelho abre a tela de sincronização (resolver erros e arquivos que não sobem) */
+  {const e=$('#stNuvem');if(e){e.style.cursor='pointer';e.onclick=()=>{if(/^⚠/.test(e.textContent)&&window.abreSinc)window.abreSinc()}}}
   $('#bNuvem').onclick=async()=>{
     if(!SYNC.configurado()){toast('A nuvem ainda não está configurada neste site (falta o projeto Supabase)');return}
     try{await SYNC.executar(true)}catch(e){if(e&&e.message!=='SEM_CONFIG')toast('Erro: '+(e.message||e))}};

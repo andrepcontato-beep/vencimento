@@ -135,6 +135,14 @@ const COFRE={
   async arquivoParaLixeira(id){const x=await get('arquivos',id);if(!x)return;const m=await decifraJSON(x.h);await COFRE.marcarArquivo(id,true);await put('historico',{id:uid(),cid:x.cid,t:Date.now(),...await cifraJSON({arq:id,arqNome:m.nome,resumo:['Arquivo excluído: '+m.nome]})})},
   async lerArquivo(id){const x=await get('arquivos',id);if(!x)return null;const m=await decifraJSON(x.h);return new Blob([await decifra(x.d)],{type:m.tipo||'application/octet-stream'})},
   async excluirArquivo(id){await del('arquivos',id)},
+  /* resumo de TODOS os arquivos (inclusive os da lixeira), só com o cabeçalho decifrado: nome, tamanho, lixeira — para a tela de sincronização */
+  async resumoArquivos(){const r=await todos('arquivos'),o=[];
+    for(const x of r){let m={};try{m=await decifraJSON(x.h)}catch(e){}
+      o.push({id:x.id,cid:x.cid,u:x.u,nome:m.nome||'(arquivo)',tamanho:m.tamanho||(x.d&&x.d.ct&&x.d.ct.byteLength)||0,lixeira:!!m.del})}
+    return o},
+  /* apaga o arquivo DE VEZ deste aparelho (sem lixeira). Deixa uma linha no histórico (sem opção de restaurar). A nuvem é tratada por SYNC.apagarArquivo. */
+  async apagarArquivoDefinitivo(id){const x=await get('arquivos',id);if(!x)return false;let m={};try{m=await decifraJSON(x.h)}catch(e){}
+    await del('arquivos',id);await put('historico',{id:uid(),cid:x.cid,t:Date.now(),...await cifraJSON({resumo:['Arquivo apagado definitivamente: '+(m.nome||'(arquivo)')]})});avisa();return true},
 
   /* ----- backup (já sai criptografado; só abre com a mesma senha mestra) ----- */
   async exportar(){

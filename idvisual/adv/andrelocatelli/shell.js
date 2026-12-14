@@ -157,6 +157,63 @@ $('#bSenhaM').onclick=async()=>{
     ['#pa','#pn1','#pn2'].forEach(s=>$(s).value='');$('#cfg').hidden=true;toast('Senha mestra alterada');
     if(window.SYNC&&SYNC.configurado()&&autoOn())SYNC.executar(false).catch(()=>{});
   }catch(e){er.textContent=e.message}};
+/* ---------- ☁ Sincronização e arquivos: resolver erros de dentro do sistema ----------
+   Lista o que a nuvem recusou, o que está só neste aparelho e os maiores arquivos do cofre, com ações:
+   manter só neste aparelho (cancela o envio), voltar a enviar, tentar de novo, baixar uma cópia e apagar de vez. */
+const fmtTam=b=>{const m=b/1048576;return m>=10?Math.round(m)+' MB':m>=.1?(Math.round(m*10)/10+'').replace('.',',')+' MB':Math.max(1,Math.round(b/1024))+' KB'};
+async function desenhaSinc(){
+  const box=$('#sincCorpo');if(!box)return;
+  let arqs=[],clis=[],sem=new Set(),rec=new Set();
+  try{arqs=await COFRE.resumoArquivos();clis=await COFRE.listar();sem=new Set(await SYNC.semNuvem());rec=new Set(SYNC.recusados())}catch(e){}
+  const nomeCli=Object.fromEntries(clis.map(c=>[c.id,c.nome||'(sem nome)'])),R=SYNC.resultado(),porId=new Map(arqs.map(a=>[a.id,a])),msgDe={};
+  R.falhas.forEach(f=>msgDe[f.id]=f.msg);
+  const falhou=new Set([...R.falhas.map(f=>f.id),...rec].filter(id=>porId.has(id)&&!sem.has(id)));
+  const lixo=a=>a.lixeira?'<span class="chp o">na lixeira</span>':'';
+  const linha=(a,acoes,extra)=>`<div class="sl"><div class="n"><b>${esc(nomeCli[a.cid]||'(cliente removido)')}</b> — ${esc(a.nome)} <span class="chp">${fmtTam(a.tamanho)}</span>${lixo(a)}${sem.has(a.id)?'<span class="chp o">só neste aparelho</span>':''}${extra?'<small>'+esc(extra)+'</small>':''}</div><div class="ac">${acoes.map(([k,t,c])=>`<button type="button" class="${c||'sec'} mini" data-sa="${k}" data-id="${esc(a.id)}">${t}</button>`).join('')}</div></div>`;
+  const rodando=SYNC.rodando(),cfg=SYNC.configurado();
+  let h='';
+  /* estado */
+  if(!cfg)h+='<div class="sinc-err">A nuvem não está ativa neste modo (demonstração ou sem projeto Supabase). Os arquivos abaixo existem só neste aparelho.</div>';
+  else if(rodando)h+='<p>Sincronizando agora…</p>';
+  else if(R.erro)h+='<div class="sinc-err"><b>Último erro:</b> '+esc(R.erro)+'</div>';
+  else if(R.em)h+='<p style="margin:6px 0">'+(R.falhas.length?'⚠ ':'✔ ')+'Última sincronização às '+new Date(R.em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+(R.falhas.length?' — '+R.falhas.length+' arquivo(s) não subiram.':'.')+'</p>';
+  else h+='<p style="margin:6px 0;color:var(--mut)">Ainda não sincronizou neste aparelho desde que a página abriu.</p>';
+  if(cfg)h+='<div class="linha"><button type="button" id="sincGo"'+(rodando?' disabled':'')+'>☁ '+(R.erro||R.falhas.length?'Tentar de novo':'Sincronizar agora')+'</button>'+(R.erro?'<button type="button" class="sec" id="sincRel">Entrar na nuvem de novo</button>':'')+'</div><small style="color:var(--mut);display:block;margin-top:6px">Depois de resolver um arquivo abaixo, a sincronização roda sozinha. Os erros que não forem de arquivo aparecem em “Último erro”.</small>';
+  /* 1) não subiram */
+  const L1=[...falhou].map(id=>porId.get(id));
+  h+='<div class="sinc-h">Arquivos que não subiram para a nuvem</div>';
+  h+=L1.length?L1.map(a=>linha(a,[['aqui','Manter só neste aparelho'],['tenta','Tentar de novo'],['baixa','Baixar cópia'],['apaga','Apagar de vez','perigo']],msgDe[a.id]?msgDe[a.id].replace(/\s*\[original:.*$/,''):'A nuvem recusou este arquivo (tamanho).')).join(''):'<p style="margin:4px 0;color:var(--mut)">Nenhum.</p>';
+  /* 2) só neste aparelho */
+  const L2=[...sem].filter(id=>porId.has(id)).map(id=>porId.get(id));
+  h+='<div class="sinc-h">Mantidos só neste aparelho (não vão para a nuvem)</div>';
+  h+=L2.length?L2.map(a=>linha(a,[['volta','Voltar a enviar'],['baixa','Baixar cópia'],['apaga','Apagar de vez','perigo']])).join(''):'<p style="margin:4px 0;color:var(--mut)">Nenhum.</p>';
+  /* 3) maiores arquivos do cofre */
+  const L3=arqs.filter(a=>!falhou.has(a.id)&&!sem.has(a.id)).sort((a,b)=>b.tamanho-a.tamanho).slice(0,8);
+  h+='<div class="sinc-h">Maiores arquivos do cofre</div><small style="color:var(--mut)">Inclui os da lixeira: “Excluir” no cliente só manda o arquivo para a lixeira, ele continua ocupando espaço aqui.</small>';
+  h+=L3.length?L3.map(a=>linha(a,[['aqui','Manter só neste aparelho'],['baixa','Baixar cópia'],['apaga','Apagar de vez','perigo']],a.lixeira?'Na lixeira: não é enviado à nuvem enquanto ficar lá.':'')).join(''):'<p style="margin:4px 0;color:var(--mut)">Nenhum arquivo no cofre.</p>';
+  box.innerHTML=h;
+}
+async function abreSinc(){$('#mSinc').hidden=false;await desenhaSinc()}
+window.abreSinc=abreSinc;
+const rodaSincDepois=()=>{if(window.SYNC&&SYNC.configurado()&&!COFRE.demo)SYNC.executar(false).catch(()=>{})};
+$('#sincCorpo').onclick=async e=>{
+  const g=e.target.closest('#sincGo'),r=e.target.closest('#sincRel'),b=e.target.closest('[data-sa]');
+  if(g){g.disabled=true;try{await SYNC.executar(true)}catch(x){toast('Erro: '+(x&&x.message||x))}desenhaSinc();return}
+  if(r){try{await SYNC.sair();await SYNC.executar(true)}catch(x){toast('Erro: '+(x&&x.message||x))}desenhaSinc();return}
+  if(!b)return;const id=b.dataset.id,a=(await COFRE.resumoArquivos()).find(z=>z.id===id),nm=a?a.nome+' ('+fmtTam(a.tamanho)+')':'este arquivo';
+  try{
+    if(b.dataset.sa==='aqui'){await SYNC.manterSoAqui(id);toast('Pronto: o arquivo fica só neste aparelho e não dá mais erro.');await desenhaSinc();rodaSincDepois()}
+    else if(b.dataset.sa==='volta'){await SYNC.voltarAEnviar(id);toast('O arquivo volta a ser enviado na próxima sincronização.');await desenhaSinc();rodaSincDepois()}
+    else if(b.dataset.sa==='tenta'){await SYNC.voltarAEnviar(id);toast('Tentando enviar de novo…');await desenhaSinc();rodaSincDepois()}
+    else if(b.dataset.sa==='baixa'){const bl=await COFRE.lerArquivo(id);if(!bl)return toast('Arquivo não encontrado.');const u=document.createElement('a');u.href=URL.createObjectURL(bl);u.download=a?a.nome:'arquivo';document.body.appendChild(u);u.click();setTimeout(()=>{URL.revokeObjectURL(u.href);u.remove()},4000)}
+    else if(b.dataset.sa==='apaga'){
+      if(!confirm('Apagar DE VEZ '+nm+'?\n\nO arquivo some deste aparelho e da nuvem e NÃO pode ser restaurado. Se ele também estiver em outro aparelho, apague lá também (senão ele volta).'))return;
+      const x=await SYNC.apagarArquivo(id);toast('Arquivo apagado'+(x.nuvem?' (aqui e na nuvem).':' (só havia neste aparelho ou a nuvem não está conectada).'));await desenhaSinc();rodaSincDepois()}
+  }catch(x){toast(x&&x.message||String(x));desenhaSinc()}};
+$('#sincX').onclick=()=>$('#mSinc').hidden=true;
+$('#mSinc').onclick=e=>{if(e.target.id==='mSinc')$('#mSinc').hidden=true};
+if(window.SYNC)SYNC.aoMudarEstado(t=>{if(!$('#mSinc').hidden&&(t==='fim'||t==='erro'))desenhaSinc()});
+$('#cfgSincTela').onclick=()=>{$('#cfg').hidden=true;abreSinc()};
 /* o ☁ gira enquanto sincroniza */
 new MutationObserver(()=>{const t=($('#stNuvem').textContent||'');$('#bNuvem').classList.toggle('gira',/^Sincronizando/.test(t))}).observe($('#stNuvem'),{childList:true,characterData:true,subtree:true});
 /* o olho vale também para as telas em quadro (financeiro etc.) */

@@ -5,7 +5,14 @@
 const b64=b=>COFRE.raw.b64(b),deb64=s=>COFRE.raw.deb64(s);
 const ab=x=>x instanceof ArrayBuffer?x:(x&&x.buffer?x.buffer.slice(x.byteOffset,x.byteOffset+x.byteLength):x);
 
-const RECUSADOS=new Map();
+/* arquivos que a nuvem recusou por tamanho: lembrados também entre aberturas da página (localStorage), para não reenviar 100 MB a cada vez.
+   Só tenta de novo se o tamanho mudar ou se você pedir ("Tentar de novo" na tela de sincronização). */
+const RKEY='sync.recusados';
+const RECUSADOS=new Map();try{const j=JSON.parse(localStorage.getItem(RKEY)||'{}');for(const k in j)RECUSADOS.set(k,j[k])}catch(e){}
+const salvaRec=()=>{try{const o={};RECUSADOS.forEach((v,k)=>o[k]=v);localStorage.setItem(RKEY,JSON.stringify(o))}catch(e){}};
+/* arquivos que você escolheu manter SÓ neste aparelho (não sobem para a nuvem). Fica em 'meta' (não sincroniza, mas vai no backup). */
+async function lerSemNuvem(){try{const x=await COFRE.raw.get('meta','semnuvem');return new Set((x&&x.v)||[])}catch(e){return new Set()}}
+async function gravaSemNuvem(s){await COFRE.raw.put('meta',{k:'semnuvem',v:[...s]})}
 /* ---------- algoritmo (independe do tipo de nuvem): T = transporte ---------- */
 async function sincronizar(T,prog){
   const R=COFRE.raw,st={subiu:0,baixou:0},say=t=>prog&&prog(t);let forca=false;
@@ -41,15 +48,20 @@ async function sincronizar(T,prog){
 
   say('Arquivos…');
   const remA=new Map((await T.listar('arquivos')).map(d=>[d.id,d]));
+  const semNuvem=await lerSemNuvem(),resumo=new Map((await COFRE.resumoArquivos()).map(a=>[a.id,a]));
   for(const x of [...remA.values()])if(morto.has(x.cid)){if(T.apagar)await T.apagar('arquivos',x.id,true);remA.delete(x.id)}
   for(const l of await R.todos('arquivos')){
     if(!l.u){l.u=Date.now();await R.put('arquivos',l)}
     const r=remA.get(l.id);remA.delete(l.id);
+    /* arquivo na lixeira que nunca chegou à nuvem: não há por que enviar (se for restaurado, sobe na próxima sincronização) */
+    if(!r&&resumo.get(l.id)&&resumo.get(l.id).lixeira){(st.lixeira=st.lixeira||[]).push(l.id);continue}
+    /* arquivo que você mandou manter só neste aparelho */
+    if(!r&&semNuvem.has(l.id)){(st.locais=st.locais||[]).push(l.id);continue}
     if(!r||forca){say('Enviando arquivo…');const tam=ab(l.d.ct).byteLength;
       /* arquivo que a nuvem já recusou por tamanho nesta sessão: não reenvia tudo a cada sincronização (tenta de novo ao recarregar a página) */
       const rec=RECUSADOS.get(l.id);if(rec&&rec.tam===tam){(st.falhas=st.falhas||[]).push({id:l.id,cid:l.cid,mb:Math.round(tam/1048576*10)/10,msg:rec.msg});continue}
       try{await T.blobPut(l.id,new Uint8Array(ab(l.d.ct)));await T.gravar('arquivos',{id:l.id,cid:l.cid,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
-      catch(e){const msg=explica((e&&e.message)||String(e));if(/MAIOR que o limite/.test(msg))RECUSADOS.set(l.id,{tam,msg});(st.falhas=st.falhas||[]).push({id:l.id,cid:l.cid,mb:Math.round(tam/1048576*10)/10,msg})}}   /* um arquivo que não sobe não trava o resto da sincronização */
+      catch(e){const msg=explica((e&&e.message)||String(e));if(/MAIOR que o limite/.test(msg)){RECUSADOS.set(l.id,{tam,msg});salvaRec()}(st.falhas=st.falhas||[]).push({id:l.id,cid:l.cid,mb:Math.round(tam/1048576*10)/10,msg})}}   /* um arquivo que não sobe não trava o resto da sincronização */
     else if((r.u||0)<l.u){await T.gravar('arquivos',{...r,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
     else if((r.u||0)>l.u){await R.put('arquivos',{...l,u:r.u,h:{iv:r.hiv,ct:deb64(r.hct).buffer}});st.baixou++}
   }
@@ -107,7 +119,7 @@ async function transporteSupabase(entrar){
 }
 
 /* ---------- controle (botão, status, automático) ---------- */
-let T=null,rodando=false,agenda=null,ultima=0,passo='';const ouvintes=[];
+let T=null,rodando=false,agenda=null,ultima=0,passo='',ultimo={falhas:[],erro:null,locais:[],em:0};const ouvintes=[];
 const emite=(tipo,x)=>ouvintes.forEach(f=>{try{f(tipo,x)}catch(e){}});
 /* traduz o erro cru do Supabase para algo que dá para agir em cima (o texto original vai junto) */
 function explica(msg){msg=String(msg||'');const m=msg.toLowerCase();let t='';
@@ -125,13 +137,30 @@ const SYNC={
   aoMudarEstado:f=>ouvintes.push(f),
   usarTransporte:t=>{T=t},
   ultima:()=>ultima,
+  /* o que a última sincronização deste aparelho encontrou: arquivos recusados, erro, arquivos só neste aparelho */
+  resultado:()=>ultimo,
+  rodando:()=>rodando,
+  semNuvem:async()=>[...await lerSemNuvem()],
+  recusados:()=>[...RECUSADOS.keys()],
+  /* "cancelar o envio": o arquivo continua neste aparelho (e no backup), mas deixa de subir para a nuvem e de dar erro */
+  async manterSoAqui(id){const s=await lerSemNuvem();s.add(id);await gravaSemNuvem(s);RECUSADOS.delete(id);salvaRec();ultimo={...ultimo,falhas:ultimo.falhas.filter(f=>f.id!==id)}},
+  /* volta a enviar (e esquece que a nuvem já tinha recusado, para tentar de novo) */
+  async voltarAEnviar(id){const s=await lerSemNuvem();s.delete(id);await gravaSemNuvem(s);RECUSADOS.delete(id);salvaRec()},
+  /* apaga de vez: primeiro na nuvem (se houver login), depois aqui. Se a nuvem falhar, NADA é apagado aqui (senão o arquivo voltaria na próxima sincronização). */
+  async apagarArquivo(id){
+    let t=T;if(!t&&SYNC.configurado()){try{t=await transporteSupabase(false)}catch(e){t=null}}
+    let nuvem=false;
+    if(t){try{await t.apagar('arquivos',id,true);nuvem=true}catch(e){throw new Error('Não consegui apagar da nuvem, então não apaguei aqui: '+explica((e&&e.message)||String(e)))}}
+    await COFRE.apagarArquivoDefinitivo(id);
+    const s=await lerSemNuvem();if(s.delete(id))await gravaSemNuvem(s);RECUSADOS.delete(id);salvaRec();ultimo={...ultimo,falhas:ultimo.falhas.filter(f=>f.id!==id)};
+    return{nuvem}},
   /* entrar=true abre a janelinha de login (clique do usuário) */
   async executar(entrar){
     if(rodando)return null;rodando=true;passo='';emite('inicio');
     try{
       if(!T||T.__sb){const t=await transporteSupabase(!!entrar);if(!t){emite('fim',{precisaEntrar:true});return null}t.__sb=true;T=t}
-      const st=await sincronizar(T,x=>{passo=x;emite('prog',x)});ultima=Date.now();emite('fim',st);return st;
-    }catch(e){if(e&&e.message&&e.message!=='SEM_CONFIG'&&!e.__ex){e.message=explica(e.message)+(passo?' (etapa: '+passo.replace(/…$/,'')+')':'');e.__ex=1}emite('erro',e);throw e}finally{rodando=false}
+      const st=await sincronizar(T,x=>{passo=x;emite('prog',x)});ultima=Date.now();ultimo={falhas:st.falhas||[],erro:null,locais:st.locais||[],em:ultima};emite('fim',st);return st;
+    }catch(e){if(e&&e.message&&e.message!=='SEM_CONFIG'&&!e.__ex){e.message=explica(e.message)+(passo?' (etapa: '+passo.replace(/…$/,'')+')':'');e.__ex=1}ultimo={...ultimo,erro:(e&&e.message)||String(e),em:Date.now()};emite('erro',e);throw e}finally{rodando=false}
   },
   /* chamado quando algo muda no cofre: sincroniza sozinho depois de alguns segundos, se já houver login */
   agendar(){clearTimeout(agenda);agenda=setTimeout(()=>{if(SYNC.configurado()||T)SYNC.executar(false).catch(()=>{})},4000)},
