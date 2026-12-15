@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="shell-pal.css?v=202612151846"><script src="shell-pal.js?v=202612151846"></script><script src="olho.js?v=202612151846"></script>
 <title>André Locatelli · Advocacia</title>
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e}
@@ -86,12 +86,6 @@ html,body{min-height:100vh}
 .big{display:block;width:100%;text-align:center;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-bottom:3px solid var(--ouro);border-radius:10px;padding:18px 12px;font:600 15px system-ui,sans-serif;cursor:pointer}.big:hover{background:var(--ouro);color:#fff;border-color:var(--ouro)}
 .lg #pw,.lg #pw2{order:0}.lg #entrar{order:2}.lg #lemL{order:1}.lg.salvo #pw,.lg.salvo #pw2{display:none}.lg.salvo #entrar{order:1}.lg.salvo #lemL{order:2;opacity:0;transition:opacity .15s;justify-content:center;margin:10px 0 0}.lg.salvo:hover #lemL,.lg.salvo:focus-within #lemL{opacity:1}.lg #pw2{display:none}.lg.novo #pw2{display:block}.lg.novo #lemL{order:1}
 .lg .erro{order:3;text-align:center;margin-top:10px}.lg .lnk{order:4;text-align:center;margin-top:8px}.lg .lnk a,.lg .lnk label{color:var(--ouro2);cursor:pointer;font-size:13px;text-decoration:underline}
-.topo{background:#1f1d16;color:#e8e3d3;display:flex;align-items:center;gap:4px;padding:0 14px;position:sticky;top:0;z-index:20;flex-wrap:wrap}
-.topo .lgb{all:unset;cursor:pointer;padding:8px 12px 8px 0;display:flex}.topo .lgb img{height:30px;display:block}.topo .lgb:hover{opacity:.8}
-.topo button.m{all:unset;cursor:pointer;padding:15px 14px;color:#d6d1c0;display:flex;gap:7px;align-items:center;border-bottom:3px solid transparent}.topo button.m:hover{background:rgba(255,255,255,.06)}.topo button.m.on{color:var(--ouro);border-bottom-color:var(--ouro);font-weight:700}.topo .sp{flex:1}
-@media(max-width:1180px){.topo button.m{padding:15px 8px;gap:5px}.topo{padding:0 8px}}
-@media(max-width:1060px){.topo button.m .tx{display:none}.topo button.m{padding:15px 6px}.topo button.m[data-v=pdf],.topo button.m[data-v=site]{padding:15px 7px}}
-.topo .ib{all:unset;cursor:pointer;padding:8px 10px;border-radius:8px;color:#d6d1c0;font-size:17px;display:inline-flex;align-items:center}.topo .ib:hover{background:rgba(255,255,255,.08)}.topo .ib svg{display:block}.topo .sair{font-size:12px;color:#a39f90}
 #bNuvem.gira{animation:gi .8s linear infinite}@keyframes gi{to{transform:rotate(360deg)}}#bNuvem.auto{position:relative}#bNuvem.auto::after{content:"";position:absolute;right:5px;top:6px;width:7px;height:7px;border-radius:50%;background:#4cd964}
 .shm{padding:18px max(16px,env(safe-area-inset-left,0px)) 70px;max-width:1300px;margin:0 auto}
 .view{display:none}.view.on{display:block}
@@ -153,8 +147,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 .gh{display:flex;gap:6px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;cursor:pointer;color:var(--ouro2);font-weight:700;padding:8px 4px 5px;margin-top:6px}
 .gh.g1{text-transform:uppercase;letter-spacing:.05em;font-size:12px}.gh.g2{font-size:12px;padding-left:14px;color:var(--mut);margin-top:2px;border-bottom-style:dashed}
 .gh i{margin-left:auto;font-style:normal;background:var(--sel);color:var(--ouro2);border-radius:10px;padding:0 8px;font-size:11px}.gh .gs{width:12px;color:var(--mut)}
-.topo .bdg{display:inline-block;min-width:17px;padding:0 5px;margin-left:4px;border-radius:9px;background:#b3261e;color:#fff;font-size:11px;line-height:17px;text-align:center}
-</style></head><script>try{if(/[?&]demo=1/.test(location.search)||sessionStorage.getItem("demo")==="1"){document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
+</style><link rel="stylesheet" href="shell-v3.css?v=202612151846"></head><script>try{if(/[?&]demo=1/.test(location.search)||sessionStorage.getItem("demo")==="1"){document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
 <body>
 
 <section id="login" hidden>
@@ -172,26 +165,37 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 </section>
 
 <div id="shell" hidden>
- <div class="topo" id="topo">
-  <button class="lgb" id="logoB" title="Tela inicial"><img src="perfis/andrelocatelli/logo.png" alt=""></button>
-  <button class="ib" id="bOlho" title="Mostrar / ocultar dados dos clientes" aria-label="Mostrar ou ocultar dados"></button>
-  <button class="m on" data-v="painel">🏠 Painel</button>
-  <button class="m" data-v="clientes">👥 Meus clientes</button>
-  <button class="m" data-v="fin">💰 Financeiro</button>
-  <button class="m" data-v="modelos">📄 Modelos</button>
-  <button class="m" data-v="certidoes">📑 Certidões</button>
-  <button class="m" data-v="proc">⚖️ Processos <span class="bdg" id="bdgProc" hidden></span></button>
-  <button class="m" data-v="esc">🏢 Escritório</button>
-  <button class="m" data-v="pdf" title="Ferramentas PDF">🧰<span class="tx"> PDF</span></button>
-  <button class="m" data-v="site" title="Site do escritório">🌐<span class="tx"> Site</span></button>
-  <span class="sp"></span>
-  <span id="barraCofre" style="display:contents">
-   <span id="stNuvem" style="font-size:11px;color:#a39f90;margin-right:2px"></span>
-   <button class="ib" id="bNuvem" title="Sincronizar com a nuvem agora">☁</button>
-   <button class="ib" id="bCfg" title="Configurações: senha, sincronização, backup">⚙</button>
-   <button class="ib sair" id="bLock">Sair 🔒</button>
-  </span>
- </div>
+ <header class="top" id="hdr3"><div class="in">
+   <button type="button" class="mark" id="logoB" title="Voltar à tela de entrada" aria-label="Voltar à tela de entrada"><img src="perfis/andrelocatelli/logo.png" alt=""></button>
+   <div class="tit"><h1>André Locatelli</h1><small>Advocacia · OAB/GO 73.211 · sistema do escritório</small></div>
+   <div class="esp"></div>
+   <div class="xhr">
+    <button type="button" class="xsrch" id="xsrch" aria-label="Buscar cliente, processo, tela ou ação" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Buscar cliente, processo, tela ou ação</span><i class="xkb xk">Ctrl+K</i></button>
+    <button type="button" class="xhb" id="xbell" aria-label="Avisos" aria-haspopup="dialog" aria-expanded="false" aria-controls="xpop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21a2 2 0 0 0 4 0"/></svg><span class="xbd" id="xbd" hidden>0</span></button>
+    <button type="button" class="xhb" id="xhelp" aria-label="Central de ajuda" aria-haspopup="dialog" aria-expanded="false" aria-controls="xpop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg></button>
+    <button type="button" class="xhb" id="xcfg" aria-label="Configurações" aria-haspopup="dialog" aria-expanded="false" aria-controls="xpop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></button>
+   </div>
+  </div></header>
+ <main class="m3">
+  <section class="bar" aria-label="Módulos do sistema">
+   <div class="strip">
+    <div class="topo" id="topo" role="tablist" aria-label="Módulos">
+    <button type="button" class="m ic on" data-v="painel" data-tip="Painel" aria-label="Painel" role="tab"><span class="ico ico-min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/><rect x="14" y="12" width="7" height="9" rx="1.6"/><rect x="3" y="16" width="7" height="5" rx="1.6"/></svg></span><span class="ico ico-vis" aria-hidden="true">🏠</span></button>
+    <button type="button" class="m ic" data-v="clientes" data-tip="Meus clientes" aria-label="Meus clientes" role="tab"><span class="ico ico-min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/><path d="M16 5.5a3 3 0 0 1 0 5.5M18 14.5c2 .7 3 2.5 3 5.5"/></svg></span><span class="ico ico-vis" aria-hidden="true">👥</span></button>
+    <button type="button" class="m ic" data-v="fin" data-tip="Financeiro" aria-label="Financeiro" role="tab"><span class="ico ico-min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M14.6 9.3c-.5-.8-1.4-1.3-2.6-1.3-1.4 0-2.5.8-2.5 2 0 2.6 5 1.5 5 4.1 0 1.2-1.1 2-2.6 2-1.2 0-2.1-.5-2.6-1.3M12 6.4V8M12 16v1.6"/></svg></span><span class="ico ico-vis" aria-hidden="true">💰</span></button>
+    <button type="button" class="m ic" data-v="modelos" data-tip="Modelos" aria-label="Modelos" role="tab"><span class="ico ico-min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span><span class="ico ico-vis" aria-hidden="true">📄</span></button>
+    <button type="button" class="m ic" data-v="certidoes" data-tip="Certidões" aria-label="Certidões" role="tab"><span class="ico ico-min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/></svg></span><span class="ico ico-vis" aria-hidden="true">📑</span></button>
+    <button type="button" class="m ic" data-v="proc" data-tip="Processos" aria-label="Processos" role="tab"><span class="ico ico-min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M5 21h14M6 7h12"/><path d="M6 7l-3 7a3 3 0 0 0 6 0zM18 7l-3 7a3 3 0 0 0 6 0z"/></svg></span><span class="ico ico-vis" aria-hidden="true">⚖️</span><span class="bdg" id="bdgProc" hidden></span></button>
+    <button type="button" class="m ic" data-v="esc" data-tip="Escritório" aria-label="Escritório" role="tab"><span class="ico ico-min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2M10 21v-3h4v3"/></svg></span><span class="ico ico-vis" aria-hidden="true">🏢</span></button>
+    <button type="button" class="m ic" data-v="pdf" data-tip="PDF" aria-label="PDF" role="tab"><span class="ico ico-min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".55"/></svg></span><span class="ico ico-vis" aria-hidden="true">🧰</span></button>
+    <button type="button" class="m ic" data-v="site" data-tip="Site" aria-label="Site" role="tab"><span class="ico ico-min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/></svg></span><span class="ico ico-vis" aria-hidden="true">🌐</span></button>
+    </div>
+    <button type="button" class="ic olho" id="bOlho" aria-label="Mostrar ou ocultar dados" aria-pressed="true" data-tip="Mostrar ou ocultar dados"></button>
+   </div>
+   <div class="cur" aria-live="polite"><span class="k" id="curK">01 / 09</span><b id="curN">Painel</b><span id="curD"></span></div>
+  </section>
+  <div class="win" id="win"><div class="chrome"><i></i><i></i><i></i><em id="wTit">Meu trabalho › Painel</em></div>
+  <div class="wbody">
  <div class="shm">
   <section class="view on" id="v-painel">
    <div class="card" id="hAviso" style="background:var(--sel);border-color:var(--ouro);display:flex;align-items:center;gap:10px"><span id="hAvTxt" style="flex:1">Carregando…</span><button type="button" class="sec mini" id="bOrg" title="Organizar o painel" aria-pressed="false">🔒</button></div>
@@ -260,7 +264,15 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
  <section class="view" id="v-pdf"><iframe class="fr" id="fr-pdf" data-src="pdf.html?emb=1" title="Ferramentas PDF"></iframe></section>
  <section class="view" id="v-site"><iframe class="fr" id="fr-site" data-src="site.html?emb=1" title="Site do escritório"></iframe></section>
  <section class="view" id="v-changelog"><iframe class="fr" id="fr-cl" data-src="changelog.html?emb=1" title="Changelog"></iframe></section>
- <button class="cl" id="bCl" title="Changelog">🕘 Changelog</button>
+ </div></div>
+ </main>
+ <footer class="rod3">
+  <div class="xctl" role="group" aria-label="Controles">
+   <span id="barraCofre" style="display:contents"><button class="ib" id="bNuvem" title="Sincronizar com a nuvem agora" aria-label="Sincronizar com a nuvem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4.5 4.5 0 1 1 .9-8.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18z"/></svg></button><span id="stNuvem"></span><button class="ib" id="bCfg" title="Configurações: senha, sincronização, backup" aria-label="Configurações do cofre" hidden>⚙</button><button id="bLock" type="button" hidden aria-hidden="true" tabindex="-1">Sair</button></span>
+   <button class="cl" id="bCl" title="Changelog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Changelog</span></button>
+  </div>
+  <span class="esp">Os dados dos clientes ficam criptografados neste aparelho. O botão Sair fica na engrenagem. <i class="kb2 xk">Ctrl+K</i> abre a busca.</span>
+ </footer>
 </div>
 
 <div class="modal" id="cfg" hidden><div class="box"><h3>⚙ Configurações</h3><small style="color:var(--mut)">Cofre criptografado</small>
@@ -277,20 +289,28 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
  <div class="modal" id="mSinc" hidden><div class="box" style="width:min(760px,100%)"><h3>☁ Sincronização e arquivos</h3><div id="sincCorpo"></div><div class="linha" style="margin-top:14px;justify-content:flex-end"><button class="sec" id="sincX">Fechar</button></div></div></div>
 
 <div id="trava" hidden><span id="travaT"></span><div id="travaNovo"></div><div id="travaAbrir"></div><input id="s0"><input id="s1"><input id="s2"><button id="bTrava"></button><label id="lbImp0"></label></div>
+<div class="xov" id="xpal" hidden><div class="xpal" role="dialog" aria-modal="true" aria-label="Busca rápida">
+  <div class="xin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="xq" type="text" role="combobox" aria-expanded="true" aria-controls="xl" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Buscar cliente, processo, tela ou ação" aria-label="Buscar cliente, processo, tela ou ação"><span class="xkl">Esc</span></div>
+  <div class="xlist" id="xl" role="listbox" aria-label="Resultados"></div>
+  <div class="xft"><span>↑ ↓ navegar</span><span>Enter abrir</span><span>Esc fechar</span></div>
+</div></div>
+<div class="xpop" id="xpop" role="dialog" aria-label="Painel" tabindex="-1" hidden></div>
+<div id="tip" role="tooltip"></div>
 <div class="toast" id="toast"></div>
 <script src="gerador/ocr/tesseract.min.js"></script>
 <script src="gerador/ocr/pdf.min.js"></script>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="gerador/sexo.js?v=202612142014"></script>
-<script src="gerador/extrair.js?v=202612142014"></script>
-<script src="cofre/cofre.js?v=202612142014"></script>
-<script src="cofre/supabase-config.js?v=202612142014"></script>
-<script src="cofre/sync.js?v=202612142014"></script>
-<script src="clientes/marcas.js?v=202612142014"></script>
+<script src="gerador/sexo.js?v=202612151846"></script>
+<script src="gerador/extrair.js?v=202612151846"></script>
+<script src="cofre/cofre.js?v=202612151846"></script>
+<script src="cofre/supabase-config.js?v=202612151846"></script>
+<script src="cofre/sync.js?v=202612151846"></script>
+<script src="clientes/marcas.js?v=202612151846"></script>
 <script>window.SHELL=true</script>
-<script src="clientes/clientes.js?v=202612142014"></script>
+<script src="clientes/clientes.js?v=202612151846"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="processos/nucleo.js?v=202612142014"></script>
-<script src="shell.js?v=202612142014"></script>
+<script src="processos/nucleo.js?v=202612151846"></script>
+<script src="shell.js?v=202612151846"></script>
+<script src="shell-v3.js?v=202612151846"></script>
 </body></html>

@@ -26,4 +26,13 @@ window.DEMO_SEED=async function(){
   ];
   for(const c of C){await COFRE.salvar(c,{semHistorico:true})}
   await COFRE.salvarAvulsos([{id:id(),v:350,d:d(-2),o:'Consulta avulsa — cliente fictício'},{id:id(),v:200,d:d(-9),o:'Elaboração de requerimento'}]);
+  /* despesas fictícias (Financeiro): custas, cartório, deslocamento… — só na demonstração */
+  await COFRE.salvarDespesas([
+    {id:id(),d:d(-3),o:'Deslocamento — audiência em Goiânia',v:140,cat:'Deslocamento'},
+    {id:id(),d:d(-6),o:'Custas da apelação',v:320,cat:'Custas judiciais',cid:C[1].id},
+    {id:id(),d:d(-12),o:'Certidões e autenticações',v:88,cat:'Cartório e certidões'},
+    {id:id(),d:d(-20),o:'Anuidade e taxas',v:290,cat:'Taxas e anuidades'},
+    {id:id(),d:d(-38),o:'Assinatura do sistema de prazos',v:129.9,cat:'Programas e assinaturas'},
+    {id:id(),d:d(-47),o:'Custas iniciais',v:210,cat:'Custas judiciais',cid:C[0].id},
+    {id:id(),d:d(-71),o:'Cópias e correios',v:64.5,cat:'Correios e cópias'}]);
 };
