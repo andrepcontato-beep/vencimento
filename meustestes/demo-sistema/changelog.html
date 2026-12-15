@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Changelog · André Locatelli</title>
+<style>
+:root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e}
+@media (prefers-color-scheme: dark){:root{--ouro2:#d9b866;--bg:#17160f;--card:#211f17;--tx:#ece8dc;--mut:#a39f90;--bd:#3a372b;--up:#27241a;--okbg:#1d2a1b;--sel:#2c2717;--warn:#3a3217;--warnbd:#8a7424;--red:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 system-ui,Segoe UI,Arial,sans-serif}
+header{padding:10px max(16px,env(safe-area-inset-left,0px));border-bottom:2px solid var(--ouro);background:var(--card);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header img{height:38px}header h1{font-size:17px;margin:0}header small{display:block;color:var(--mut);font-size:12px}
+header .esp{flex:1}header a.vt{color:var(--ouro2);text-decoration:none;font-weight:600}
+main{padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:1300px;margin:auto}
+.cols{display:grid;grid-template-columns:minmax(300px,460px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:14px}
+.card h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ouro2);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.card h2 .esp{flex:1}
+.srvc:not(.aberto) .ed,.srvc:not(.aberto) .mkx{display:none!important}
+label{display:block;font-size:12px;color:var(--mut);margin:8px 0 2px}
+input[type=text],input[type=password],input[type=date],input[type=search],select,textarea{width:100%;padding:7px 8px;border:1px solid var(--bd);border-radius:6px;font:inherit;background:var(--card);color:var(--tx)}
+textarea{min-height:64px;resize:vertical}
+button,.btn{background:var(--ouro);color:#fff;border:0;border-radius:7px;padding:8px 13px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button.sec,.btn.sec{background:var(--card);color:var(--ouro2);border:1px solid var(--ouro)}
+button.mini{padding:4px 9px;font-size:12px}button.perigo{background:var(--card);color:var(--red);border:1px solid var(--red)}
+button:disabled{opacity:.45;cursor:not-allowed}[hidden]{display:none!important}
+.linha{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}@media(max-width:560px){.g2{grid-template-columns:1fr}}
+/* lista */
+.item{display:block;width:100%;text-align:left;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:9px 11px;margin-bottom:7px;font-weight:400;cursor:pointer}
+.item b{display:block;font-size:14px}.item span{font-size:12px;color:var(--mut)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:13px}.cal .dw{font-size:11px;color:var(--mut);padding:2px 0}
+.cal button{all:unset;cursor:pointer;padding:6px 0;border-radius:6px;position:relative}.cal button:hover{background:rgba(0,0,0,.06)}
+.cal .hj{outline:1px solid var(--ouro2)}.cal .tem{background:var(--ouro2);color:#fff;font-weight:700}.cal .sel{box-shadow:0 0 0 2px #222 inset}.cal sup{font-size:9px;margin-left:1px}
+.calh{display:flex;align-items:center;gap:6px;margin-bottom:8px;font-weight:700}.calh span{flex:1;text-align:center;text-transform:capitalize}
+.avs{font-size:13px;margin:0 0 10px;padding:8px 10px;border-radius:8px;background:rgba(184,134,11,.12)}.avs div{padding:2px 0}.avs a{color:inherit;cursor:pointer;text-decoration:underline}
+body.blur #cal .dppn{filter:blur(7px);user-select:none;-webkit-user-select:none}
+.itemw{position:relative}body.blur #lista .item span,body.blur #painel .card>*:not(h2):not(.mkw){filter:blur(7px);user-select:none;-webkit-user-select:none}
+.itemw{position:relative}.itemw .item{margin-bottom:7px}.mk{position:absolute;left:11px;top:9px;display:flex;gap:5px;align-items:center}.mk svg{display:block;width:20px;height:20px}.item.on+.mk{left:14px}body.blur .mk .mki{filter:blur(4px)}.mkop{padding:3px;border:1px solid transparent;border-radius:50%;background:none;cursor:pointer;display:inline-flex}.mkop:hover{border-color:var(--ouro2)}.mkop svg{width:34px;height:34px;display:block}#mkMenu{margin-top:4px;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px;display:flex;gap:6px;flex-wrap:wrap;}#mkMenu[hidden]{display:none}.mkc{position:relative;display:inline-flex}.mkc svg{width:30px;height:30px;display:block}.mkx{position:absolute;top:-6px;right:-6px;width:16px;height:16px;padding:0;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--red);font-size:12px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}body.blur .mkc svg{filter:blur(4px)}
+.zap{position:static;flex:none;width:20px;height:20px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}.item.cz b{padding-left:var(--pl)}.zap:hover{background:#1ebe5b}
+.item.on{border-color:var(--ouro);background:var(--sel);border-left:4px solid var(--ouro)}
+.marca{position:relative;min-height:420px}.marca::before{content:'';position:absolute;inset:0;background:url(perfis/andrelocatelli/logo.png) center/auto 70% no-repeat;opacity:.10;pointer-events:none}
+.vazio{color:var(--mut);text-align:center;padding:26px 10px;font-size:13px}
+/* tela de senha */
+.trava{max-width:440px;margin:60px auto}
+.aviso{background:var(--warn);border:1px solid var(--warnbd);border-radius:8px;padding:9px 11px;font-size:13px;margin:10px 0}
+.erro{color:var(--red);font-size:13px;margin-top:8px;min-height:18px}
+/* gov */
+.gov{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 10px;align-items:center}
+.gov .k{font-size:12px;color:var(--mut)}.gov .v{font-family:ui-monospace,Consolas,monospace;font-size:15px;word-break:break-all}
+/* arquivos */
+.arq{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--bd)}.arq:first-of-type{border-top:0}
+.arq .ic{width:28px;height:28px;flex:none}.arq .t{flex:1;min-width:0}.arq .t b{display:block;overflow-wrap:anywhere;font-weight:600}.arq .t span{font-size:12px;color:var(--mut)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;background:var(--sel);border:1px solid var(--ouro);color:var(--ouro2);margin-right:5px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:9}.toast.on{opacity:1}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;align-items:start}.duo .card{min-width:0}@media(max-width:1000px){.duo{grid-template-columns:1fr}}
+.tlh{display:flex;flex-wrap:wrap;gap:10px 18px}
+.tl{position:relative;background:var(--sel);border:1px solid var(--ouro);border-radius:10px;padding:7px 26px 7px 11px;font-size:13px;line-height:1.25}.tl b{display:block;font-weight:600;color:var(--ouro2)}.tl small{color:var(--mut);font-size:11px}
+.tl:not(:last-child)::after{content:'›';position:absolute;right:-14px;top:50%;transform:translateY(-52%);color:var(--mut);font-size:18px}
+.tl.atual{background:var(--ouro);border-color:var(--ouro)}.tl.atual b,.tl.atual small{color:#fff}
+.tl .x{position:absolute;top:2px;right:2px;background:none;border:0;color:var(--mut);padding:0 6px;font-size:16px;line-height:1.2;font-weight:400}.tl.atual .x{color:#fff}
+.cats{display:flex;flex-wrap:wrap;gap:6px}.cat{background:var(--card);color:var(--ouro2);border:1px solid var(--bd);border-radius:16px;padding:5px 11px;font-size:12.5px;font-weight:500}.cat:hover{border-color:var(--ouro);background:var(--sel)}
+.hist{border-top:1px solid var(--bd);padding:8px 0;font-size:13px}.hist:first-of-type{border-top:0}.hist .quando{color:var(--mut);font-size:12px}
+.rod{margin:6px 0 30px;font-size:12px;color:var(--mut)}
+.tot{font-size:30px;font-weight:700;color:var(--ouro2);margin:4px 0}.nav{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-weight:700}.nav span{flex:1;text-align:center;font-size:15px}
+table.ent{width:100%;border-collapse:collapse;font-size:13px}table.ent td,table.ent th{padding:6px 8px;border-top:1px solid var(--bd);text-align:left}table.ent th{color:var(--mut);font-size:12px;border-top:0}table.ent td.v,table.ent th.v{text-align:right;white-space:nowrap}
+.bar{height:10px;background:var(--ouro);border-radius:5px;min-width:2px}.mes6{display:grid;grid-template-columns:90px 1fr auto;gap:8px;align-items:center;padding:3px 0;font-size:13px;cursor:pointer}.mes6.on{font-weight:700}
+body.blur .sens{filter:blur(7px);user-select:none;-webkit-user-select:none}
+.dia{font-weight:700;color:var(--ouro2);margin:16px 0 6px;font-size:14px}.dia:first-child{margin-top:0}.cl{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--bd);align-items:flex-start}.dia+.cl{border-top:0}.tg{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--sel);border:1px solid var(--bd);color:var(--ouro2);white-space:nowrap;margin-top:1px}
+.fl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.fl button{all:unset;cursor:pointer;font-size:12.5px;padding:4px 11px;border:1px solid var(--bd);border-radius:16px;background:var(--card)}.fl button.on{border-color:var(--ouro2);background:var(--sel);font-weight:700}
+</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style></head><body>
+<header>
+ <img src="perfis/andrelocatelli/logo.png" alt="">
+ <div><h1>Changelog</h1><small>André Locatelli — Advocacia · melhorias implementadas</small></div>
+ <span class="esp"></span>
+ <a class="vt" href="index.html">← Início</a>
+</header>
+<main>
+ <div class="card"><h2>Melhorias por data</h2>
+  <div class="fl" id="fl"></div>
+  <div id="lista"></div>
+ </div>
+ <p class="rod">Para conferir se o site já está atualizado: Ctrl+F5 e o selo de versão no rodapé do gerador.</p>
+</main>
+<script>
+const CL=[
+{"d": "2026-12-14", "h": "20:14", "t": "Painel: Agenda de hoje mostra o que você agenda na pasta do cliente", "x": "A Agenda de hoje agora traz, além do que vence hoje, o bloco \"Próximos 7 dias\" com os lembretes da aba Agenda do cliente e as anotações da linha do tempo com data futura. Anotação criada com data futura passa a ser tratada como agendamento: aparece no próprio dia, nos próximos 7 dias e no Calendário. Anotação com data de hoje continua sendo só registro do que aconteceu (não vira compromisso)."},
+{"d": "2026-12-14", "h": "20:14", "t": "Painel: Prazos, Audiências e Parados passam a usar as publicações do DJEN", "x": "Antes os quadros ficavam vazios porque o Painel só lia prazos já lançados em Processos. Agora: Prazos judiciais mostra os prazos sugeridos das publicações pendentes (marcados \"sugerido pelo DJEN, ainda não lançado\", nunca lançados sozinhos) e avisa quando há sugerido já vencido ou publicações sem prazo identificado; Audiências previstas lê as audiências citadas nas publicações (próximos 60 dias, com hora e parte); Parados inclui processos assumidos sem publicação no DJEN há mais de 30 dias; a Agenda e o resumo do topo avisam quantas publicações há para revisar. O quadro Audiências previstas entra no layout padrão (e uma vez nos painéis já salvos)."},
+{"d": "2026-12-14", "h": "18:43", "t": "Site: publicar no link do sistema (onrfacil.com.br/escritorio/nome)", "x": "Na aba Site → Privacidade e publicação, o escritório escolhe o nome do link (\"Gerar pelo nome\", \"Ver se está livre\") e clica em Publicar: a página fica em onrfacil.com.br/escritorio/nome. Cada nome tem um dono só, cada conta tem um link, e \"Tirar do ar\" libera o nome. A página de cada cliente roda isolada do cofre e do login do sistema. Precisa da função publicar-site publicada no Supabase (guia: supabase/LEIA-ME-SITE.md); sem ela, o botão avisa. O modo \"meu próprio GitHub\" continua disponível como opção avançada."},
+{"d": "2026-12-14", "h": "18:43", "t": "Site: mapa de localização e endereço em campos", "x": "O endereço agora tem campos separados (logradouro, número, complemento, bairro, cidade, UF e CEP). Há a chave \"Exibir mapa no site\" e o campo \"Coordenadas (latitude, longitude)\", com validação ao vivo. Na página, o visitante vê o botão \"Mostrar mapa\": o OpenStreetMap só é carregado depois do clique. \"Como chegar\" abre a rota no app de mapas dele (Apple Mapas no iPhone). A Política de Privacidade foi atualizada. Também corrigi um erro do editor que fazia o primeiro clique em um botão da prévia ser ignorado logo depois de digitar."},
+{"d": "2026-12-14", "h": "18:43", "t": "Site: baixar a página pronta", "x": "O botão \"Baixar a página pronta (index.html)\" gera um arquivo único com a página pública, para colocar em qualquer hospedagem."},
+{"d": "2026-12-14", "h": "18:43", "t": "Mensagens de erro das funções da nuvem em português", "x": "\"Failed to send a request to the Edge Function\" agora aparece como uma explicação em português, dizendo para conferir a internet e se a função foi publicada no Supabase."},
+{"d": "2026-12-14", "h": "14:47", "t": "Site: apagar o site (pede a senha mestra)", "x": "Na aba Site → Privacidade e publicação, o botão \"Apagar o site…\" pede a senha mestra e apaga o rascunho, as imagens, as solicitações de teste e os dados do GitHub (inclusive o token), inclusive nos aparelhos sincronizados. Se o site estiver no ar, ele é tirado do ar antes; se o GitHub falhar, nada é apagado (há a opção de apagar só o rascunho). Cinco senhas erradas bloqueiam por 30 segundos."},
+{"d": "2026-12-14", "h": "14:47", "t": "Site: publicar na internet (link próprio)", "x": "A aba Site agora gera a página pública e a publica no GitHub Pages: o botão \"Publicar agora\" mostra o link para copiar e abrir, \"Publicar alterações\" atualiza e \"Tirar do ar\" remove. É preciso criar um repositório público e um token do GitHub uma vez (passo a passo na própria aba); o token fica só no cofre criptografado. Os formulários da página abrem o WhatsApp ou o e-mail do escritório com a mensagem pronta e nada é gravado no site. A política de privacidade foi ajustada a isso. Documentos para baixar ainda não vão para a página publicada."},
+{"d": "2026-12-14", "h": "13:20", "t": "Sincronização: tela para resolver erros e arquivos", "x": "Novo painel em ⚙ → \"Problemas de sincronização e arquivos…\" (abre também ao clicar no status vermelho). Mostra o último erro, os arquivos que não subiram e os maiores arquivos do cofre, e permite tentar de novo, manter o arquivo só neste aparelho, voltar a enviar, baixar ou apagar de vez (só apaga aqui depois de confirmar a exclusão na nuvem). Corrigido: arquivo excluído (na lixeira) não fica mais travando a sincronização."},
+{"d": "2026-12-14", "h": "13:20", "t": "Processos: ver por OAB", "x": "Chips no topo da aba Processos para ver tudo separado por OAB (Hoje, Publicações, Carteira, Processos, Prazos e Relatórios), novo relatório \"Por OAB\", campo \"OAB responsável\" no processo e coluna OAB nos CSVs."},
+{"d": "2026-12-14", "h": "13:20", "t": "Novas abas: PDF e Site", "x": "🧰 PDF: 14 ferramentas que rodam no seu navegador, sem enviar arquivo para ninguém. 🌐 Site: editor do site do escritório com prévia em computador e celular, logo, cor e foto de capa; fica guardado no cofre criptografado. Atenção: o Site ainda não publica na internet — por enquanto só \"Aprovar para publicação\"."},
+{"d": "2026-12-14", "h": "11:15", "t": "Clientes", "x": "As abas de matéria só aparecem para as matérias que têm cliente; enquanto nenhum cliente tiver serviço de uma matéria, a aba dela não existe (e, se nenhuma matéria tiver cliente, a barra de abas some e a lista fica como antes). A linha de andamento e serviço sob o nome desceu um pouco, para não encostar nos ícones."},
+{"d": "2026-12-14", "h": "11:15", "t": "Certidões", "x": "TJGO – Projudi foi substituído por dois botões: TJGO – Cível e TJGO – Criminal (certidão criminal incluída)."},
+{"d": "2026-12-14", "h": "00:35", "t": "Clientes", "x": "Matérias: a lista de clientes ganhou abas (como divisórias de fichário) abaixo da busca: Todos, Previdenciário, Família, Sucessões, Penal, Tributário, Trabalhista, Cível, Empresarial e Extrajudicial, cada uma com a quantidade de clientes. Dentro de uma matéria aparecem só os clientes dela, com os serviços sob o nome. Um cliente com serviços em duas matérias aparece nas duas. Na linha \"Filtrar por:\" há agora dois botões fechados por padrão: Ícone (o filtro que já existia, aceita um só) e Serviço (escolha um ou mais serviços da matéria aberta). A busca por nome ou CPF continua valendo dentro da aba. Na aba Serviços do cliente, escolha primeiro a matéria e depois o serviço (ou digite outro). Serviços antigos ficam em Previdenciário. Tudo o que já existia continua igual na aba Todos."},
+{"d": "2026-12-14", "h": "00:35", "t": "Clientes", "x": "Idoso automático: ao informar a data de nascimento, o sistema calcula a idade e marca o cliente como Idoso a partir de 65 anos (conta só anos completos; vale para clientes antigos e acompanha a idade com o tempo). O ícone aparece na lista, no cabeçalho e no filtro, com a idade no texto ao passar o mouse. Nada é gravado: se a data mudar, a marca acompanha."},
+{"d":"2026-12-14","h":"00:03","t":"Clientes","x":"Lista de clientes: os ícones que ficam na frente do nome, ao lado do WhatsApp, ficaram 15% maiores (o WhatsApp acompanhou, para continuarem alinhados). Os ícones do filtro, do cabeçalho do cliente e do cadastro de marcadores não mudaram."},
+{"d":"2026-12-13","h":"23:24","t":"Clientes","x":"Marcadores: ícones 10% maiores (lista, cabeçalho, filtro e cadastro). Nomes novos: Sucessões (era Herança), Penal (era Auxílio-reclusão), Tributário (era Receita Federal) e Divórcio (era Divorciado). Corrigido o ícone do Autismo, que ficava como uma bola em branco quando o filtro estava fechado: o mesmo marcador aparecia várias vezes na página com o mesmo código interno de cor, e a cópia escondida do filtro quebrava as outras. Agora cada cópia tem o seu."},
+{"d":"2026-12-13","h":"16:54","t":"Clientes","x":"Marcadores: entram Herança (dois homens com cifrão) e Divorciado (coração partido); sai o marcador Filiação (árvore), que tinha entrado há pouco. Quem já tinha marcado algum cliente com Filiação não perde nada: ele só deixa de aparecer. Ficam disponíveis: Família, Auxílio-reclusão, Herança e Divorciado, além dos anteriores."},
+{"d":"2026-12-13","h":"16:14","t":"Clientes","x":"Três marcadores novos para colocar no cliente (Serviços → Marcadores): Filiação (pais e filho), Família (retrato da família) e Auxílio-reclusão (algemas). Aparecem na lista, no cabeçalho do cliente e no filtro, como os demais, e ficam salvos no cadastro."},
+{"d":"2026-12-13","h":"03:30","t":"Nuvem","x":"Quando a nuvem recusa um arquivo por tamanho (Supabase gratuito: máximo 50 MB por arquivo), o aviso agora diz QUAL arquivo é (cliente, nome e tamanho) — clique no aviso vermelho para ver a lista — e o sistema não reenvia o mesmo arquivo grande a cada sincronização. O arquivo continua salvo neste aparelho e o resto sincroniza normalmente."},
+{"d":"2026-12-13","h":"03:09","t":"Clientes","x":"Agente de IA no Resumo de cada cliente (no lugar do Checklist de documentos, que foi removido das abas Resumo e Documentos): converse sobre o caso e o histórico fica salvo, criptografado, no cliente. Por padrão só vão serviço, andamentos e datas, sem nome, CPF ou endereço; a caixa \"Incluir dados do cliente\" adiciona nome, profissão, cidade e anotações (nunca CPF, RG, endereço ou telefone). Também: leitura de documentos com IA (opcional): quando o leitor automático não consegue ler algum campo do RG/CNH, do comprovante de endereço ou da certidão, a IA completa só o que faltou e marca para você conferir; CPF que não fecha o dígito verificador é descartado. Tudo vem desligado: ative em ⚙ → Inteligência artificial (precisa da nuvem ☁ e da função publicada no Supabase — veja supabase/LEIA-ME-IA.md). A chave da IA fica só no servidor."},
+{"d":"2026-12-13","h":"01:58","t":"Processos","x":"Corrigido o texto das publicações do DJEN: acentos e símbolos vinham como código (&Ccedil;, &ordf;, &Aacute;…) e agora aparecem normais. As publicações já capturadas são corrigidas sozinhas e a sugestão de prazo é refeita (antes não reconhecia “sentença”)."},
+{"d":"2026-12-13","h":"01:20","t":"Publicação","x":"Processos & DJEN e Escritório (WhatsApp) publicados no sistema oficial. Dados de Processos no cofre criptografado; prazos e audiências no Painel e no calendário."},
+{"d":"2026-12-13","h":"01:15","t":"Processos","x":"Dados de Processos e do Escritório agora ficam no COFRE criptografado (e sincronizam com a nuvem junto com os clientes), não mais no navegador; o que já existia é migrado sozinho. Prazos vencidos/próximos e audiências aparecem no Painel (bloco “Prazos judiciais”, agenda de hoje, aviso do topo) e no calendário, e vão para o arquivo de agenda (.ics)."},
+{"d":"2026-12-13","h":"01:16","t":"Escritório","x":"Nova aba “WhatsApp — conexão” (Evolution API ou Z-API): testar a conexão, enviar mensagem de teste e, com a conexão ligada, os botões “WhatsApp” de prazos e processos enviam pelo sistema. Receber mensagens (robô 24 h) ainda depende de um pequeno servidor de webhook."},
+{"d":"2026-12-13","h":"01:00","t":"Processos","x":"Novo menu ⚖️ Processos (protótipo): captura das publicações do DJEN pela API pública do CNJ, direto no navegador, para as OAB cadastradas (automática às 5h30, 13h e 19h, ou no botão Capturar agora). Abas Hoje, Publicações, Carteira, Processos, Prazos e Relatórios."},
+{"d":"2026-12-13","h":"01:01","t":"Processos","x":"Sugestão de prazo por regras e palavras-chave (sem IA): reconhece sentença, acórdão, audiência, citação e “prazo de N dias” escrito no ato. O prazo nasce “a aprovar” e só depois vai para Aprovado → Protocolado."},
+{"d":"2026-12-13","h":"01:02","t":"Processos","x":"Cálculo da data fatal com fins de semana, feriados nacionais e forenses, recesso de 20/12 a 20/01 (CPC 220), publicação no 1º dia útil após a disponibilização no DJEN e memória de cálculo dia a dia."},
+{"d":"2026-12-13","h":"01:03","t":"Escritório","x":"Novo menu 🏢 Escritório: OAB monitoradas, regras de prazo editáveis, feriados (liga/desliga e feriados locais), avisos do navegador (D-2, D-1, resumo do dia, publicação nova), modelos de mensagem para WhatsApp, chatbot do WhatsApp configurável com simulador e lista de leads da triagem."},
+{"d":"2026-12-11","h":"17:15","t":"Painel","x":"Projeção de recebimento: a 1ª parcela do adicional passa a ser esperada 60 dias após o protocolo / guia paga (as demais, mês a mês). Continua dando para informar outro mês na aba Honorários."},
+{"d":"2026-12-11","h":"17:00","t":"Painel","x":"O quadro vermelho agora diz TOTAL a receber (honorários, todos os meses) e é clicável: abre uma janela com abas Por cliente (combinado, adicional 30%, pago, falta) e Projeção por mês (parcelas do adicional do salário-maternidade distribuídas por mês; valor combinado sem data fica à parte). Na aba Honorários dá para informar o mês da 1ª parcela do benefício."},
+{"d":"2026-12-11","h":"16:40","t":"Honorários","x":"Adicional do salário-maternidade urbano mostra o cálculo por parcela: 30% de cada parcela (ex.: 4 × R$ 455,40)."},
+{"d":"2026-12-11","h":"16:30","t":"Honorários","x":"Adicional do salário-maternidade urbano: gatilho é Protocolado ou Aguardando parto (guia paga); os 30% são sobre todo o benefício, calculado com o salário mínimo vigente na data do protocolo ou da guia paga (o mais antigo). Não é mais provisório."},
+{"d":"2026-12-11","h":"16:15","t":"Honorários","x":"Adicional do salário-maternidade urbano corrigido: os 30% são sobre TODO o valor do benefício (todas as parcelas): padrão 4 parcelas do salário mínimo vigente na data do protocolo. Na aba Honorários dá para mudar o nº de parcelas e o valor da parcela quando o benefício não for o mínimo."},
+{"d":"2026-12-11","h":"16:00","t":"Honorários","x":"Novo andamento \"Guia paga\": no salário-maternidade urbano, o adicional de 30% do salário mínimo também entra sempre que houver guia paga (provisório, com o salário mínimo de hoje, até protocolar)."},
+{"d":"2026-12-11","h":"15:45","t":"Honorários","x":"O adicional de 30% do salário mínimo (salário-maternidade urbano) também vale para o andamento novo \"Aguardando parto\": enquanto não protocola, o valor é provisório (salário mínimo de hoje); ao protocolar, passa a usar o salário mínimo da data do protocolo."},
+{"d":"2026-12-11","h":"15:30","t":"Honorários","x":"Salário-maternidade urbano com andamento Protocolado: soma automaticamente 30% do salário mínimo vigente na data do protocolo aos honorários a receber (aparece como \"+ Adicional (30% do SM)\" na ficha, entra no Total, no Falta e no valor a receber do Painel). Rural não entra. Tabela de salário mínimo de 2016 a 2026 (R$ 1.621 em 2026)."},
+{"d":"2026-12-09","h":"14:30","t":"Nuvem","x":"Erros de limite da nuvem agora vêm explicados em português (arquivo maior que o limite por arquivo, plano cheio, muitas requisições, sessão expirada, sem conexão), com a etapa em que falhou e a mensagem original. Passe o mouse no status ☁ para ler o texto completo."},
+{"d":"2026-12-09","h":"14:00","t":"Nuvem","x":"Sincronização não trava mais quando a nuvem recusa um arquivo por limite de tamanho: o restante sincroniza e o aviso mostra quantos arquivos foram recusados, o tamanho do maior e a mensagem da nuvem."},
+{"d":"2026-12-08","h":"17:00","t":"Meus clientes","x":"Nova ordem da lista: 1º por andamento (tudo que é Protocolo fica junto num bloco só: Aguardando protocolar, Protocolado, Exigência, Análise), 2º por tipo (ícone), 3º por nome."},
+{"d":"2026-12-08","h":"14:00","t":"Clientes","x":"Nomes dos clientes aparecem em MAIÚSCULAS (lista, ficha, Painel e campo de nome), mesmo digitados em minúsculo. O dado salvo não muda, só a exibição."},
+{"d":"2026-12-08","h":"00:20","t":"Certidões","x":"Ícone do TJGO sem o fundo azul (fundo transparente)."},
+{"d":"2026-12-08","h":"00:10","t":"Certidões","x":"Ícone do CadÚnico atualizado, ícone do TJGO no lugar do Projudi, e removido o texto abaixo do nome nos botões."},
+{"d":"2026-12-08","h":"00:00","t":"Certidões","x":"Botões da aba Certidões com logotipo: metade do botão é o ícone, a outra metade o nome, com a descrição embaixo. Mesmo tamanho de antes."},
+{"d":"2026-12-07","h":"23:50","t":"Menu","x":"Botão do olho (mostrar/ocultar dados) passou para o início do menu, antes do Painel."},
+{"d":"2026-12-07","h":"23:40","t":"Certidões","x":"Aba Certidões com os botões: Receita Federal, SEFAZ-GO, TRF1, TRT18, CNDT (TST), IBAMA (SICAFI), TJGO (Projudi) e CadÚnico."},
+{"d":"2026-12-07","h":"23:30","t":"Certidões","x":"Nova aba Certidões no menu, com botões que abrem os links em outra aba. Primeiro botão: CadÚnico (cadunico.dataprev.gov.br)."},
+{"d":"2026-12-07","h":"23:00","t":"Contratos","x":"Contrato de salário-maternidade sem o campo TESTEMUNHAS: saíram o bloco das duas testemunhas, a observação da assinatura a rogo e a frase \"na presença de 02 (duas) testemunhas\". Os demais contratos não tinham testemunhas."},
+{"d":"2026-12-07","h":"13:30","t":"Andamentos","x":"Histórico de andamentos (aba Andamento) agora também é vertical, com linha e bolinhas, e o andamento mais recente fica em cima; o mais antigo, embaixo."},
+{"d":"2026-12-07","h":"12:30","t":"Ficha do cliente","x":"Linha do tempo agora é vertical, com linha e bolinhas como no modelo, e o andamento mais recente fica no topo (o mais antigo embaixo)."},
+{"d":"2026-12-07","h":"12:00","t":"Ficha do cliente","x":"Checklist de documentos do Resumo agora vem dos arquivos anexados: só aparece a linha de Documento pessoal (RG/CNH), Comprovante de endereço ou Certidão de nascimento se houver o arquivo; cada linha tem botão Abrir que mostra o documento em outra aba."},
+{"d":"2026-12-07","h":"11:00","t":"Andamentos","x":"Juntada de documento deixou de ser andamento: as já gravadas saem dos andamentos (ficam no histórico de alterações), novas são recusadas e os arquivos adicionados não aparecem mais na linha do tempo."},
+{"d":"2026-12-01","h":"20:30","t":"Meus clientes","x":"Lista como antes, sem abas: os clientes parecidos ficam um perto do outro, primeiro pelo ícone (tipo) e depois pelo andamento."},
+{"d":"2026-11-27","h":"22:05","t":"Demonstração","x":"Link de demonstração com dados fictícios (index.html?demo=1): cofre separado do real, sem nuvem, com botão para reiniciar. Serve para mostrar o sistema a clientes."},
+{"d":"2026-11-27","h":"21:45","t":"Meus clientes","x":"Ficha nova: cabeçalho com nome, CPF, ícones, serviço, WhatsApp, Abrir Meu INSS e Gerar contrato; abas Resumo, Serviços, Andamento, Documentos, Honorários, Agenda e Histórico."},
+{"d":"2026-11-27","h":"21:45","t":"Editar / Salvar","x":"Cada card trava até clicar em Editar; o Salvar do topo só habilita quando há alteração e o Descartar volta ao que estava salvo. Clique no nome para ver e editar os Dados do cliente (inclui Dados do representante)."},
+{"d":"2026-11-27","h":"21:45","t":"Meus clientes","x":"Abre sem cliente selecionado; Novo andamento com texto livre e etapa padronizada sugerida; botão Filtrar recolhe os ícones de marcadores; no olho, o primeiro nome continua visível."},
+{"d":"2026-11-27","h":"21:25","t":"Novo layout","x":"Sistema reorganizado: entrada única com botão ENTRAR, menu no topo (Painel, Meus clientes, Financeiro, Modelos), logo como tela de descanso, ☁ sincronizar, ⚙ configurações e 👁 privacidade."},
+{"d":"2026-11-27","h":"21:25","t":"Entrada","x":"Lembrar a senha neste dispositivo: guarda só uma chave do navegador (a senha nunca é salva). Desmarcar volta a pedir a senha."},
+{"d":"2026-11-27","h":"21:25","t":"Painel","x":"Painel com relógio, calendário, resumo, agenda de hoje, partos, parados, audiências e lembretes. Botão 🔒/🔓 para organizar, adicionar e remover os blocos."},
+{"d":"2026-11-27","h":"21:25","t":"Configurações","x":"⚙ com troca da senha mestra, sincronizar agora, sincronização automática, backup/restaurar e esquecer a senha neste aparelho."},
+{"d":"2026-11-27","h":"20:00","t":"Clientes","x":"Checklist de documentos dentro do cliente (marcar o que chegou, adicionar/remover, barra de progresso)."},
+{"d":"2026-11-27","h":"20:00","t":"Clientes","x":"Campo “Origem do cliente” (orgânico, indicação, escritório, captação) — lista fácil de parametrizar depois."},
+{"d":"2026-11-27","h":"20:00","t":"Clientes","x":"Andamentos padronizados: etapas agrupadas (contrato, documentos, protocolo, perícia, decisão…); o que for digitado é convertido para o padrão mais próximo, inclusive nos já existentes."},
+{"d":"2026-11-27","h":"20:00","t":"Clientes","x":"Nova “Linha do tempo” abaixo do andamento: junta andamentos, pagamentos, lembretes, parto, arquivos e anotações, com data."},
+{"d":"2026-11-27","h":"20:00","t":"Financeiro","x":"“Financeiro” passa a se chamar Honorários e ganha “+ Avulso” para lançar entradas que não são de cliente."},
+{"d":"2026-11-27","h":"19:30","t":"Sistema","x":"Página inicial: procuração, declaração de hipossuficiência e todos os contratos agrupados em “Modelos”."},
+{"d":"2026-11-27","h":"19:30","t":"Clientes","x":"Filtro por marcador agora é de um ícone por vez (clicar em outro troca; clicar no mesmo limpa)."},
+ {
+  "d": "2026-11-27",
+  "h": "09:00",
+  "t": "Clientes",
+  "x": "Filtro por marcador: ícones acima da lista filtram os clientes por categoria (gestante, idoso, PCD, autismo, Receita, Rural), além da busca por nome."
+ },
+ {
+  "d": "2026-11-27",
+  "h": "09:00",
+  "t": "Clientes",
+  "x": "Novo card “Agendar lembrete” (abaixo do acesso gov.br): texto + data para perícia, visita etc. Aparece marcado no calendário e no popup de avisos, com “feito”."
+ },
+ {
+  "d": "2026-11-27",
+  "h": "09:00",
+  "t": "Avisos",
+  "x": "Caixinha “não mostrar novamente” no popup quando o parto já ocorreu."
+ },
+ {
+  "d": "2026-11-27",
+  "h": "09:00",
+  "t": "Sistema",
+  "x": "Nova página Changelog na página inicial."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "13:00",
+  "t": "Financeiro",
+  "x": "Nova aba Financeiro: entradas cadastradas no mês, lista de pagamentos, navegação por mês e últimos 6 meses."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "12:10",
+  "t": "Avisos",
+  "x": "Lembrete 30 dias antes do parto: conferir qualidade de segurada e decidir o pedido (permitido 28 dias antes). Avisos em popup, fora do calendário."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "10:00",
+  "t": "Clientes",
+  "x": "Calendário abaixo da lista com a contagem de partos previstos por dia (DPP), notificação do navegador e arquivo .ics para a agenda do celular."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "05:40",
+  "t": "Nuvem",
+  "x": "Sincronização trocada do Firebase para o Supabase (projeto separado “locatelli-clientes”), com login e-mail + senha da nuvem, criptografia ponta a ponta."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "05:20",
+  "t": "Clientes",
+  "x": "Serviços contratados: edição recolhida (botão Editar); “−” só aparece aberto; honorários sempre visíveis."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "05:00",
+  "t": "Clientes",
+  "x": "Lista de clientes mais larga e só com nome + andamento."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "04:40",
+  "t": "Clientes",
+  "x": "Um botão “Abrir Meu INSS”: com a extensão do Chrome entra sozinho no gov.br; sem ela só abre e copia o CPF."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "04:00",
+  "t": "Clientes",
+  "x": "Extensão do Chrome “entrar no gov.br” (preenche CPF e senha; captcha/2FA continuam manuais)."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "03:00",
+  "t": "Clientes",
+  "x": "Marcadores com ícone só (gestante em rosa bebê, idoso, PCD, autismo, Receita Federal, Rural) ao lado do WhatsApp, escolhidos numa lista."
+ },
+ {
+  "d": "2026-11-26",
+  "h": "01:00",
+  "t": "Contratos",
+  "x": "Contrato PREV incapaz: sem quebra de página forçada; fecho, data e assinaturas só vão juntos se não couberem."
+ },
+ {
+  "d": "2026-11-25",
+  "h": "22:00",
+  "t": "OCR",
+  "x": "Comprovante de endereço: cidade antes do CEP, Saneago, Equatorial com ruído e completar cidade/UF pelo CEP (ViaCEP)."
+ },
+ {
+  "d": "2026-11-25",
+  "h": "17:50",
+  "t": "OCR",
+  "x": "CNH: lê o CPF mesmo com RG já lido e em foto com fundo escuro; verso do RG não é confundido com certidão."
+ },
+ {
+  "d": "2026-11-25",
+  "h": "17:40",
+  "t": "Gerador",
+  "x": "Contrato de incapaz: o campo do beneficiário aceita certidão de nascimento, identidade ou CNH."
+ },
+ {
+  "d": "2026-11-24",
+  "h": "21:00",
+  "t": "Clientes",
+  "x": "Olho para embaçar/mostrar dados sensíveis; o nome na lista não é embaçado."
+ },
+ {
+  "d": "2026-11-23",
+  "h": "21:30",
+  "t": "Clientes",
+  "x": "Ícone verde do WhatsApp na lista, antes do nome."
+ },
+ {
+  "d": "2026-11-23",
+  "h": "16:50",
+  "t": "Clientes",
+  "x": "Tela inicial só com a logo apagada; apagar definitivamente clientes excluídos (arquivos, histórico e nuvem)."
+ },
+ {
+  "d": "2026-11-23",
+  "h": "01:00",
+  "t": "Clientes",
+  "x": "Honorários com pagamentos e saldo; OCR de CNH mais robusto."
+ },
+ {
+  "d": "2026-11-23",
+  "h": "00:30",
+  "t": "Clientes",
+  "x": "Andamento como linha do tempo adicionável; histórico de alterações com restauração; exclusão restaurável; Benefícios vira Serviços contratados."
+ },
+ {
+  "d": "2026-11-23",
+  "h": "00:18",
+  "t": "Clientes",
+  "x": "Cadastro em nome do(a) representado(a), com representante legal."
+ },
+ {
+  "d": "2026-11-22",
+  "h": "23:42",
+  "t": "Clientes",
+  "x": "Aba Clientes: cofre local criptografado, senha gov.br, arquivos salvos e oferta de salvar o cliente ao gerar contrato."
+ },
+ {
+  "d": "2026-11-21",
+  "h": "14:43",
+  "t": "Contratos",
+  "x": "Novo contrato “PREV incapaz | 50% - 5k” (mãe representa o filho) e leitura da certidão de nascimento."
+ },
+ {
+  "d": "2026-11-20",
+  "h": "23:00",
+  "t": "Contratos",
+  "x": "Contrato genérico previdenciário (30%) e opção Salário-Maternidade Rural (DPP / já nascida), com WhatsApp."
+ },
+ {
+  "d": "2026-11-16",
+  "h": "01:17",
+  "t": "Documentos",
+  "x": "Baixar PDF direto (com logo) em todos os documentos; layout da procuração/declaração igual ao modelo; concordância de gênero automática pelo nome."
+ },
+ {
+  "d": "2026-11-16",
+  "h": "00:30",
+  "t": "Contratos",
+  "x": "Contrato previdenciário com um único contratado, assinatura do cliente simplificada e títulos padronizados."
+ },
+ {
+  "d": "2026-11-16",
+  "h": "10:55",
+  "t": "OCR",
+  "x": "Lê a nova Carteira de Identidade Nacional (RG = CPF)."
+ }
+];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let f='';
+function desenha(){
+  const tags=[...new Set(CL.map(x=>x.t))];
+  document.getElementById('fl').innerHTML=['Todos',...tags].map(t=>`<button class="${(t==='Todos'&&!f)||t===f?'on':''}" data-t="${t==='Todos'?'':esc(t)}">${esc(t)}</button>`).join('');
+  document.querySelectorAll('#fl button').forEach(b=>b.onclick=()=>{f=b.dataset.t;desenha()});
+  const L=CL.filter(x=>!f||x.t===f).sort((a,b)=>(b.d+b.h)<(a.d+a.h)?-1:1);let ult='',h='';
+  for(const x of L){if(x.d!==ult){ult=x.d;h+=`<div class="dia">${x.d.split('-').reverse().join('/')}</div>`}
+    h+=`<div class="cl"><span class="tg">${esc(x.t)}</span><span>${esc(x.x)}</span></div>`}
+  document.getElementById('lista').innerHTML=h||'<div class="vazio">Nada aqui.</div>';
+}
+desenha();
+</script>
+</body></html>
