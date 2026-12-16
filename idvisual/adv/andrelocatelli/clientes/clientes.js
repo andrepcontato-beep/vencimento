@@ -201,6 +201,16 @@ function procParados(){
   const ab=new Set(N.D.prazos.filter(p=>p.status==='a aprovar'||p.status==='aprovado').map(p=>p.cnj)),au=new Set(procAgenda().filter(x=>x.k==='aud'&&x.cnj).map(x=>x.cnj));
   return Object.values(N.D.procs).filter(p=>p.status==='assumido'&&p.ultimaPub&&!ab.has(p.cnj)&&!au.has(p.cnj)).map(p=>({p,d:-diasAte(String(p.ultimaPub).slice(0,10))})).filter(x=>x.d>30).sort((a,b)=>b.d-a.d)}
 const procTxt=x=>esc(x.t)+(x.cnj?' — '+esc(x.cnj):'')+(x.cli?' · '+esc(x.cli):'');
+/* Aviso do topo do Painel: não repete o que os widgets já mostram em número. Publicações do DJEN (Intimações não lidas), prazos (Prazos pendentes/urgentes) e o total a receber (Resumo)
+   só entram no aviso se o widget correspondente NÃO estiver no painel; compromissos e casos parados ficam sempre (os blocos só listam, sem o total). */
+let AVS=null;
+function avisoHoje(){const x=AVS,el=$('#hAvTxt');if(!x||!el)return;
+  const vis=id=>{const w=document.querySelector('.w[data-w="'+id+'"]');return !!(w&&w.closest('#colK,#colL,#colR'))};
+  const pt=[`<b>${x.ag} compromisso(s)</b>`,`<b>${x.par} caso(s) parado(s) há mais de 30 dias</b>`];
+  if(!vis('resumo'))pt.push(`<b>${brl(x.aberto)}</b> a receber em honorários (total)`);
+  if(!(vis('k-prazos')||vis('k-urg'))){const v=PVQ(x.hj).replace(/^ · /,'');if(v)pt.push(v)}
+  if(!vis('k-intim')&&x.novas)pt.push(`<b>${x.novas} publicação(ões) do DJEN para revisar</b>`);
+  el.innerHTML=`☀ ${x.sd}, André. Hoje: ${pt.join(' · ')}`}
 const PVQ=hj=>{const l=procAgenda().filter(x=>x.k==='prazo'&&x.d<=somaDias(hj,3));return l.length?' · <b style="color:var(--red)">'+l.length+' prazo(s) judicial(is) até 3 dias'+(l.some(x=>x.d<hj)?' (há VENCIDO)':'')+'</b>':''};
 
 /* widgets KPI do Painel: intimações não lidas, prazos pendentes e próximas audiências (mesmas fontes das listas) */
@@ -279,7 +289,7 @@ async function homeRender(){
   const hPr=PP2.slice(0,8).map(x=>`<div class="hrow" data-hproc="1" style="cursor:pointer" title="Abrir Processos"><span class="dot ${x.d>60?'d-r':'d-w'}"></span><div class="t"><b>⚖️ ${esc(x.p.cnj)}${procCli(x.p.cnj)?' · '+esc(procCli(x.p.cnj)):''}</b><small>sem publicação no DJEN há ${x.d} dias${x.p.fase?' · '+esc(x.p.fase):''}</small></div></div>`).join('')+(PP2.length>8?`<div class="vazio" style="padding:6px">+ ${PP2.length-8} processo(s)</div>`:'');
   $('#hParados').innerHTML=(pa.length||PP2.length)?hPa+hPr:'<div class="vazio" style="padding:10px">Nenhum caso parado.</div>';
   const h=new Date().getHours(),sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
-  $('#hAvTxt').innerHTML=`☀ ${sd}, André. Hoje: <b>${ag.length} compromisso(s)</b> · <b>${pa.length+PP2.length} caso(s) parado(s) há mais de 30 dias</b> · <b>${brl(aberto)}</b> a receber em honorários (total)${PVQ(hj)}${PS.novas?' · <b>'+PS.novas+' publicação(ões) do DJEN para revisar</b>':''}`;
+  AVS={sd,ag:ag.length,par:pa.length+PP2.length,aberto,hj,novas:PS.novas};avisoHoje();
   const aud=lembAtivos().filter(x=>!x.l.ok&&/audi[eê]ncia/i.test(x.l.t||'')).map(x=>({...x,n:diasAte(x.l.d)})).filter(x=>x.n>=0&&x.n<=60).sort((a,b)=>a.n-b.n);
   const AUD=[...aud.map(x=>({d:x.l.d,h:'',t:x.l.t,sub:lk(x.c)})),...procAgenda().filter(x=>x.k==='aud'&&x.d<=somaDias(hj,60)).map(x=>({d:x.d,h:x.h,t:x.t,sub:'⚖️ '+(x.cnj?esc(x.cnj):'')+(x.cli?(x.cnj?' · ':'')+esc(x.cli):''),proc:1}))].sort((a,b)=>a.d.localeCompare(b.d)||(a.h||'').localeCompare(b.h||''));
   if($('#hAudi'))$('#hAudi').innerHTML=AUD.length?AUD.map(x=>{const n=diasAte(x.d);return `<div class="hrow"${x.proc?' data-hproc="1" style="cursor:pointer" title="Abrir Processos"':''}><span class="dot ${n<=7?'d-r':'d-w'}"></span><div class="t"><b>${esc(x.t)}</b><small>${x.sub} · ${brDia(x.d)}${x.h?' '+esc(x.h):''} · ${n===0?'HOJE':'em '+n+' dia(s)'}</small></div></div>`}).join(''):'<div class="vazio" style="padding:10px">Nenhuma audiência prevista. (Elas entram sozinhas quando uma publicação do DJEN cita data de audiência, ou como lembrete com "audiência" no título.)</div>';
@@ -733,7 +743,7 @@ $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();els
 
 /* ---- ligação com a casca (index.html) ---- */
 const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.ir('clientes')}catch(e){}};
-window.CLI={cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+window.CLI={aviso:()=>{try{avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();
