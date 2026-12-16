@@ -59,7 +59,7 @@ function cfgPadrao(){return{zap:{prov:'manual',base:'',inst:'',token:'',clientTo
 
 /* ---------------- armazenamento ---------------- */
 const ler=(k,def)=>{try{const v=JSON.parse(localStorage.getItem(k));return v||def()}catch(e){return def()}};
-const vazio=()=>({pubs:{},procs:{},prazos:[],compromissos:[],ultimaCaptura:null,log:[]});
+const vazio=()=>({pubs:{},procs:{},prazos:[],compromissos:[],ultimaCaptura:null,log:[],zapIn:[]});
 let D=ler(KD,vazio), C=ler(KC,cfgPadrao);
 /* completa chaves que faltarem em configurações antigas */
 const completa=()=>{const p=cfgPadrao();for(const k in p)if(C[k]===undefined)C[k]=p[k];for(const k in BOT_PADRAO)if(C.bot[k]===undefined)C.bot[k]=BOT_PADRAO[k];for(const k in AVISOS_PADRAO)if(C.avisos[k]===undefined)C.avisos[k]=AVISOS_PADRAO[k]};completa();
@@ -220,6 +220,12 @@ async function zapChama(tipo,ph,txt){if(!zapPronto())throw new Error('Preencha a
   const t=await r.text();let j=null;try{j=JSON.parse(t)}catch(e){}
   if(!r.ok)throw new Error('Provedor respondeu '+r.status+(t?': '+t.slice(0,160):''));return j||t}
 const zapStatus=()=>zapChama('status');
+/* mensagens recebidas no WhatsApp ainda sem resposta (o número vermelho do menu). Receber de verdade exige a ponte do provedor (webhook → cofre);
+   enquanto ela não existe a lista fica vazia e nenhum número aparece. Cada item: {id,de,nome,txt,em,respondida}. Na demonstração a conexão é simulada. */
+const zapConectado=()=>!!zapPronto()||!!(DEMO&&C.zap&&C.zap.simulado);
+const zapSemResposta=()=>zapConectado()?(D.zapIn||[]).filter(m=>!m.respondida):[];
+function zapRecebe(m){(D.zapIn=D.zapIn||[]).unshift(Object.assign({id:uid(),em:new Date().toISOString(),respondida:false},m));grava()}
+function zapRespondida(id,v){const m=(D.zapIn||[]).find(x=>x.id===id);if(m){m.respondida=v!==false;m.emResp=m.respondida?new Date().toISOString():null;grava()}}
 /* envia pelo provedor se estiver configurado; senão devolve o link wa.me para abrir manualmente */
 async function zapEnviar(tel,txt){const ph=soNum(tel);if(!ph)throw new Error('Cliente sem telefone.');
   if(!zapPronto()){return{via:'link',url:linkZap(tel,txt)}}
@@ -246,11 +252,23 @@ async function semeiaDemo(clientes){
   /* dois prazos já lançados: um vencido e um que vence amanhã */
   const a=criaPrazo({cnj:P[0].n,pubId:'demo0',ato:'Apelação',termo:dia(-28),dias:15,uteis:true,fund:'CPC, art. 1.003, § 5º'});a.status='aprovado';
   const b=criaPrazo({cnj:P[1].n,pubId:'demo1',ato:'Contestação (INSS)',termo:dia(-1),dias:3,uteis:true,fund:'prazo fixado no ato',fatalManual:dia(1)});b.status='aprovado';
+  /* um processo já assumido, com histórico: 3 publicações do DJEN (já tratadas, menos a mais recente) + 2 andamentos lançados à mão, para mostrar o bloco Andamentos */
+  const pa=P[1],oab=['73211/GO'];
+  [{k:'demo1a',d:-41,tc:'Intimação',txt:'Defiro os benefícios da gratuidade da justiça. Intime-se a parte autora para emendar a inicial, juntando comprovante de residência atualizado, no prazo de 15 (quinze) dias.'},
+   {k:'demo1b',d:-18,tc:'Intimação',txt:'Recebo a emenda à inicial. Prossiga-se com o feito.'}].forEach(x=>{const disp=dia(x.d);
+    D.pubs[x.k]={id:x.k,disp,pub:publicacaoDe(disp),tribunal:pa.t,tipoCom:x.tc,orgao:pa.org,classe:pa.cls,cnj:pa.n,tipoDoc:'Intimação',link:'',texto:x.txt,dest:D.pubs.demo1.dest,advs:[{nome:'André Locatelli',oab:oab[0]}],oab:oab[0],status:'processada',sug:sugere(x.txt,pa.t),chegou:new Date().toISOString()}});
+  const pr=D.procs[pa.n];pr.status='assumido';pr.fase='Instrução';pr.eventos=[{d:dia(-25),tipo:'Comunicação com o cliente',txt:'Cliente trouxe o comprovante de residência atualizado.'},{d:dia(-20),tipo:'Protocolo',txt:'Emenda à inicial protocolada no PJe.'}];
+  /* WhatsApp "conectado" (simulado) com 3 mensagens sem resposta e 1 respondida, para mostrar o número vermelho */
+  C.zap.simulado=true;const ha=m=>new Date(Date.now()-m*60000).toISOString();
+  D.zapIn=[{id:'wa1',de:'64999990003',nome:'',txt:'Olá, vi o site de vocês e queria saber como funciona a primeira consulta.',em:ha(28),respondida:false},
+   {id:'wa2',de:'64999990002',nome:nm(P[1].i),txt:'Bom dia, doutor! Saiu alguma novidade do meu processo?',em:ha(130),respondida:false},
+   {id:'wa3',de:'64999990004',nome:nm(P[3].i),txt:'Posso mandar por aqui os documentos que faltam?',em:ha(60*20),respondida:false},
+   {id:'wa4',de:'64999990001',nome:nm(P[0].i),txt:'Obrigada, doutor! Recebi o documento.',em:ha(60*30),respondida:true}];
   D.ultimaCaptura=new Date().toISOString();D.demoSemeado=true;grava();return true}
 if(!COF)try{corrigeEntidades()}catch(e){}
 window.NUCLEO={decodifica,corrigeEntidades,get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
   calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,
-  capturar,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,
+  capturar,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,zapConectado,zapSemResposta,zapRecebe,zapRespondida,
   cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
   apagarTudo(){D=vazio();grava()},
   substituir(d,c){D=Object.assign(vazio(),d);C=Object.assign(cfgPadrao(),c);limpaCache();grava()}};

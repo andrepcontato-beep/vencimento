@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612160031"><script src="shell-pal.js?v=202612160031"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612160103"><script src="shell-pal.js?v=202612160103"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Processos & DJEN · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612160031">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612160031"></script></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612160103">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612160103"></script></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Processos & DJEN</h1><small>André Locatelli — Advocacia</small></div>
@@ -83,8 +83,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612160031"></script>
-<script src="processos/nucleo.js?v=202612160031"></script>
+<script src="cofre/cofre.js?v=202612160103"></script>
+<script src="processos/nucleo.js?v=202612160103"></script>
 <script>
 const N=NUCLEO;let CLIS=[];
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)};
@@ -231,11 +231,36 @@ function desProcs(){const q=norm($('#fProc').value);let l=Object.values(N.D.proc
   if(q)l=l.filter(p=>norm(p.cnj+' '+p.classe+' '+p.orgao+' '+(p.partes||[]).map(d=>d.nome).join(' ')+' '+((cliDe(p.clienteId)||{}).nome||'')).includes(q));
   l.sort((a,b)=>(b.ultimaPub||'').localeCompare(a.ultimaPub||''));
   $('#lProc').innerHTML=l.length?l.map(p=>{const c=cliDe(p.clienteId);return `<button class="item${procSel===p.cnj?' on':''}" data-p="${esc(p.cnj)}"><b>${esc(c?c.nome:(p.partes&&p.partes[0]?p.partes[0].nome:p.cnj))}</b><span>${esc(p.cnj)} · ${esc(p.fase||'')} · ${esc(p.classe||'')}${mostraOab()&&memo().procSet(p).size?' · '+esc(oabTxt(memo().procSet(p))):''}</span></button>`}).join(''):'<div class="vazio">'+(oabSel?'Nenhum processo assumido nesta visão de OAB.':'Nenhum processo assumido. Assuma pela Carteira ou cadastre à mão.')+'</div>';
-  $$('#lProc [data-p]').forEach(b=>b.onclick=()=>{procSel=b.dataset.p;desProcs()});desProc()}
+  $$('#lProc [data-p]').forEach(b=>b.onclick=()=>{procSel=b.dataset.p;andSub=null;andTodos=false;desProcs()});desProc()}
+/* ---------- Andamentos: resumo cristalino, em duas abas (Automático = DJEN · Manual = lançado à mão) ---------- */
+let andSub=null,andTodos=false;
+const AND_MAX=5;
+/* tira o cabeçalho do tribunal (comarca, natureza, partes) e a assinatura; fica o que o juízo decidiu */
+function resumoPub(t){let s=String(t||'').replace(/\s+/g,' ').trim();
+  const m=s.match(/\b(DECISÃO|DESPACHO|SENTENÇA|ATO ORDINATÓRIO|ACÓRDÃO)\b\s*:?\s*/);if(m&&m.index<1200)s=s.slice(m.index+m[0].length);
+  s=s.replace(/\s+\S+(?:\s+\S+){0,2},\s*(?:datado|data da assinatura|assinado)[\s\S]*$/i,'');return s.trim()}
+const corta=(t,n)=>t.length<=n?t:t.slice(0,n).replace(/\s+\S*$/,'')+'…';
+const andItem=(d,tipo,suf,txt,full,fonte,chip)=>`<div class="and"><div class="quando">${N.br(d)}</div><div><b>${esc(tipo)}</b>${suf?` <span class="sb">· ${esc(suf)}</span>`:''}${chip||''}<div class="tx">${esc(txt)}</div>${full&&full!==txt?`<details class="mais"><summary>texto completo</summary><div class="cheio">${esc(full)}</div></details>`:''}<div class="fonte">${esc(fonte)}</div></div></div>`;
+function andHtml(p,pubs){
+  const aut=pubs.map(x=>({d:x.disp,h:andItem(x.disp,x.tipoCom||x.tipoDoc||'Publicação',x.sug&&x.sug.tipo&&x.sug.tipo!=='Ato'?x.sug.tipo:'',corta(resumoPub(x.texto),190),x.texto,'recebido automaticamente do DJEN'+(x.tribunal?' · '+x.tribunal:''),x.status==='pendente'?' <span class="pill o" title="Esta publicação ainda não foi revisada em Publicações DJEN">para revisar</span>':'')}));
+  const man=(p.eventos||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)).map(e=>({d:e.d,h:andItem(e.d,e.tipo,'',e.txt,'','lançado manualmente')}));
+  if(!andSub)andSub=aut.length||!man.length?'auto':'man';
+  const L=andSub==='auto'?aut:man,vis=andTodos?L:L.slice(0,AND_MAX);
+  return `<div class="card" id="cAnd"><h2>Andamentos</h2>
+   <div class="and-sub"><button class="s${andSub==='auto'?' on':''}" data-and="auto">Automático (DJEN) · ${aut.length}</button><button class="s${andSub==='man'?' on':''}" data-and="man">Manual · ${man.length}</button><span class="esp"></span><button class="sec mini" id="pEv">+ Adicionar</button></div>
+   <div id="evForm"></div>
+   <div class="and-lista">${vis.length?vis.map(x=>x.h).join(''):'<div class="vazio">'+(andSub==='auto'?'Nenhuma publicação do DJEN neste processo.':'Nenhum andamento lançado à mão. Use “+ Adicionar”.')+'</div>'}</div>
+   ${L.length>AND_MAX?`<button class="sec mini" id="andTodos" style="margin-top:8px">${andTodos?'Mostrar só os '+AND_MAX+' mais recentes':'Ver todos ('+L.length+')'}</button>`:''}</div>`}
+function ligaAnd(p){
+  $$('#cAnd [data-and]').forEach(b=>b.onclick=()=>{andSub=b.dataset.and;andTodos=false;desProc()});
+  const t=$('#andTodos');if(t)t.onclick=()=>{andTodos=!andTodos;desProc()};
+  $('#pEv').onclick=()=>{if($('#evForm').innerHTML){$('#evForm').innerHTML='';return}
+    $('#evForm').innerHTML=`<div class="g3" style="margin:6px 0 10px"><div><label>Data</label><input type="date" id="evD" value="${N.iso(new Date())}"></div><div><label>Tipo</label><select id="evT">${['Despacho','Decisão','Audiência','Protocolo','Recurso','Sentença','Acordo','Comunicação com o cliente','Observação'].map(t=>`<option>${t}</option>`).join('')}</select></div><div><label>Descrição</label><input type="text" id="evX"></div></div><button class="mini" id="evOk" style="margin-bottom:8px">Adicionar</button>`;
+    $('#evX').focus();
+    $('#evOk').onclick=()=>{if(!$('#evX').value.trim())return;(p.eventos=p.eventos||[]).push({d:$('#evD').value,tipo:$('#evT').value,txt:$('#evX').value.trim()});N.grava();andSub='man';andTodos=false;desProc()}}}
 function desProc(){const p=procSel&&N.D.procs[procSel];if(!p){$('#dProc').innerHTML='<div class="card vazio">Escolha um processo à esquerda.</div>';return}
   const pubs=Object.values(N.D.pubs).filter(x=>x.cnj===p.cnj).sort((a,b)=>b.disp.localeCompare(a.disp)),pz=N.D.prazos.filter(x=>x.cnj===p.cnj).sort((a,b)=>b.fatal.localeCompare(a.fatal)),cli=cliDe(p.clienteId);
   const ops=CLIS.map(c=>`<option value="${esc(c.id)}"${c.id===p.clienteId?' selected':''}>${esc(c.nome)}</option>`).join('');
-  const linha=[...pubs.map(x=>({d:x.disp,t:`<b>Publicação</b> — ${esc(x.sug.tipo)} · ${esc(x.tipoCom||'')}<br><small>${esc(x.texto.slice(0,220))}${x.texto.length>220?'…':''}</small>`})),...pz.map(x=>({d:x.criado.slice(0,10),t:`<b>Prazo</b> — ${esc(x.ato)} até ${N.br(x.fatal)} ${sitPill(x.status)}`})),...(p.eventos||[]).map(e=>({d:e.d,t:`<b>${esc(e.tipo)}</b> — ${esc(e.txt)}`}))].sort((a,b)=>b.d.localeCompare(a.d));
   $('#dProc').innerHTML=`<div class="card"><h2>${esc(p.cnj)} <span class="esp"></span><span class="pill">${esc(p.tribunal)}</span></h2>
    <div class="g2"><div><label>Cliente (do cofre)</label><select id="pCli" ${CLIS.length?'':'disabled'}><option value="">${CLIS.length?'— sem cliente —':'abra o cofre para vincular'}</option>${ops}</select></div>
    <div><label>Fase</label><select id="pFase">${N.C.fases.map(f=>`<option${f===p.fase?' selected':''}>${esc(f)}</option>`).join('')}</select></div>
@@ -244,11 +269,12 @@ function desProc(){const p=procSel&&N.D.procs[procSel];if(!p){$('#dProc').innerH
    <div><label>Valor da causa (R$)</label><input type="text" id="pValor" value="${esc(p.valor||'')}"></div><div><label>Risco (chance de perda)</label><select id="pRisco">${['','remota','possível','provável'].map(r=>`<option${r===(p.risco||'')?' selected':''}>${r}</option>`).join('')}</select></div></div>
    <label>Partes</label><div style="font-size:13px">${(p.partes||[]).map(d=>esc(d.nome)+(d.polo?' ('+esc(d.polo)+')':'')).join('<br>')||'—'}</div>
    <label>Observações</label><textarea id="pObs">${esc(p.obs||'')}</textarea>
-   <div class="linha" style="margin-top:8px"><button class="mini" id="pSalva">Salvar</button><button class="sec mini" id="pEv">+ Fato na linha do tempo</button><button class="sec mini" id="pPz">+ Prazo</button>${cli&&cli.tel?`<a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="${esc(N.linkZap(cli.tel,N.preenche(N.C.modelos.publicacao,{cliente:(cli.nome||'').split(' ')[0],processo:p.cnj,ato:pubs[0]?pubs[0].sug.tipo:'movimentação'})))}">Avisar cliente no WhatsApp</a>`:''}<a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="https://comunica.pje.jus.br/" title="Pesquise o nº ${esc(p.cnj)} no DJEN">Consultar no DJEN ↗</a><span class="esp" style="flex:1"></span><button class="perigo mini" id="pFora">Tirar do acervo</button></div>
+   <div class="linha" style="margin-top:8px"><button class="mini" id="pSalva">Salvar</button><button class="sec mini" id="pPz">+ Prazo</button>${cli&&cli.tel?`<a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="${esc(N.linkZap(cli.tel,N.preenche(N.C.modelos.publicacao,{cliente:(cli.nome||'').split(' ')[0],processo:p.cnj,ato:pubs[0]?pubs[0].sug.tipo:'movimentação'})))}">Avisar cliente no WhatsApp</a>`:''}<a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="https://comunica.pje.jus.br/" title="Pesquise o nº ${esc(p.cnj)} no DJEN">Consultar no DJEN ↗</a><span class="esp" style="flex:1"></span><button class="perigo mini" id="pFora">Tirar do acervo</button></div>
    <div id="pExtra"></div></div>
-   <div class="card"><h2>Linha do tempo</h2>${linha.length?linha.map(x=>`<div class="hist"><div class="quando">${N.br(x.d)}</div>${x.t}</div>`).join(''):'<div class="vazio">Sem eventos.</div>'}</div>`;
+   ${andHtml(p,pubs)}
+   ${pz.length?`<div class="card"><h2>Prazos deste processo</h2><div class="and-lista">${pz.map(x=>`<div class="and"><div class="quando">${N.br(x.fatal)}</div><div><b>${esc(x.ato)}</b> <span class="sb">· prazo fatal</span> ${sitPill(x.status)}</div></div>`).join('')}</div></div>`:''}`;
+  ligaAnd(p);
   $('#pSalva').onclick=()=>{Object.assign(p,{oabResp:$('#pOabR').value||null,clienteId:$('#pCli').value||null,fase:$('#pFase').value,classe:$('#pClasse').value,orgao:$('#pOrgao').value,valor:$('#pValor').value,risco:$('#pRisco').value,obs:$('#pObs').value});N.grava();toast('Processo salvo');desProcs()};
-  $('#pEv').onclick=()=>{$('#pExtra').innerHTML=`<div class="g3" style="margin-top:8px"><div><label>Data</label><input type="date" id="evD" value="${N.iso(new Date())}"></div><div><label>Tipo</label><select id="evT">${['Despacho','Decisão','Audiência','Protocolo','Recurso','Sentença','Acordo','Comunicação com o cliente','Observação'].map(t=>`<option>${t}</option>`).join('')}</select></div><div><label>Descrição</label><input type="text" id="evX"></div></div><button class="mini" id="evOk" style="margin-top:8px">Adicionar</button>`;$('#evOk').onclick=()=>{if(!$('#evX').value.trim())return;(p.eventos=p.eventos||[]).push({d:$('#evD').value,tipo:$('#evT').value,txt:$('#evX').value.trim()});N.grava();desProc()}};
   $('#pPz').onclick=()=>{$('#pExtra').innerHTML=formPrazo({cnj:p.cnj},'pp');ligaForm('pp',()=>desProc())};
   $('#pFora').onclick=()=>{if(!confirm('Tirar este processo do acervo? Ele volta para a carteira.'))return;p.status='carteira';procSel=null;N.grava();desenha()}}
 $('#fProc').oninput=desProcs;

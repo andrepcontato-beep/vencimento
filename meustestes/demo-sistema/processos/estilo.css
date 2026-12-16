@@ -71,3 +71,20 @@ table.t td.n,table.t th.n{text-align:right;white-space:nowrap}
 .bal.sis{align-self:center;background:none;color:var(--mut);font-size:12px;font-style:italic}
 .rep{border:1px solid var(--bd);border-radius:8px;padding:8px;margin-bottom:6px;display:grid;grid-template-columns:1fr auto;gap:6px;align-items:start}
 .barras .r{display:grid;grid-template-columns:110px 1fr 40px;gap:8px;align-items:center;font-size:13px;padding:2px 0}
+
+/* ---- Andamentos do processo (resumo): Automático (DJEN) · Manual ---- */
+.and-sub{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.and-sub .esp{flex:1}
+.and-sub button.s{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:5px 13px;font-weight:700;font-size:13px}
+.and-sub button.s.on{background:var(--tx);color:var(--card);border-color:var(--tx)}
+.and-lista .and{display:grid;grid-template-columns:92px minmax(0,1fr);gap:12px;padding:10px 2px;border-top:1px solid var(--bd);font-size:14px}
+.and-lista .and:first-child{border-top:0}
+.and .quando{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.and b{font-size:14.5px}
+.and .sb{color:var(--mut);font-size:12.5px}
+.and .tx{margin-top:2px;overflow-wrap:anywhere}
+.and .fonte{font-size:11.5px;color:var(--mut);margin-top:3px}
+.and details.mais{margin-top:3px;font-size:12.5px}
+.and details.mais summary{cursor:pointer;color:var(--ouro2);font-weight:600;width:max-content}
+.and details.mais .cheio{white-space:pre-wrap;margin-top:4px;color:var(--mut);max-height:240px;overflow:auto}
+@media(max-width:480px){.and-lista .and{grid-template-columns:78px minmax(0,1fr);gap:8px}}

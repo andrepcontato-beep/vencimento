@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612160031"><script src="shell-pal.js?v=202612160031"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612160103"><script src="shell-pal.js?v=202612160103"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escritório · Configurações · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612160031">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style><script src="olho.js?v=202612160031"></script></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612160103">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style><script src="olho.js?v=202612160103"></script></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Escritório — Configurações</h1><small>André Locatelli — Advocacia</small></div>
@@ -14,6 +14,7 @@
   <button data-a="regras">Regras de prazo</button>
   <button data-a="feriados">Feriados</button>
   <button data-a="avisos">Avisos</button>
+  <button data-a="wa" id="tWa" hidden>WhatsApp — mensagens <span class="n" id="nWa" hidden></span></button>
   <button data-a="bot">WhatsApp — chatbot</button>
   <button data-a="zap">WhatsApp — conexão</button>
   <button data-a="sim">Simulador do chatbot</button>
@@ -120,6 +121,12 @@
    <div id="lMsg"></div><button id="mSalva" style="margin-top:8px">Salvar modelos</button></div>
  </section>
 
+ <section class="aba" id="a-wa">
+  <div class="card"><h2>Mensagens do WhatsApp <span class="esp"></span><label style="margin:0;display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-weight:400;font-size:12.5px"><input type="checkbox" id="waTodas" style="width:auto"> mostrar também as respondidas</label></h2>
+   <div class="aviso" id="waDemo" hidden>Demonstração: as mensagens abaixo são fictícias. No sistema real elas aparecem aqui quando o provedor do WhatsApp estiver ligado ao cofre.</div>
+   <div id="lWa"></div></div>
+ </section>
+
  <section class="aba" id="a-leads">
   <div class="card"><h2>Leads da triagem</h2><div id="lLead"></div></div>
  </section>
@@ -133,8 +140,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612160031"></script>
-<script src="processos/nucleo.js?v=202612160031"></script>
+<script src="cofre/cofre.js?v=202612160103"></script>
+<script src="processos/nucleo.js?v=202612160103"></script>
 <script>
 const N=NUCLEO,C=()=>N.C;let CLIS=[];
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
@@ -268,7 +275,18 @@ $('#zProv').onchange=()=>{leZap();desZap()};
 $('#zSalva').onclick=()=>{leZap();N.grava();toast('Conexão salva')};
 $('#zTesta').onclick=async()=>{leZap();const r=$('#zRes');r.textContent='Testando…';try{const j=await N.zapStatus();r.style.color='var(--ok,#2e7d32)';r.textContent='✔ Respondeu: '+JSON.stringify(j).slice(0,120)}catch(e){r.style.color='var(--red,#b3261e)';r.textContent='✖ '+e.message}};
 $('#zEnvia').onclick=async()=>{leZap();const r=$('#zRes');try{const x=await N.zapEnviar($('#zPara').value,'Teste do sistema André Locatelli Advocacia ✔');if(x.via==='link'){window.open(x.url,'_blank','noopener');r.textContent='Sem provedor: abri o WhatsApp com a mensagem pronta.'}else{r.style.color='var(--ok,#2e7d32)';r.textContent='✔ Enviado pelo provedor.'}}catch(e){r.style.color='var(--red,#b3261e)';r.textContent='✖ '+e.message}};
-function desenha(){const a=($('#abas .on')||{}).dataset.a;({oab:desOab,regras:desReg,feriados:desFer,avisos:desAv,bot:desBot,zap:desZap,sim:()=>{if(!S)inicia()},msgs:desMsg,leads:desLeads,dados:desDados})[a]();desLeads()}
+/* ---------- WhatsApp: mensagens sem resposta ---------- */
+const quandoWa=e=>{const m=Math.round((Date.now()-new Date(e))/60000);return m<1?'agora':m<60?'há '+m+' min':m<1440?'há '+Math.round(m/60)+' h':new Date(e).toLocaleDateString('pt-BR')};
+function desWa(){const con=N.zapConectado(),pend=N.zapSemResposta();
+  $('#tWa').hidden=!con;$('#nWa').hidden=!pend.length;$('#nWa').textContent=pend.length;
+  try{parent!==window&&parent.postMessage({loc:'esc.badge',n:pend.length},'*')}catch(e){}
+  if(!$('#a-wa').classList.contains('on'))return;
+  const todas=$('#waTodas').checked,l=(N.D.zapIn||[]).filter(m=>todas||!m.respondida);
+  $('#waDemo').hidden=!(N.C.zap&&N.C.zap.simulado);
+  $('#lWa').innerHTML=l.length?l.map(m=>`<div class="hist"><div class="quando">${quandoWa(m.em)} · ${esc(m.de)}${m.respondida?' · respondida':''}</div><b>${esc(m.nome||'Número novo')}</b><div style="font-size:13px;white-space:pre-wrap">${esc(m.txt)}</div><div class="linha" style="margin-top:6px"><a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="${esc(N.linkZap(m.de,''))}">Responder no WhatsApp</a>${m.respondida?`<button class="sec mini" data-wd="${esc(m.id)}">Voltar para “sem resposta”</button>`:`<button class="mini" data-wr="${esc(m.id)}">Marcar como respondida</button>`}</div></div>`).join(''):'<div class="vazio">Nenhuma mensagem sem resposta.</div>';
+  $$('[data-wr]').forEach(b=>b.onclick=()=>{N.zapRespondida(b.dataset.wr,true);desWa()});$$('[data-wd]').forEach(b=>b.onclick=()=>{N.zapRespondida(b.dataset.wd,false);desWa()})}
+$('#waTodas').onchange=desWa;
+function desenha(){const a=($('#abas .on')||{}).dataset.a;({oab:desOab,regras:desReg,feriados:desFer,avisos:desAv,bot:desBot,zap:desZap,sim:()=>{if(!S)inicia()},msgs:desMsg,leads:desLeads,dados:desDados,wa:desWa})[a]();desLeads();if(a!=='wa')desWa()}
 (async()=>{try{if(await COFRE.retomar())CLIS=(await COFRE.listar()).filter(c=>!c.excluido)}catch(e){}
   $('#sQuem').innerHTML='<option value="">Número novo (prospecto)</option>'+CLIS.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');desenha();
   try{const a=sessionStorage.getItem('esc.aba');if(a){sessionStorage.removeItem('esc.aba');abaEsc(a)}}catch(x){}})();

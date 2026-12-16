@@ -112,6 +112,7 @@ function avisos(){
     if(ap)out.push({k:'ap:'+ap,c:'blue',ic:'check',t:ap+(ap>1?' prazos aguardam':' prazo aguarda')+' a sua aprovação',s:'Confira o cálculo em Processos.',w:'',v:'proc'});
     const pe=Object.values(D.pubs||{}).filter(p=>p.status==='pendente').length;
     if(pe)out.push({k:'pe:'+pe,c:'ai',ic:'inbox',t:pe+(pe>1?' publicações do DJEN para revisar':' publicação do DJEN para revisar'),s:'Intimações capturadas que ainda não foram tratadas.',w:'',v:'proc'})}}catch(e){}
+  try{const zs=N&&N.zapSemResposta?N.zapSemResposta().length:0;if(zs)out.push({k:'zap:'+zs,c:'blue',ic:'inbox',t:zs+(zs>1?' mensagens do WhatsApp sem resposta':' mensagem do WhatsApp sem resposta'),s:'Clientes e contatos aguardando retorno.',w:'',v:'@zap'})}catch(e){}
   try{if(window.CASOS&&CASOS.pronto){const at=CASOS.atrasados().length;if(at)out.push({k:'cs:'+at,c:'red',ic:'casos',t:at+(at>1?' casos com passo vencido':' caso com passo vencido'),s:'Veja em Meus casos o que está atrasado.',w:'',v:'@casos'})}}catch(e){}
   const st=(($('#stNuvem')||{}).textContent||'').trim();
   if(/^⚠/.test(st))out.push({k:'sync:'+st,c:'warn',ic:'nuvem',t:'Problema de sincronização',s:st.replace(/^⚠\s*/,''),w:'',v:'@sinc'});
@@ -194,7 +195,7 @@ $('#xbell').onclick=()=>openPop('bell');$('#xhelp').onclick=()=>openPop('help');
 $('#xpop').addEventListener('click',e=>{
   /* só vale o que está DENTRO do painel (o <html> também tem data-pal/data-modo) */
   const Q=sel=>{const x=e.target.closest(sel);return x&&x!==document.documentElement&&$('#xpop').contains(x)?x:null};
-  const n=Q('[data-n]');if(n){const x=AV[+n.dataset.n];if(x){marca([x.k]);bdSync();closePop(false);if(x.v==='@sinc'){if(window.abreSinc)abreSinc()}else if(x.v==='@casos')SHELLAPI.casos({sit:'atraso'});else go(x.v)}return}
+  const n=Q('[data-n]');if(n){const x=AV[+n.dataset.n];if(x){marca([x.k]);bdSync();closePop(false);if(x.v==='@sinc'){if(window.abreSinc)abreSinc()}else if(x.v==='@casos')SHELLAPI.casos({sit:'atraso'});else if(x.v==='@zap')SHELLAPI.esc('wa');else go(x.v)}return}
   if(Q('#xall')){marca(AV.map(x=>x.k));bdSync();$('#xpop').innerHTML=BUILD.bell();return}
   const mo=Q('[data-modo]');if(mo){UI_TEMA.set(null,mo.dataset.modo);$('#xpop').innerHTML=BUILD.cfg();return}
   const pl=Q('[data-pal]');if(pl){if(pl.dataset.pal==='custom'){const c=UI_TEMA.pal()==='custom'?UI_TEMA.cores():(UI_TEMA.padrao[UI_TEMA.pal()]||UI_TEMA.padrao.ouro);UI_TEMA.setCores(c[0],c[1])}else UI_TEMA.set(pl.dataset.pal);$('#xpop').innerHTML=BUILD.cfg();return}
