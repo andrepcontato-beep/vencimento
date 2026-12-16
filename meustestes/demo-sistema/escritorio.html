@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612161504"><script src="shell-pal.js?v=202612161504"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612161925"><script src="shell-pal.js?v=202612161925"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escritório · Configurações · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612161504">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style><script src="olho.js?v=202612161504"></script></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612161925">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style><script src="olho.js?v=202612161925"></script></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Escritório — Configurações</h1><small>André Locatelli — Advocacia</small></div>
@@ -140,8 +140,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612161504"></script>
-<script src="processos/nucleo.js?v=202612161504"></script>
+<script src="cofre/cofre.js?v=202612161925"></script>
+<script src="processos/nucleo.js?v=202612161925"></script>
 <script>
 const N=NUCLEO,C=()=>N.C;let CLIS=[];
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
@@ -149,7 +149,7 @@ $$('#abas button').forEach(b=>b.onclick=()=>{$$('#abas button').forEach(x=>x.cla
 
 /* ---------- OAB e captura ---------- */
 function desOab(){$('#lOab').innerHTML=C().oabs.length?'<table class="t"><tr><th>OAB</th><th>Nome</th><th></th></tr>'+C().oabs.map((o,i)=>`<tr><td><b>${esc(o.num)}/${esc(o.uf)}</b></td><td>${esc(o.nome)}</td><td><button class="perigo mini" data-rmo="${i}">Remover</button></td></tr>`).join('')+'</table>':'<div class="vazio">Nenhuma OAB cadastrada.</div>';
-  $$('[data-rmo]').forEach(b=>b.onclick=()=>{C().oabs.splice(+b.dataset.rmo,1);N.grava();desOab()});
+  $$('[data-rmo]').forEach(b=>b.onclick=()=>{C().oabs.splice(+b.dataset.rmo,1);N.grava();desOab();toast('OAB removida. As publicações dela já carregadas saem quando você clicar em Capturar agora (Processos).')});
   $('#cAuto').checked=C().captura.auto;$('#cHoras').value=C().captura.horas.join(', ');$('#cJan').value=C().captura.janelaDias;$('#cFases').value=C().fases.join(', ')}
 $('#oAdd').onclick=()=>{const num=$('#oNum').value.replace(/\D/g,''),uf=$('#oUf').value.trim().toUpperCase();if(!num||!/^[A-Z]{2}$/.test(uf))return alert('Informe o número e a UF da OAB.');if(C().oabs.some(o=>o.num===num&&o.uf===uf))return alert('Essa OAB já está na lista.');C().oabs.push({num,uf,nome:$('#oNome').value.trim()});N.grava();['#oNum','#oUf','#oNome'].forEach(s=>$(s).value='');toast('OAB incluída — abra Processos e clique em Capturar agora');desOab()};
 $('#cSalva').onclick=()=>{const h=$('#cHoras').value.split(',').map(s=>s.trim()).filter(s=>/^\d{1,2}:\d{2}$/.test(s)).map(s=>s.padStart(5,'0'));C().captura={auto:$('#cAuto').checked,horas:h.length?h:['05:30','13:00','19:00'],janelaDias:Math.min(365,Math.max(1,parseInt($('#cJan').value)||90))};C().fases=$('#cFases').value.split(',').map(s=>s.trim()).filter(Boolean);N.grava();toast('Salvo');desOab()};
@@ -257,8 +257,8 @@ $('#sNova').onclick=inicia;$('#sQuem').onchange=inicia;
 $('#sEnv').onclick=()=>{const t=$('#sMsg').value.trim();if(!t)return;$('#sMsg').value='';responde(t)};$('#sMsg').onkeydown=e=>{if(e.key==='Enter')$('#sEnv').click()};
 
 /* ---------- Modelos / Leads / Dados ---------- */
-const MS={boasvindas:'Boas-vindas ao cliente',publicacao:'Nova publicação no processo',prazo:'Prazo aprovado',audiencia:'Lembrete de audiência'};
-function desMsg(){$('#lMsg').innerHTML=Object.keys(MS).map(k=>`<label>${MS[k]}</label><textarea data-m="${k}">${esc(C().modelos[k]||'')}</textarea>`).join('')}
+const MS={boasvindas:'Boas-vindas ao cliente',publicacao:'Nova publicação no processo',prazo:'Prazo aprovado',audiencia:'Lembrete de audiência',agenda:'Perguntar se perícia, audiência ou reunião já aconteceu (aviso do dia seguinte)'};
+function desMsg(){$('#lMsg').innerHTML=Object.keys(MS).map(k=>`<label>${MS[k]}</label><textarea data-m="${k}">${esc(C().modelos[k]||N.MODELOS_PADRAO[k]||'')}</textarea>`).join('')}
 $('#mSalva').onclick=()=>{$$('[data-m]').forEach(t=>C().modelos[t.dataset.m]=t.value);N.grava();toast('Modelos salvos')};
 function desLeads(){const l=C().leads;$('#nLeads').hidden=!l.length;$('#nLeads').textContent=l.length;
   $('#lLead').innerHTML=l.length?l.map((x,i)=>`<div class="hist"><div class="quando">${new Date(x.em).toLocaleString('pt-BR')} · ${esc(x.origem)}</div><b>${esc(x.nome||'—')}</b> · ${esc(x.area||'')}<div style="white-space:pre-wrap;font-size:13px">${esc(x.relato||'')}</div>${(x.resp||[]).map(r=>`<div style="font-size:12px;color:var(--mut)">${esc(r.p)} → <b>${esc(r.r)}</b></div>`).join('')}<button class="perigo mini" data-lx="${i}" style="margin-top:4px">Excluir</button></div>`).join(''):'<div class="vazio">Nenhum lead ainda. Faça uma triagem no Simulador.</div>';

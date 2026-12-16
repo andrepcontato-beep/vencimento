@@ -52,7 +52,8 @@ const MODELOS_PADRAO={
  publicacao:'Olá, {{cliente}}! Saiu uma nova movimentação no seu processo {{processo}} ({{ato}}). Já estamos cuidando disso e te aviso se precisar de algo.',
  prazo:'Olá, {{cliente}}! No seu processo {{processo}} há um prazo para {{ato}} até {{data}}. Já estamos trabalhando nele.',
  audiencia:'Olá, {{cliente}}! Lembrete: audiência no processo {{processo}} em {{data}}. Leve documento com foto.',
- boasvindas:'Olá, {{cliente}}! Seja bem-vindo(a) ao escritório André Locatelli Advocacia. Qualquer dúvida, é só chamar por aqui.'
+ boasvindas:'Olá, {{cliente}}! Seja bem-vindo(a) ao escritório André Locatelli Advocacia. Qualquer dúvida, é só chamar por aqui.',
+ agenda:'Olá, {{cliente}}! Aqui é do escritório André Locatelli Advocacia. Sobre "{{evento}}" (dia {{data}}): já aconteceu? Como foi? Me conta por aqui, por favor.'
 };
 const AVISOS_PADRAO={navegador:true,prazoD2:true,prazoD1:true,resumoDia:true,novaPub:true,soRelevantes:false,parados:true};
 function cfgPadrao(){return{zap:{prov:'manual',base:'',inst:'',token:'',clientToken:'',num:''},oabs:[{num:'73211',uf:'GO',nome:'André Locatelli'}],captura:{auto:true,horas:['05:30','13:00','19:00'],janelaDias:90},regras:REGRAS_PADRAO,feriadosExtra:[],feriadosOff:[],recesso:true,avisos:AVISOS_PADRAO,bot:BOT_PADRAO,modelos:MODELOS_PADRAO,fases:['Inicial','Instrução','Sentença','Recurso','Cumprimento','Encerrado'],leads:[]}}
@@ -161,7 +162,28 @@ function sugere(texto,tribunal){
   const au=t.match(/audi[êe]ncia[^.]{0,120}?(\d{2})\/(\d{2})\/(\d{4})(?:[^\d]{1,20}(\d{1,2})[:h](\d{2}))?/);
   const audiencia=au?{data:`${au[3]}-${au[2]}-${au[1]}`,hora:au[4]?z(au[4])+':'+au[5]:''}:null;
   return{...s,tipo,relevante,audiencia}}
+/* OAB removida de Escritório → OAB monitoradas: as publicações já carregadas dela saíam só quando se apagava tudo. Agora a captura (ou o "Capturar agora") tira o que veio SÓ de OAB que não é mais monitorada — publicações, processos da carteira e prazos ainda "a aprovar". Fica o que já tem trabalho do usuário (cliente, processo assumido, observação, andamento manual, prazo aprovado/protocolado) e o que também aparece em outra OAB monitorada. Nada é apagado se não houver nenhuma OAB monitorada. */
+const okOab=(n,u)=>String(n||'').replace(/\D+/g,'').replace(/^0+/,'')+'/'+String(u||'').trim().toUpperCase();
+function limpaOabsRemovidas(){
+  const mon=new Set((C.oabs||[]).map(o=>okOab(o.num,o.uf)).filter(k=>k!=='/'));
+  if(!mon.size)return{pubs:0,procs:0,prazos:0,mantidos:0};
+  const ks=x=>{const a=String(x||'').split('/');return okOab(a[0],a[1])};
+  const orfa=p=>{if(!p.oab)return false;if(mon.has(ks(p.oab)))return false;return !(p.advs||[]).some(a=>mon.has(ks(a.oab)))};
+  const pubs=Object.values(D.pubs),porCnj=new Map();
+  pubs.forEach(p=>{if(p.cnj){(porCnj.get(p.cnj)||porCnj.set(p.cnj,[]).get(p.cnj)).push(p)}});
+  const tocado=pr=>pr.status&&pr.status!=='carteira'||pr.clienteId||pr.oabResp||pr.obs||(pr.eventos||[]).length||D.prazos.some(z=>z.cnj===pr.cnj&&z.status!=='a aprovar');
+  const rmProc=new Set();let mantidos=0;
+  porCnj.forEach((l,cnj)=>{if(!l.every(orfa))return;const pr=D.procs[cnj];if(!pr||!tocado(pr)){rmProc.add(cnj)}else mantidos+=l.length});
+  const rmPub=new Set();
+  pubs.forEach(p=>{if(!orfa(p))return;if(!p.cnj){rmPub.add(p.id);return}if(rmProc.has(p.cnj))rmPub.add(p.id)});
+  if(!rmPub.size&&!rmProc.size)return{pubs:0,procs:0,prazos:0,mantidos};
+  const antes=D.prazos.length;
+  D.prazos=D.prazos.filter(z=>!(z.status==='a aprovar'&&((z.pubId&&rmPub.has(z.pubId))||(z.cnj&&rmProc.has(z.cnj)))));
+  rmPub.forEach(id=>{delete D.pubs[id]});rmProc.forEach(c=>{delete D.procs[c]});
+  limpaCache();grava();
+  return{pubs:rmPub.size,procs:rmProc.size,prazos:antes-D.prazos.length,mantidos}}
 async function capturar(op={}){
+  const lim=limpaOabsRemovidas();
   if(DEMO)throw new Error('Na demonstração a captura do DJEN fica desligada (os dados são fictícios).');
   const fim=iso(new Date());let ini;
   if(op.desde)ini=op.desde;else if(D.ultimaCaptura&&!op.completo)ini=iso(mais(dt(D.ultimaCaptura),-3));else ini=iso(mais(new Date(),-(C.captura.janelaDias||90)));
@@ -177,7 +199,7 @@ async function capturar(op={}){
       }}catch(e){erros.push(oab.num+'/'+oab.uf+': '+e.message)}}
   D.ultimaCaptura=new Date().toISOString();D.log.unshift({em:D.ultimaCaptura,novas,total,de:ini,ate:fim,erros});D.log=D.log.slice(0,30);grava();
   if(novas&&C.avisos.navegador&&C.avisos.novaPub)notifica('DJEN: '+novas+' publicação(ões) nova(s)','Abra Processos para revisar e lançar os prazos.');
-  return{novas,total,erros,ini,fim}}
+  return{novas,total,erros,ini,fim,limpou:lim}}
 function precisaCapturar(){
   if(DEMO)return false;
   if(!C.captura.auto||!C.oabs.length)return false;if(!D.ultimaCaptura)return true;
@@ -265,7 +287,7 @@ async function semeiaDemo(clientes){
 if(!COF)try{corrigeEntidades()}catch(e){}
 window.NUCLEO={decodifica,corrigeEntidades,get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
   calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,
-  capturar,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,zapConectado,zapSemResposta,zapRecebe,zapRespondida,
+  capturar,limpaOabsRemovidas,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,zapConectado,zapSemResposta,zapRecebe,zapRespondida,
   cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
   apagarTudo(){D=vazio();grava()},
   substituir(d,c){D=Object.assign(vazio(),d);C=Object.assign(cfgPadrao(),c);limpaCache();grava()}};

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612161504"><script src="shell-pal.js?v=202612161504"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612161925"><script src="shell-pal.js?v=202612161925"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Processos & DJEN · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612161504">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612161504"></script></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612161925">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612161925"></script></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Processos & DJEN</h1><small>André Locatelli — Advocacia</small></div>
@@ -83,11 +83,11 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612161504"></script>
-<script src="processos/nucleo.js?v=202612161504"></script>
+<script src="cofre/cofre.js?v=202612161925"></script>
+<script src="processos/nucleo.js?v=202612161925"></script>
 <script>
 const N=NUCLEO;let CLIS=[];
-const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)};
+const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2800)};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 const cliDe=id=>CLIS.find(c=>c.id===id);
 function cliSugerido(partes){for(const p of partes||[]){const n=norm(p.nome);const c=CLIS.find(c=>c.nome&&norm(c.nome)===n);if(c)return c}return null}
@@ -137,8 +137,11 @@ function aba(a){$$('#abas button').forEach(x=>x.classList.toggle('on',x.dataset.
 
 /* ---------- captura ---------- */
 function status(){const D=N.D,u=D.ultimaCaptura;$('#stCap').innerHTML=N.C.oabs.length?`<b>DJEN</b> · OAB ${N.C.oabs.map(o=>esc(o.num+'/'+o.uf)).join(', ')} · ${u?'conferido em '+new Date(u).toLocaleString('pt-BR'):'ainda não capturado'}${N.C.captura.auto?' · automático às '+N.C.captura.horas.join(', '):''}`:'<b>Nenhuma OAB monitorada.</b> Cadastre em Escritório → OAB e captura.'}
+/* o que saiu por ser de OAB removida de Escritório → OAB monitoradas (e o que ficou por já ter trabalho do usuário) */
+const msgLimpa=l=>!l||!(l.pubs||l.procs)?'':'Saíram '+[l.pubs&&l.pubs+' publicação(ões)',l.procs&&l.procs+' processo(s)',l.prazos&&l.prazos+' prazo(s) sugerido(s)'].filter(Boolean).join(', ')+' de OAB removida'+(l.mantidos?' · '+l.mantidos+' ficaram por já terem trabalho seu':'');
 $('#bCap').onclick=async()=>{const b=$('#bCap');b.disabled=true;b.textContent='Capturando…';
-  try{const r=await N.capturar({progresso:(n,t)=>b.textContent='Capturando… '+n+(t?'/'+t:'')});toast(r.novas?r.novas+' publicação(ões) nova(s)':'Nada novo no DJEN'+(r.erros.length?' — erro: '+r.erros[0]:''))}catch(e){alert(e.message)}
+  const lim=N.limpaOabsRemovidas(),ml=msgLimpa(lim);
+  try{const r=await N.capturar({progresso:(n,t)=>b.textContent='Capturando… '+n+(t?'/'+t:'')});toast((r.novas?r.novas+' publicação(ões) nova(s)':'Nada novo no DJEN'+(r.erros.length?' — erro: '+r.erros[0]:''))+(ml?' · '+ml:''),ml?6000:0)}catch(e){if(ml)toast(ml,6000);else alert(e.message)}
   b.disabled=false;b.textContent='⟳ Capturar agora';desenha()};
 if('Notification'in window&&Notification.permission==='default')$('#bNotif').hidden=false;
 $('#bNotif').onclick=async()=>{await Notification.requestPermission();$('#bNotif').hidden=Notification.permission!=='default';if(Notification.permission==='granted')N.notifica('Avisos ligados','Você vai receber aqui as publicações novas e os prazos D-2 / D-1.')};

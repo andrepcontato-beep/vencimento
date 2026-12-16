@@ -181,6 +181,12 @@ const COFRE={
   /* acesso bruto (só dados já criptografados) para a sincronização com a nuvem */
   raw:{todos,get,put,del,b64,deb64},
   async aplicarMeta(sal,ivV,ctV){await put('meta',{k:'sal',v:sal});await put('meta',{k:'verif',v:{iv:ivV,ct:deb64(ctV).buffer}})},
+  /* termos do contrato gerado (c.contrato) → o que entra nas Informações contratuais: valor fixo (se houver), forma de pagamento e um resumo legível */
+  deContrato(k){if(!k)return null;const m=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2}),pc=v=>String(v).replace('.',',');
+    let valor=0,obs='';
+    if(k.tipo==='salario-maternidade'){valor=Number(k.honor)>0?Number(k.honor):0;const n=Number(k.parc)||0;obs=n>1?'em '+n+' parcelas descontadas do benefício':'em parcela única, descontada do benefício'}
+    else if(Number(k.pct)>0)obs=pc(k.pct)+'% do êxito'+(Number(k.minimo)>0?', mínimo '+m(k.minimo):'');
+    return{valor,obs,resumo:(valor?'honorários '+m(valor)+' ':'')+obs}},
   uid
 };
 window.COFRE=COFRE;

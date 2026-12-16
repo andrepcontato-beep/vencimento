@@ -224,13 +224,21 @@ $('#seguir2').onclick=()=>vai(3);
 
 /* ---------- lista de clientes (cofre local criptografado) ---------- */
 const GERADOS=[];let cliId=null,ofertaFeita={},ofertaRecusada={};
-function registra(blob,n){GERADOS.push({blob,nome:n,salvo:false});setTimeout(oferece,600)}
+/* termos do contrato gerado ficam no cliente (c.contrato) para as Informações contratuais puxarem de lá */
+const TIPOS_CONTRATO=['salario-maternidade','previdenciario','previdenciario-incapaz','previdenciario-generico'];
+let CONTRATO_ULT=null;
+function termosContrato(){if(!TIPOS_CONTRATO.includes(tipo))return null;const v=valores(),n=x=>{const r=DOCS.numBR(x);return isFinite(r)&&r>0?r:0},p=x=>{const r=parseFloat(String(x).replace(',','.'));return isFinite(r)&&r>0?r:0},dd=new Date();
+  const o={tipo,nome:T.nome,d:dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0')};
+  if(tipo==='salario-maternidade'){o.honor=n(v.honor);o.parc=Math.max(1,parseInt(v.parc,10)||1)}
+  else{o.pct=p(v.pct)||(tipo==='previdenciario-generico'?30:50);if(v.minimo!==undefined)o.minimo=n(v.minimo)}
+  return o}
+function registra(blob,n){GERADOS.push({blob,nome:n,salvo:false});try{CONTRATO_ULT=termosContrato()||CONTRATO_ULT}catch(e){}setTimeout(oferece,600)}
 const CH_REP=['nome','sexo','nac','ec','prof','rg','cpf','end','cid','cep','tel'];
 /* com beneficiário(a) representado(a) (fnome), o cadastro é dele(a) e quem assina vira "representante" */
 function dadosCliente(){const v=valores(),g=k=>String(v[k]===undefined?'':v[k]).trim();
   if(g('fnome')){const rep={};CH_REP.forEach(k=>{if(g(k))rep[k]=g(k)});
-    const o={repr:true,rep,nome:g('fnome'),cpf:g('fcpf'),nasc:g('fnasc'),sexo:g('fsexo'),cond:g('fcond')};Object.keys(o).forEach(k=>{if(o[k]==='')delete o[k]});return o}
-  const o={};CH_REP.forEach(k=>{if(g(k))o[k]=g(k)});if(g('dpp')&&v.obj==='smr-gest')o.dpp=g('dpp');return o}
+    const o={repr:true,rep,nome:g('fnome'),cpf:g('fcpf'),nasc:g('fnasc'),sexo:g('fsexo'),cond:g('fcond')};Object.keys(o).forEach(k=>{if(o[k]==='')delete o[k]});if(CONTRATO_ULT)o.contrato=CONTRATO_ULT;return o}
+  const o={};CH_REP.forEach(k=>{if(g(k))o[k]=g(k)});if(g('dpp')&&v.obj==='smr-gest')o.dpp=g('dpp');if(CONTRATO_ULT)o.contrato=CONTRATO_ULT;return o}
 async function sincroniza(){
   const novo=dadosCliente(),nm=x=>String(x||'').trim().toLowerCase();
   let ex=cliId?await COFRE.obter(cliId):null;
@@ -238,11 +246,16 @@ async function sincroniza(){
   const c=ex||{};
   if(novo.repr){c.repr=true;c.rep=Object.assign(c.rep||{},novo.rep);delete novo.rep}
   Object.assign(c,novo);
+  /* puxa do contrato o valor e a forma de pagamento, sem pisar no que o usuário já preencheu à mão (só entra em campo vazio ou que ainda é o do contrato anterior) */
+  if(c.contrato){const t=COFRE.deContrato(c.contrato),H=c.honorarios=c.honorarios||{},D=H.doContrato=H.doContrato||{};
+    if(t.valor>0&&(!(Number(H.valor)>0)||Number(H.valor)===D.valor)){H.valor=t.valor;D.valor=t.valor}
+    if(t.obs&&(!String(H.obs||'').trim()||H.obs===D.obs)){H.obs=t.obs;D.obs=t.obs}}
   const sal=await COFRE.salvar(c);cliId=sal.id;
   const ja=await COFRE.arquivos(sal.id);
   for(const g of GERADOS)if(!g.salvo&&!ja.some(a=>a.nome===g.nome&&a.tamanho===g.blob.size)){await COFRE.addArquivo(sal.id,{nome:g.nome,origem:'Gerado',blob:g.blob})}
   GERADOS.forEach(g=>g.salvo=true);
   for(const u of (window.__uploads||[]))if(!u.salvo){{const nmU=u.rot+(c.repr&&u.rot!=='Certidão de nascimento'&&u.rot!=='Documento do(a) beneficiário(a)'?' do representante':'')+' - '+u.f.name;if(!ja.some(a=>a.nome===nmU&&a.tamanho===u.f.size))await COFRE.addArquivo(sal.id,{nome:nmU,tipo:u.f.type,origem:'Enviado',blob:u.f})};u.salvo=true}
+  try{if(window.parent!==window)window.parent.postMessage({loc:'recarregar'},'*')}catch(e){}   /* a lista de clientes do sistema recarrega: a ficha já mostra o que o contrato guardou */
   return sal}
 function faixa(html){let f=document.getElementById('faixaCli');if(!f){f=document.createElement('div');f.id='faixaCli';f.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:2px solid var(--ouro);padding:12px max(16px,env(safe-area-inset-left,0px));box-shadow:0 -4px 18px rgba(0,0,0,.12);display:flex;gap:12px;align-items:center;flex-wrap:wrap';document.body.appendChild(f)}f.innerHTML=html;f.hidden=false;return f}
 const fecha=()=>{const f=document.getElementById('faixaCli');if(f)f.hidden=true};

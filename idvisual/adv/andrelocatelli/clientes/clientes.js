@@ -172,6 +172,16 @@ function avisosDpp(){return dppLista().map(c=>({c,n:diasAte(c.dpp)})).filter(x=>
 /* lembretes agendados por cliente (perícia, visita…): c.lembretes=[{id,t,d,ok}] */
 const lembAtivos=()=>{const o=[];clientes.filter(c=>!c.excluido).forEach(c=>(c.lembretes||[]).forEach(l=>{if(/^\d{4}-\d{2}-\d{2}$/.test(l.d||''))o.push({c,l})}));return o};
 const lembAvisos=()=>lembAtivos().filter(x=>!x.l.ok).map(x=>({...x,n:diasAte(x.l.d)})).filter(x=>x.n<=3&&x.n>=-7).sort((a,b)=>a.n-b.n);
+/* "Já aconteceu?": no dia seguinte, os itens da agenda que são EVENTOS com o cliente (perícia, audiência, reunião…) perguntam se foram feitos, com botão "Sim, foi feita" e o ícone do WhatsApp com a pergunta já escrita. Tarefas do escritório (cobrar documento, protocolar…) seguem com o "feito" de sempre. */
+const EVT=/^\s*(per[ií]cia|avalia[çc][ãa]o|audi[êe]ncia|reuni[ãa]o|consulta|visita|vistoria|atendimento|entrevista|exame)/i;
+const ehEvento=l=>EVT.test(l.t||'');
+const agendaPassada=()=>lembAvisos().filter(x=>x.n<0&&ehEvento(x.l));
+const primeiroNome=c=>String((c.repr&&c.rep?c.rep.nome:c.nome)||'').trim().split(/\s+/)[0]||'';
+const zapAgenda=(c,l)=>{const num=zapDe(c);if(!num)return '';const N=window.NUCLEO,tpl=(N&&N.C&&N.C.modelos&&N.C.modelos.agenda)||(N&&N.MODELOS_PADRAO&&N.MODELOS_PADRAO.agenda)||'Olá, {{cliente}}! Sobre "{{evento}}" (dia {{data}}): já aconteceu? Como foi?',v={cliente:primeiroNome(c),evento:l.t,data:brDia(l.d)};
+  const msg=N&&N.preenche?N.preenche(tpl,v):tpl.replace(/\{\{\s*(\w+)\s*\}\}/g,(_,k)=>v[k]||'');return 'https://wa.me/'+num+'?text='+encodeURIComponent(msg)};
+const zapBtnAg=(c,l,px)=>{const u=zapAgenda(c,l);return u?`<a class="zap" href="${esc(u)}" target="_blank" rel="noopener" title="Perguntar ao cliente pelo WhatsApp" aria-label="Perguntar ao cliente pelo WhatsApp" style="width:${px}px;height:${px}px">${ZAP_SVG}</a>`:''};
+const avSync=()=>{try{window.dispatchEvent(new Event('av:sync'))}catch(e){}};
+async function agendaFeita(id){const x=lembAtivos().find(y=>y.l.id===id);if(!x)return null;const c=clientes.find(z=>z.id===x.c.id),l=c&&(c.lembretes||[]).find(z=>z.id===id);if(!l)return null;l.ok=true;l.feitoEm=Date.now();await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();try{calendario()}catch(e){}avSync();return c}
 /* anotações da linha do tempo com data futura = agendamentos (n.ag marca as que já nasceram agendadas, para continuarem aparecendo no próprio dia) */
 const notasAg=hj=>{const o=[];clientes.filter(c=>!c.excluido).forEach(c=>(c.tlNotas||[]).forEach(n=>{if(/^\d{4}-\d{2}-\d{2}$/.test(n.d||'')&&(n.d>hj||n.ag))o.push({c,n})}));return o};
 const FINAIS=['Arquivado','Deferido','Indeferido','Benefício implantado'];
@@ -335,6 +345,7 @@ function calendario(){
     const b=new Blob(['BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Locatelli//DPP//PT\r\nCALSCALE:GREGORIAN\r\n'+[ev,ev30,evL,evP].filter(Boolean).join('\r\n')+'\r\nEND:VCALENDAR\r\n'],{type:'text/calendar'});
     const u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='agenda-clientes.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Arquivo baixado: abra-o no celular para entrar na agenda')}
   homeRender();
+  avSync();
 }
 
 /* popup de avisos: abre uma vez por dia ao entrar (ou pelo botão "Ver avisos") */
@@ -349,9 +360,10 @@ function popupDpp(forca){
     <b style="font-size:16px">🔔 Avisos</b>
     ${av.length?`<div style="margin-top:12px"><b>Partos previstos</b>${av.map(x=>`<div style="padding:3px 0">${nm(x.c)} — ${brDia(x.c.dpp)} (${t(x.n)})${x.n<0?`<label style="display:block;font-size:12px;color:var(--mut);cursor:pointer"><input type="checkbox" data-vis="${x.c.id}"> não mostrar novamente (o parto já ocorreu)</label>`:''}</div>`).join('')}</div>`:''}
     ${l30.length?`<div style="margin-top:12px"><b>Conferir a qualidade de segurada e decidir o pedido</b>${l30.map(x=>{const pd=somaDias(x.c.dpp,-28),ja=diasAte(pd)<=0;return `<div style="padding:3px 0">${nm(x.c)} — parto ${brDia(x.c.dpp)} (${t(x.n)}); ${ja?'já pode pedir desde ':'pode pedir a partir de '}${brDia(pd)}</div>`}).join('')}</div>`:''}
-    ${la.length?`<div style="margin-top:12px"><b>Agenda</b>${la.map(x=>`<div style="padding:3px 0">${esc(x.l.t)} — ${nm(x.c)} — ${brDia(x.l.d)} (${t(x.n)})<label style="display:block;font-size:12px;color:var(--mut);cursor:pointer"><input type="checkbox" data-feito="${x.l.id}"> feito (não avisar mais)</label></div>`).join('')}</div>`:''}
+    ${la.length?`<div style="margin-top:12px"><b>Agenda</b>${la.map(x=>x.n<0&&ehEvento(x.l)?`<div style="padding:6px 0" data-agbox="${x.l.id}">${esc(x.l.t)} — ${nm(x.c)} — ${brDia(x.l.d)} (${t(x.n)})<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:5px"><b style="font-size:13px">Já aconteceu?</b><button type="button" class="sec mini" data-agok="${x.l.id}">✓ Sim, foi feita</button>${zapBtnAg(x.c,x.l,28)}</div></div>`:`<div style="padding:3px 0">${esc(x.l.t)} — ${nm(x.c)} — ${brDia(x.l.d)} (${t(x.n)})<label style="display:block;font-size:12px;color:var(--mut);cursor:pointer"><input type="checkbox" data-feito="${x.l.id}"> feito (não avisar mais)</label></div>`).join('')}</div>`:''}
     <div style="text-align:right;margin-top:14px"><button id="pdOk">Ok</button></div></div>`;
   document.body.appendChild(d);d.querySelector('#pdOk').onclick=()=>d.remove();
+  d.querySelectorAll('[data-agok]').forEach(b=>b.onclick=async()=>{b.disabled=true;const c=await agendaFeita(b.dataset.agok);const bx=d.querySelector(`[data-agbox="${b.dataset.agok}"]`);if(bx&&c){const r=bx.querySelector('div');if(r)r.innerHTML='<span style="color:#2e7d32;font-size:13px">✔ Marcado como feito</span>'}if(c&&sel===c.id)painel()});
   d.querySelectorAll('[data-pc]').forEach(a=>a.onclick=()=>{d.remove();sel=a.dataset.pc;mostraSenha=false;novoSel();lista();painel();irCli()});
   d.querySelectorAll('[data-vis]').forEach(k=>k.onchange=async()=>{const c=clientes.find(x=>x.id===k.dataset.vis);if(!c)return;if(k.checked)c.dppVisto=c.dpp;else delete c.dppVisto;await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();calendario()});
   d.querySelectorAll('[data-feito]').forEach(k=>k.onchange=async()=>{const x=lembAtivos().find(y=>y.l.id===k.dataset.feito);if(!x)return;const c=clientes.find(z=>z.id===x.c.id),l=(c.lembretes||[]).find(z=>z.id===k.dataset.feito);if(!l)return;l.ok=k.checked;await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();calendario();if(sel===c.id)painel()});
@@ -478,6 +490,15 @@ async function painel(){
   const Hn=c.honorarios||{},Pg=Hn.pagamentos||[],pago=Pg.reduce((a,x)=>a+(Number(x.v)||0),0),hx=honExtra(c),tot=honTotal(c),falta=tot-pago;
   const zap=zapDe(c),mks=mkDe(c);
   const sumHon=`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px"><span>Combinado: <b>${brl(Hn.valor)}</b></span>${hx?`<span title="Salário-maternidade urbano: 30% de todo o benefício (${hx.parc} parcelas × ${brl(hx.base)}; salário mínimo vigente em ${new Date(hx.t).toLocaleDateString('pt-BR')}: ${brl(hx.sm)})">+ Adicional (30% de cada parcela: ${hx.parc} × ${brl(hx.base*0.3)}): <b>${brl(hx.v)}</b></span><span>Total: <b>${brl(tot)}</b></span>`:''}<span>Pago: <b>${brl(pago)}</b></span><span style="color:${tot&&falta<=0?'#2e7d32':'var(--ouro2)'}">${tot?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span></div>${hx?`<div style="font-size:12px;color:var(--mut);margin-top:4px">Adicional automático: salário-maternidade urbano — ${hx.por} em ${new Date(hx.t).toLocaleDateString('pt-BR')}: 30% de cada uma das ${hx.parc} parcelas de ${brl(hx.base)} (salário mínimo vigente nessa data: ${brl(hx.sm)}${hx.base!==hx.sm?'; valor da parcela informado na ficha':''}).</div>`:''}`;
+  /* Informações contratuais: cada campo mostra "do contrato" (veio do contrato gerado) ou "a preencher", e continua editável */
+  const Kc=c.contrato||null,DC=Hn.doContrato||{},Tc=Kc?COFRE.deContrato(Kc):null;
+  const tgCt='<span class="tag">do contrato</span>',tgPre='<span class="tag pre">a preencher</span>';
+  const vH=Number(Hn.valor)>0,oH=!!String(Hn.obs||'').trim();
+  const chipVal=vH?(DC.valor!=null&&Number(Hn.valor)===DC.valor?tgCt:''):(Tc&&!Tc.valor?'<span class="tag">sem valor fixo (por êxito)</span>':tgPre);
+  const chipObs=oH?(DC.obs&&Hn.obs===DC.obs?tgCt:''):tgPre;
+  const podePuxar=!!Tc&&((Tc.valor>0&&!vH)||(!!Tc.obs&&!oH));
+  const linhaCt=Tc?`<div class="rod" style="margin:0 0 8px">📄 Contrato gerado em ${brDia(Kc.d)} — ${esc(Kc.nome)}: ${esc(Tc.resumo)}.${podePuxar?' <button type="button" class="sec mini nolock" id="bPuxaCt">Puxar do contrato</button>':''}</div>`:'';
+  const dica=(t,chip)=>(chip||t)?`<div style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.7">${chip||''}${chip&&t?' ':''}${t||''}</div>`:'';
   const pagLista=Pg.length?Pg.map((x,i)=>`<div class="arq"><div class="t"><b>${brl(x.v)}</b><span>${x.d?new Date(x.d+'T12:00:00').toLocaleDateString('pt-BR'):''}${x.o?' · '+esc(x.o):''}</span></div><button class="perigo mini" data-pagx="${i}" title="Remover pagamento">−</button></div>`).join(''):'<div class="vazio" style="padding:6px">Nenhum pagamento registrado.</div>';
   const chatCard=`<div class="card" id="cChat"><h2>Agente de IA<span class="esp"></span>${chMsgs.length?'<button type="button" class="sec mini" id="chLimpa" title="Apagar esta conversa">Limpar</button>':''}</h2>
     <div class="chm" id="chMsgs">${chMsgs.length?chBolhas(chMsgs):`<div class="vazio" style="padding:14px 6px">${chOn?'Tire dúvidas ou peça ajuda sobre este caso. A conversa fica salva neste cliente.':'Ligue a IA em ⚙ → “Inteligência artificial” para conversar com o agente sobre este caso.'}</div>`}</div>
@@ -485,7 +506,7 @@ async function painel(){
     <div class="linha"><textarea id="chTxt" maxlength="4000" placeholder="Pergunte sobre este caso… (Enter envia · Shift+Enter quebra a linha)"></textarea><button type="button" id="chEnv">Enviar</button></div>
     <div class="rod" style="margin:6px 0 0">Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. A IA pode errar: confira na fonte oficial.</div>`:''}</div>`;
   const Ls=[...(c.lembretes||[])].sort((a,b)=>(a.d||'')<(b.d||'')?-1:1);
-  const prazos=[];Ls.filter(l=>!l.ok&&l.d).slice(0,6).forEach(l=>{const n=diasAte(l.d);prazos.push(`<div class="arq"><div class="t"><b>${esc(l.t)}</b><span style="${n<0?'color:var(--red)':''}">${brDia(l.d)}${n===0?' · hoje':n<0?' · atrasado':' · em '+n+' dia(s)'}</span></div></div>`)});
+  const prazos=[];Ls.filter(l=>!l.ok&&l.d).slice(0,6).forEach(l=>{const n=diasAte(l.d),q=n<0&&ehEvento(l);prazos.push(`<div class="arq"><div class="t"><b>${esc(l.t)}</b><span style="${n<0?'color:var(--red)':''}">${brDia(l.d)}${n===0?' · hoje':n<0?' · atrasado':' · em '+n+' dia(s)'}</span>${q?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px">Já aconteceu? <button type="button" class="sec mini" data-agok="${l.id}">✓ Sim, foi feita</button>${zapBtnAg(c,l,28)}</div>`:''}</div></div>`)});
   if(c.dpp){const n=diasAte(c.dpp);prazos.unshift(`<div class="arq"><div class="t"><b>🤰 Parto previsto</b><span>${brDia(c.dpp)}${n>=0?' · em '+n+' dia(s)':' · há '+(-n)+' dia(s)'}${n>=0&&n<=30?' · pedido liberado desde '+brDia(somaDias(c.dpp,-28)):''}</span></div></div>`)}
   const diasAt=atual?Math.floor((Date.now()-atual.t)/864e5):0;
   const dadosCard=`<div class="card ec${ed.has('dados')?'':' lock'}" data-ec="dados" id="pDados" ${dadosAb||TESTE?'':'hidden'}><h2>Dados do cliente<span class="esp"></span><button type="button" class="sec mini nolock" data-edit="dados">${ed.has('dados')?'▴ Fechar':'✎ Editar'}</button></h2>
@@ -572,8 +593,8 @@ async function painel(){
   </div></div></div>
 
   <div class="tabp${aba==='honorarios'?' on':''}" data-tab="honorarios"><div class="duo">
-   ${EC('hon','Informações contratuais',`<div class="linha"><div style="flex:1;min-width:130px"><label style="margin-top:0">Valor combinado (R$)</label><input type="text" id="honVal" inputmode="decimal" placeholder="0,00" value="${Hn.valor?esc(Number(Hn.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}"></div>
-      <div style="flex:2;min-width:170px"><label style="margin-top:0">Observação / forma de pagamento</label><input type="text" id="honObs" placeholder="ex.: 30% do êxito, entrada + parcelas" value="${esc(Hn.obs)}"></div></div>${temUrb(c)?`<div class="linha"><div style="flex:1;min-width:120px"><label>Parcelas do benefício (salário-maternidade)</label><input type="text" id="honParc" inputmode="numeric" placeholder="4" value="${Hn.smParc?esc(Hn.smParc):''}"></div><div style="flex:1;min-width:150px"><label>1ª parcela do benefício (mês) — vazio = 60 dias após o protocolo/guia</label><input type="month" id="honInicio" value="${esc(Hn.smInicio||'')}"></div><div style="flex:1;min-width:150px"><label>Valor da parcela (R$) — vazio = salário mínimo</label><input type="text" id="honParcVal" inputmode="decimal" placeholder="salário mínimo vigente" value="${Hn.smVal?esc(Number(Hn.smVal).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}"></div></div>`:''}${sumHon}`)}
+   ${EC('hon','Informações contratuais',`${linhaCt}<div class="linha"><div style="flex:1;min-width:130px"><label style="margin-top:0">Valor combinado (R$)</label><input type="text" id="honVal" inputmode="decimal" placeholder="${Tc&&!Tc.valor?'sem valor fixo':'a preencher'}" value="${Hn.valor?esc(Number(Hn.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}">${dica('',chipVal)}</div>
+      <div style="flex:2;min-width:170px"><label style="margin-top:0">Observação / forma de pagamento</label><input type="text" id="honObs" placeholder="a preencher" value="${esc(Hn.obs)}">${dica(oH?'':'ex.: 30% do êxito, entrada + parcelas',chipObs)}</div></div>${temUrb(c)?`<div class="linha"><div style="flex:1;min-width:120px"><label>Parcelas do benefício (salário-maternidade)</label><input type="text" id="honParc" inputmode="numeric" placeholder="a preencher" value="${Hn.smParc?esc(Hn.smParc):''}">${dica('vazio = 4 parcelas',Hn.smParc?'':tgPre)}</div><div style="flex:1;min-width:150px"><label>1ª parcela do benefício (mês)</label><input type="month" id="honInicio" value="${esc(Hn.smInicio||'')}">${dica('vazio = 60 dias após o protocolo/guia',Hn.smInicio?'':tgPre)}</div><div style="flex:1;min-width:150px"><label>Valor da parcela (R$)</label><input type="text" id="honParcVal" inputmode="decimal" placeholder="a preencher" value="${Hn.smVal?esc(Number(Hn.smVal).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}">${dica('vazio = salário mínimo vigente',Hn.smVal?'':tgPre)}</div></div>`:''}${sumHon}`)}
    ${EC('pag','Pagamentos',`<label style="margin-top:0">Pagamentos recebidos (abatem o valor)</label>${pagLista}
       <div class="linha" style="margin-top:6px"><input type="text" id="pagVal" inputmode="decimal" placeholder="Valor (R$)" style="flex:1 1 90px;min-width:0"><input type="date" id="pagData" value="${hoje()}" style="flex:1 1 130px;min-width:0"><input type="text" id="pagObs" placeholder="Forma/local (Pix…)" style="flex:2 1 110px;min-width:0"><button class="mini" id="bPagMais" title="Registrar pagamento">+</button></div>`)}
   </div></div>
@@ -613,6 +634,7 @@ async function painel(){
   P.querySelectorAll('[data-marcax]').forEach(b=>b.onclick=()=>mkSalva(()=>{c.marcas=c.marcas.filter(x=>x!==b.dataset.marcax)}));
   P.querySelectorAll('[data-menos]').forEach(b=>b.onclick=async()=>{dados();const rm=c.beneficios.splice(+b.dataset.menos,1)[0];if(c.bmat)delete c.bmat[rm];await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()});
   const salvaHon=async(f)=>{dados();c.honorarios=c.honorarios||{};f(c.honorarios);await COFRE.salvar(c);clientes=await COFRE.listar();painel()};
+  {const bp=$('#bPuxaCt');if(bp)bp.onclick=()=>{const t=COFRE.deContrato(c.contrato);if(!t)return;salvaHon(h=>{const D=h.doContrato=h.doContrato||{};if(t.valor>0&&!(Number(h.valor)>0)){h.valor=t.valor;D.valor=t.valor}if(t.obs&&!String(h.obs||'').trim()){h.obs=t.obs;D.obs=t.obs}});toast('Puxado do contrato')}}
   $('#bPagMais').onclick=()=>{const v=numBR($('#pagVal').value);if(!(v>0))return toast('Informe o valor pago');const d=$('#pagData').value||hoje(),o=$('#pagObs').value.trim();salvaHon(h=>{(h.pagamentos=h.pagamentos||[]).push({id:COFRE.uid(),v,d,o})});toast('Pagamento registrado')};
   P.querySelectorAll('[data-pagx]').forEach(b=>b.onclick=()=>{if(!confirm('Remover este pagamento?'))return;salvaHon(h=>{h.pagamentos.splice(+b.dataset.pagx,1)})});
   const addAnd=async(n,txt)=>{const pd=padronizaAnd(n);if(!pd.e)return toast('Escreva o andamento ou escolha a etapa');if(ehJuntada(n)||ehJuntada(txt))return toast('Juntada de documento não entra como andamento');dados();const it={e:pd.e,t:Date.now()};if(txt&&semAc(txt)!==semAc(pd.e))it.x=txt;(c.andamento=c.andamento||[]).push(it);await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel();toast(pd.mapped&&semAc(n)!==semAc(pd.e)?'Padronizado como: '+pd.e:'Andamento: '+pd.e)};
@@ -659,6 +681,7 @@ async function painel(){
    }}
   $('#bLemAdd').onclick=async()=>{const t=$('#lemTxt').value.trim(),d=$('#lemData').value;if(!t)return toast('Escreva o lembrete');if(!d)return toast('Escolha a data');dados();(c.lembretes=c.lembretes||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,d});await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel();toast('Lembrete agendado')};
   $('#lemTxt').onkeydown=e=>{if(e.key==='Enter')$('#bLemAdd').click()};
+  P.querySelectorAll('[data-agok]').forEach(b=>b.onclick=async()=>{dados();b.disabled=true;const c2=await agendaFeita(b.dataset.agok);if(c2){lista();painel();toast('Marcado como feito')}});
   P.querySelectorAll('[data-lemok]').forEach(k=>k.onchange=async()=>{dados();const l=(c.lembretes||[]).find(z=>z.id===k.dataset.lemok);if(l){l.ok=k.checked;await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel()}});
   P.querySelectorAll('[data-lemx]').forEach(b=>b.onclick=async()=>{if(!confirm('Remover este lembrete?'))return;dados();c.lembretes=(c.lembretes||[]).filter(z=>z.id!==b.dataset.lemx);await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel()});
   $('#bCopLogin').onclick=()=>copia(String(c.cpf).replace(/\D/g,''),'Login');
@@ -743,7 +766,7 @@ $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();els
 
 /* ---- ligação com a casca (index.html) ---- */
 const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.ir('clientes')}catch(e){}};
-window.CLI={aviso:()=>{try{avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+window.CLI={agendaPassada,aviso:()=>{try{avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();
