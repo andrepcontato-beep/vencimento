@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612152240"><script src="shell-pal.js?v=202612152240"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612152319"><script src="shell-pal.js?v=202612152319"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meus casos · André Locatelli</title>
 <style>
 <style>
@@ -100,8 +100,8 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 .flt label{margin:0 0 3px}.flt input,.flt select{width:100%;padding:7px 9px;border:1px solid var(--bd);border-radius:9px;background:var(--card);color:var(--tx);font:inherit;min-width:0}
 .flt input:focus-visible,.flt select:focus-visible,.fm textarea:focus-visible{outline:2px solid var(--ouro);outline-offset:1px}
 .sits{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
-.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(272px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px;align-items:start;scroll-snap-type:x proximity}
-.col{background:var(--up);border:1px solid var(--bd);border-radius:14px;padding:10px;min-width:0;scroll-snap-align:start}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:12px;padding-bottom:12px;align-items:start}
+.col{background:var(--up);border:1px solid var(--bd);border-radius:14px;padding:10px;min-width:0}
 .col>h3{margin:2px 4px 10px;font-size:12px;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;gap:8px;color:var(--tx)}
 .col>h3 i{width:9px;height:9px;border-radius:50%;flex:none}
 .col>h3 .n{margin-left:auto;font-size:11.5px;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:1px 8px;color:var(--mut);font-weight:700;letter-spacing:0}
@@ -147,8 +147,8 @@ table.l .cod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fo
 .sx{font-size:12.5px;color:var(--mut)}
 @media(max-width:1180px){.flt{grid-template-columns:repeat(3,minmax(0,1fr))}.flt .bs{grid-column:1/-1}.kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.an{grid-template-columns:1fr}.g3f{grid-template-columns:1fr 1fr}.ps{grid-template-columns:22px minmax(0,1fr) 28px}.ps input[type=date]{grid-column:2}.imp .r{grid-template-columns:24px 1fr}.imp .r>*:nth-child(n+3){grid-column:2}}
-@media(max-width:560px){.flt{grid-template-columns:1fr 1fr}.kpis.k6{grid-template-columns:repeat(2,minmax(0,1fr))}.board{grid-auto-columns:minmax(82vw,1fr)}.tl .e{grid-template-columns:1fr}}
-</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612152240"></script></head>
+@media(max-width:560px){.flt{grid-template-columns:1fr 1fr}.kpis.k6{grid-template-columns:repeat(2,minmax(0,1fr))}.board{grid-template-columns:minmax(0,1fr)}.tl .e{grid-template-columns:1fr}}
+</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612152319"></script></head>
 <body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
@@ -199,8 +199,8 @@ table.l .cod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fo
 <div class="toast" id="toast" role="status"></div>
 <datalist id="dlCli"></datalist><datalist id="dlArea"></datalist><datalist id="dlTipo"></datalist>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612152240"></script>
-<script src="casos/casos.js?v=202612152240"></script>
+<script src="cofre/cofre.js?v=202612152319"></script>
+<script src="casos/casos.js?v=202612152319"></script>
 <script>
 const A=window.CASOS,brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const br=d=>d?String(d).split('-').reverse().join('/'):'';
