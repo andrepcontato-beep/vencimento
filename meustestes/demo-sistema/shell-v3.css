@@ -6,8 +6,8 @@ html:root body{background:var(--bg)}
 .top .mark{all:unset;cursor:pointer;box-sizing:border-box;flex:0 0 auto;width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.28);display:grid;place-items:center}
 .top .mark:hover{background:rgba(255,255,255,.14)}
 .top .mark img{height:28px;width:auto;display:block}
-.top .tit{min-width:0}
-.top h1{margin:0;font-size:19px;line-height:1.2;color:#fff;letter-spacing:.01em;white-space:nowrap}
+.top .tit{min-width:0;flex:0 1 auto}
+.top h1{margin:0;font-size:19px;line-height:1.2;color:#fff;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top small{display:block;font-size:12.5px;color:var(--hdrtx);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .top .esp{flex:1}
 .xhr{display:flex;align-items:center;gap:6px}
@@ -19,6 +19,10 @@ html:root body{background:var(--bg)}
 .xhb{all:unset;cursor:pointer;box-sizing:border-box;position:relative;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--hdrtx)}
 .xhb:hover,.xhb[aria-expanded="true"]{background:rgba(255,255,255,.15);color:#fff}
 .xhb svg{width:21px;height:21px}
+.xhb[hidden]{display:none}
+/* botão 'versão para computador' (só em celular/tablet): mostra o monitor no modo celular e o celular no modo computador */
+#xdesk .xd-cel{display:none}#xdesk[aria-pressed="true"] .xd-pc{display:none}#xdesk[aria-pressed="true"] .xd-cel{display:block}
+#xdesk[aria-pressed="true"]{background:rgba(255,255,255,.22);color:#fff}
 .xbd{position:absolute;top:2px;right:1px;min-width:18px;height:18px;border-radius:9px;background:#e5484d;color:#fff;font-size:10.5px;font-weight:800;display:grid;place-items:center;padding:0 4px;border:2px solid var(--hdr);box-sizing:border-box;line-height:1}
 .xbd[hidden]{display:none}
 .xsrch:focus-visible,.xhb:focus-visible,.top .mark:focus-visible{outline:2px solid #fff;outline-offset:2px}
@@ -26,7 +30,7 @@ html:root body{background:var(--bg)}
 .m3{width:100%;max-width:1320px;margin:0 auto;flex:1;padding-block:18px 10px;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
 .bar{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:12px 14px;margin-bottom:16px}
 .topo{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:thin}
-.bar .ic{all:unset;cursor:pointer;box-sizing:border-box;flex:0 0 auto;width:54px;height:54px;border-radius:14px;border:1px solid var(--bd);background:var(--up);color:var(--ouro2);display:grid;place-items:center;position:relative;transition:transform .15s,background .15s,border-color .15s,color .15s}
+.bar .ic{all:unset;cursor:pointer;box-sizing:border-box;flex:0 0 auto;width:54px;height:54px;border-radius:14px;border:1px solid var(--bd);background:var(--ic-bg,var(--up));color:var(--ic-fg,var(--ouro2));display:grid;place-items:center;position:relative;transition:transform .15s,background .15s,border-color .15s,color .15s}
 .bar .ic svg{width:26px;height:26px}
 .bar .ic:hover{transform:translateY(-2px);border-color:var(--ouro)}
 .bar .ic.on{background:var(--ouro);border-color:var(--ouro);color:var(--on);box-shadow:0 6px 16px color-mix(in srgb,var(--ouro) 38%,transparent)}
@@ -164,6 +168,7 @@ html[data-icones="visual"] .bar .ic .ico-min{display:none}
 .xcor input[type=color]{width:38px;height:34px;padding:2px;border:1px solid var(--bd);border-radius:8px;background:var(--card);cursor:pointer;flex:none}
 .xcor input[type=text]{width:100%;min-width:0;box-sizing:border-box;font:600 12.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:7px 8px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--tx);text-transform:uppercase}
 .xcor input:focus-visible{outline:2px solid var(--ouro);outline-offset:1px}
+.xcor.ic2{margin-top:10px}
 .xmini{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:var(--ouro2);margin-top:8px;display:inline-block}
 .xmini:hover{text-decoration:underline}
 .xsair{padding:2px 16px 14px}
@@ -204,7 +209,7 @@ html[data-icones="visual"] .bar .ic .ico-min{display:none}
 [data-menu="centro"] .topo>.m:first-child{margin-left:auto}
 [data-menu="centro"] .topo>.m:last-child{margin-right:auto}
 [data-menu="centro"] .cur{justify-content:center;text-align:center}
-.xseg.mn4 button{line-height:1.25;padding:8px 6px;display:flex;align-items:center;justify-content:center}
+.xseg.mn4{grid-template-columns:repeat(4,1fr)}
 .xdica{margin:7px 2px 0;font-size:12px;color:var(--mut);line-height:1.4}
 /* barras laterais: só em telas largas; no celular o menu continua no topo */
 @media (min-width:761px){
@@ -213,9 +218,17 @@ html[data-icones="visual"] .bar .ic .ico-min{display:none}
  [data-menu^="lat-"] .m3>.bar,[data-menu^="lat-"] .m3>.win{grid-row:1}
  [data-menu="lat-esq"] .m3>.bar,[data-menu="lat-dir"] .m3>.win{grid-column:1}
  [data-menu="lat-dir"] .m3>.bar,[data-menu="lat-esq"] .m3>.win{grid-column:2}
- [data-menu^="lat-"] .bar{position:sticky;top:calc(var(--hdrH,64px) + 12px);margin-bottom:0;padding:10px 6px;display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - var(--hdrH,64px) - 24px)}
+ [data-menu^="lat-"] .bar{position:sticky;top:calc(var(--hdrH,64px) + 12px);margin-bottom:0;padding:10px 6px;display:flex;flex-direction:column;max-height:calc(100vh - var(--hdrH,64px) - 24px)}
+ html.demo[data-menu^="lat-"] .bar{max-height:calc(100vh - var(--hdrH,64px) - 64px)}
  [data-menu^="lat-"] .strip{flex:1 1 auto;min-height:0;flex-direction:column;align-items:center;gap:6px}
- [data-menu^="lat-"] .strip .topo{flex:1 1 auto;min-height:0;flex-direction:column;align-items:center;overflow-x:hidden;overflow-y:auto;padding:8px 10px 6px 8px}
+ [data-menu^="lat-"] .strip .topo{flex:1 1 auto;min-height:0;flex-direction:column;align-items:center;gap:6px;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;padding:8px 10px 6px 8px}
+ [data-menu^="lat-"] .strip .topo::-webkit-scrollbar{display:none}
+ /* sem barra de rolagem: os ícones encolhem para caber na altura da janela (54px quando há espaço; o 132px é o que a barra gasta além dos ícones) */
+ [data-menu^="lat-"]{--latS:clamp(26px,calc((100vh - var(--hdrH,64px) - 132px)/12),54px)}
+ html.demo[data-menu^="lat-"]{--latS:clamp(26px,calc((100vh - var(--hdrH,64px) - 172px)/12),54px)}
+ [data-menu^="lat-"] .bar .ic{width:var(--latS);height:var(--latS);border-radius:calc(var(--latS)*.26)}
+ [data-menu^="lat-"] .bar .ic .ico-min svg,[data-menu^="lat-"] .bar .ic.olho svg{width:calc(var(--latS)*.48);height:calc(var(--latS)*.48)}
+ [data-menu^="lat-"] .bar .ic .ico-vis{font-size:calc(var(--latS)*.46)}
  [data-menu^="lat-"] .strip .olho{margin:2px 0 4px;flex:none}
  [data-menu^="lat-"] .bar .ic:hover{transform:translateX(2px)}
  [data-menu="lat-dir"] .bar .ic:hover{transform:translateX(-2px)}
@@ -224,3 +237,5 @@ html[data-icones="visual"] .bar .ic .ico-min{display:none}
  #tip.lt{transform:translate(-4px,-50%)}#tip.lt.on{transform:translate(0,-50%)}
  #tip.rt{transform:translate(calc(-100% + 4px),-50%)}#tip.rt.on{transform:translate(-100%,-50%)}
 }
+/* celular estreito: com 5 botões no cabeçalho o título encolhe um pouco (e o JS abrevia o nome se mesmo assim não couber) */
+@media (max-width:430px){.top .in{gap:6px}.top h1{font-size:15px}.xhb{width:34px}.xsrch{width:34px}}

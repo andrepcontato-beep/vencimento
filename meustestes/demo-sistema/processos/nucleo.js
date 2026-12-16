@@ -228,15 +228,18 @@ async function zapEnviar(tel,txt){const ph=soNum(tel);if(!ph)throw new Error('Cl
 /* Demonstração: publicações, processos e prazos FICTÍCIOS (a demo não consulta o DJEN) */
 async function semeiaDemo(clientes){
   if(!DEMO||D.demoSemeado||Object.keys(D.pubs).length||D.prazos.length)return false;
-  const h=new Date(),dia=n=>iso(mais(h,n)),cl=clientes||[],cid=i=>cl[i]?cl[i].id:null,nm=i=>cl[i]?cl[i].nome:'Parte autora';
+  const h=new Date(),dia=n=>iso(mais(h,n)),cl=clientes||[],F=i=>typeof i==='string'?cl.find(c=>c.nome===i):cl[i],cid=i=>F(i)?F(i).id:null,nm=i=>F(i)?F(i).nome:'Parte autora';
   const P=[
-   {n:'5001234-56.2026.8.09.0123',t:'TJGO',cls:'Procedimento Do Juizado Especial Cível',org:'1ª Vara Cível de Piracanjuba',d:-1,txt:'Vistos. Julgo procedente o pedido formulado na inicial para condenar a requerida ao pagamento de indenização. Intimem-se as partes da sentença.',i:0,tc:'Intimação'},
-   {n:'5002345-67.2026.4.01.3500',t:'TRF1',cls:'Procedimento Comum Cível',org:'2ª Vara Federal Cível da SJGO',d:-3,txt:'Cite-se o INSS para, querendo, apresentar contestação no prazo de 30 (trinta) dias.',i:1,tc:'Citação'},
-   {n:'5003456-78.2026.8.09.0123',t:'TJGO',cls:'Cumprimento De Sentença',org:'Vara de Família e Sucessões de Piracanjuba',d:-2,txt:'Designo audiência de conciliação para o dia '+dia(6).split('-').reverse().join('/')+', às 14:30 horas. Intimem-se.',i:2,tc:'Intimação'},
-   {n:'5004567-89.2026.8.09.0123',t:'TJGO',cls:'Mandado De Segurança Cível',org:'Vara da Fazenda Pública de Piracanjuba',d:0,txt:'Intime-se o impetrante para manifestar-se sobre as informações prestadas pela autoridade coatora.',i:3,tc:'Intimação'}];
+   {n:'5001234-56.2026.8.09.0123',t:'TJGO',cls:'Procedimento Do Juizado Especial Cível',org:'1ª Vara Cível de Piracanjuba',d:-1,txt:'Vistos. Julgo procedente o pedido formulado na inicial para condenar a requerida ao pagamento de indenização. Intimem-se as partes da sentença.',i:'Simone Cardoso Ferraz',tc:'Intimação'},
+   {n:'5002345-67.2026.4.01.3500',t:'TRF1',cls:'Procedimento Comum Cível',org:'2ª Vara Federal Cível da SJGO',d:-3,txt:'Cite-se o INSS para, querendo, apresentar contestação no prazo de 30 (trinta) dias.',i:'Ana Clara Souza Prado',tc:'Citação'},
+   {n:'5003456-78.2026.8.09.0123',t:'TJGO',cls:'Cumprimento De Sentença',org:'Vara de Família e Sucessões de Piracanjuba',d:-2,txt:'Designo audiência de conciliação para o dia '+dia(6).split('-').reverse().join('/')+', às 14:30 horas. Intimem-se.',i:'Fábio Nogueira Prado',tc:'Intimação'},
+   {n:'5004567-89.2026.8.09.0123',t:'TJGO',cls:'Mandado De Segurança Cível',org:'Vara da Fazenda Pública de Piracanjuba',d:0,txt:'Intime-se o impetrante para manifestar-se sobre as informações prestadas pela autoridade coatora.',i:'Marcos Vinícius Teles',tc:'Intimação'},
+   {n:'0010456-12.2026.5.18.0101',t:'TRT18',cls:'Ação Trabalhista - Rito Sumaríssimo',org:'Vara do Trabalho de Itumbiara',d:-1,txt:'Designo audiência una para o dia '+dia(8).split('-').reverse().join('/')+', às 09:20 horas. Notifiquem-se as partes.',i:'Josiane Barbosa Lopes',tc:'Notificação'},
+   {n:'5005678-90.2026.8.09.0123',t:'TJGO',cls:'Ação Penal - Procedimento Ordinário',org:'Vara Criminal de Piracanjuba',d:-2,txt:'Recebo a denúncia. Cite-se o acusado para apresentar resposta à acusação no prazo de 10 (dez) dias.',i:'Wesley Araújo Santos',tc:'Citação'},
+   {n:'5006789-01.2026.8.09.0123',t:'TJGO',cls:'Procedimento Comum Cível',org:'2ª Vara Cível de Piracanjuba',d:-1,txt:'Intime-se a parte autora para apresentar réplica à contestação no prazo de 15 (quinze) dias.',i:'Neusa Aparecida Lima',tc:'Intimação'}];
   /* a demo tem duas OAB fictícias para mostrar a visão "Ver por OAB" (a 2ª publicação consta nas duas) */
   if(!C.oabs.some(o=>o.num==='99999'))C.oabs.push({num:'99999',uf:'GO',nome:'Colega Exemplo'});
-  const OABD=[['73211/GO'],['73211/GO','99999/GO'],['99999/GO'],['99999/GO']],NOMES={'73211/GO':'André Locatelli','99999/GO':'Colega Exemplo'};
+  const OABD=[['73211/GO'],['73211/GO','99999/GO'],['99999/GO'],['99999/GO'],['73211/GO'],['73211/GO'],['73211/GO']],NOMES={'73211/GO':'André Locatelli','99999/GO':'Colega Exemplo'};
   P.forEach((x,k)=>{const id='demo'+k,disp=dia(x.d),sg=sugere(x.txt,x.t);
     D.pubs[id]={id,disp,pub:publicacaoDe(disp),tribunal:x.t,tipoCom:x.tc,orgao:x.org,classe:x.cls,cnj:x.n,tipoDoc:'Intimação',link:'',texto:x.txt,dest:[{nome:nm(x.i),polo:'A'}],advs:OABD[k].map(o=>({nome:NOMES[o],oab:o})),oab:OABD[k][0],status:'pendente',sug:sg,chegou:new Date().toISOString()};
     D.procs[x.n]={cnj:x.n,tribunal:x.t,classe:x.cls,orgao:x.org,status:'carteira',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:cid(x.i),obs:'',ultimaPub:disp}});

@@ -114,7 +114,8 @@ function pRender(){
     c.onclick=e=>{const b=e.target.closest('button');if(b)pAcao(w.dataset.w,b.dataset.a)}}});
   $('#hTrayB').innerHTML=Object.keys(all).filter(i=>!on.has(i)).map(i=>`<button type="button" class="sec mini" data-add="${i}">+ ${all[i].dataset.nome}</button>`).join('')||'<small style="color:var(--mut)">nenhum — todos estão no painel</small>';
   $$('[data-add]').forEach(b=>b.onclick=()=>{const i=b.dataset.add;(i.startsWith('k-')?play.K:play.R.length<play.L.length?play.R:play.L).push(i);pSave();pRender()});
-  $$('.w').forEach(w=>w.draggable=$('#v-painel').classList.contains('org'))}
+  $$('.w').forEach(w=>w.draggable=$('#v-painel').classList.contains('org'));
+  try{if(window.CLI&&CLI.aviso)CLI.aviso()}catch(e){}}
 function pAcao(i,a){
   const k=play.K.includes(i)?'K':play.L.includes(i)?'L':'R',arr=play[k],x=arr.indexOf(i);
   if(a==='up'&&x>0)[arr[x-1],arr[x]]=[arr[x],arr[x-1]];

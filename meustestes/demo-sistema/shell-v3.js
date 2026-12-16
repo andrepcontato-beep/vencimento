@@ -138,15 +138,23 @@ const BUILD={
   AJUDA.map(a=>'<details class="xdet" data-t="'+esc(norm(a[0]+' '+a[1].replace(/<[^>]+>/g,' ')))+'"><summary>'+a[0]+'</summary>'+(a[1].charAt(0)=='<'?'<div>'+a[1]+'</div>':'<p>'+a[1]+'</p>')+'</details>').join('')+
   '<div class="xno" id="xhn" hidden>Nenhum tópico encontrado.</div></div></div>'+(DEMO?'':'<div class="xpl"><button type="button" data-a="changelog">Ver o changelog do sistema ›</button></div>'),
  cfg:()=>{const m=UI_TEMA.modo(),p=UI_TEMA.pal(),ci=UI_TEMA.icones(),pm=UI_TEMA.menu(),cc=p==='custom'?UI_TEMA.cores():(UI_TEMA.padrao[p]||UI_TEMA.padrao.ouro);
+  /* cores atuais dos botões do menu (as que aparecem na tela, personalizadas ou não), para os seletores já começarem nelas */
+  const aHex=c=>{const m=/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(c||'');return m?'#'+[m[1],m[2],m[3]].map(v=>(+v).toString(16).padStart(2,'0')).join(''):null};
+  /* o que vale hoje: a cor guardada pelo usuário; se não há, a do tema (lida num elemento de teste sem transição, para não pegar cor "no meio" da animação do botão) */
+  let icf='#8a6b22',icb='#ffffff';try{const pr=document.createElement('i');pr.style.cssText='position:absolute;visibility:hidden;pointer-events:none;transition:none;color:var(--ouro2);background-color:var(--up)';document.body.appendChild(pr);const cs=getComputedStyle(pr);icf=aHex(cs.color)||icf;icb=aHex(cs.backgroundColor)||icb;pr.remove();const sv=UI_TEMA.icCores();icf=sv[0]||icf;icb=sv[1]||icb}catch(e){}
   const seg=(attr,it,cur)=>it.map(t=>'<button type="button" data-'+attr+'="'+t[0]+'" aria-pressed="'+(cur==t[0])+'">'+t[1]+'</button>').join('');
   return '<div class="xph"><h3>Configurações</h3></div><div class="xbody">'+
   '<div><h4>Aparência</h4><div class="xseg" role="group" aria-label="Modo">'+seg('modo',[['auto','Automático'],['claro','Claro'],['escuro','Escuro']],m)+'</div></div>'+
   '<div><h4>Cores</h4><div class="xseg" role="group" aria-label="Paleta">'+seg('pal',[['ouro','Dourado'],['indigo','Índigo'],['custom','Personalizada']],p)+'</div>'+
   '<div class="xcor"><label>Cor principal<span class="xc"><input type="color" id="xc1" value="'+cc[0]+'" aria-label="Cor principal"><input type="text" id="xt1" maxlength="7" value="'+cc[0]+'" aria-label="Cor principal em hexadecimal" spellcheck="false"></span></label>'+
   '<label>Cabeçalho<span class="xc"><input type="color" id="xc2" value="'+cc[1]+'" aria-label="Cor do cabeçalho"><input type="text" id="xt2" maxlength="7" value="'+cc[1]+'" aria-label="Cor do cabeçalho em hexadecimal" spellcheck="false"></span></label></div>'+
+  (p==='custom'?(()=>{const j=UI_TEMA.ajustes();return j.claro||j.escuro?'<p class="xdica" id="xajt">Para o texto continuar legível, o sistema ajustou um pouco essas cores '+(j.claro&&j.escuro?'nos modos claro e escuro':j.claro?'no modo claro':'no modo escuro')+'.</p>':''})():'')+
   '<button type="button" class="xmini" data-a="coresPadrao">Voltar ao dourado</button></div>'+
-  '<div><h4>Ícones do menu</h4><div class="xseg dois" role="group" aria-label="Ícones do menu">'+seg('ico',[['visual','Visual'],['min','Minimalista']],ci)+'</div></div>'+
-  '<div><h4>Posição do menu</h4><div class="xseg dois mn4" role="group" aria-label="Posição do menu">'+seg('mn',[['padrao','Padrão (no topo)'],['centro','Centralizado (no topo)'],['lat-esq','Barra lateral esquerda'],['lat-dir','Barra lateral direita']],pm)+'</div><p class="xdica">Em telas estreitas (celular) o menu fica sempre no topo.</p></div>'+
+  '<div><h4>Ícones do menu</h4><div class="xseg dois" role="group" aria-label="Ícones do menu">'+seg('ico',[['visual','Visual'],['min','Minimalista']],ci)+'</div>'+(ci==='min'?
+   '<div class="xcor ic2"><label>Cor do ícone<span class="xc"><input type="color" id="xi1" value="'+icf+'" aria-label="Cor do ícone dos botões minimalistas"><input type="text" id="xit1" maxlength="7" value="'+icf+'" aria-label="Cor do ícone em hexadecimal" spellcheck="false"></span></label>'+
+   '<label>Fundo do botão<span class="xc"><input type="color" id="xi2" value="'+icb+'" aria-label="Cor de fundo dos botões minimalistas"><input type="text" id="xit2" maxlength="7" value="'+icb+'" aria-label="Cor de fundo em hexadecimal" spellcheck="false"></span></label></div>'+
+   '<p class="xdica">O botão selecionado continua usando a cor principal. Vale para o modo claro e o escuro.</p><button type="button" class="xmini" data-a="icPadrao">Voltar às cores padrão dos botões</button>':'')+'</div>'+
+  '<div><h4>Posição do menu</h4><div class="xseg mn4" role="group" aria-label="Posição do menu">'+seg('mn',[['padrao','Padrão'],['centro','Centro'],['lat-esq','Esquerda'],['lat-dir','Direita']],pm)+'</div><p class="xdica">Esquerda e Direita colocam o menu numa barra lateral. No celular o menu fica sempre no topo.</p></div>'+
   '<div><h4>Atalhos</h4>'+row('painel','painel','Organizar o painel')+(DEMO?row('demo','sync','Reiniciar a demonstração'):row('cofre','gear','Senha, backup e inteligência artificial')+row('sinc','nuvem','Sincronização e arquivos'))+'</div></div>'+
   '<div class="xsair"><button type="button" data-a="sair">'+ic('sair')+'Sair do sistema</button></div>'}};
 const POPBTN={bell:'#xbell',help:'#xhelp',cfg:'#xcfg'},POPNOME={bell:'Avisos',help:'Central de ajuda',cfg:'Configurações'};
@@ -156,6 +164,32 @@ function openPop(k){if(pop==k){closePop(true);return}closePal(false);if(k=='bell
   Object.keys(POPBTN).forEach(x=>$(POPBTN[x]).setAttribute('aria-expanded',x==k));
   pop=k;const P=$('#xpop');P.innerHTML=BUILD[k]();P.setAttribute('aria-label',POPNOME[k]);posPop();P.hidden=false;P.scrollTop=0;try{P.focus({preventScroll:true})}catch(e){}}
 function closePop(volta){if(!pop)return;const k=pop;pop=null;$('#xpop').hidden=true;Object.keys(POPBTN).forEach(x=>$(POPBTN[x]).setAttribute('aria-expanded','false'));if(volta){try{$(POPBTN[k]).focus({preventScroll:true})}catch(e){}}}
+/* Título do cabeçalho (nome do escritório/advogado): sempre cabe, para qualquer nome. Se o nome completo não couber, abrevia os nomes do meio ("Maria A. S. Lima"),
+   depois tira os do meio ("Maria Lima"), depois abrevia o sobrenome ("Maria L."), depois só o primeiro nome; só no último caso entram as reticências. O nome completo fica no balãozinho (title). */
+(function(){const h=$('.top h1');if(!h)return;let full=h.textContent.replace(/\s+/g,' ').trim(),busy=false,raf=0;
+  const PART=/^(d[aeo]s?|e|&)$/i,ini=w=>/^[A-Za-zÀ-ÿ]/.test(w)?w.charAt(0).toUpperCase()+'.':w;
+  const cands=n=>{const w=n.split(' ').filter(Boolean),o=[n];
+    if(w.length>=3){const m=w.slice(1,-1).filter(x=>!PART.test(x));o.push([w[0],...m.map(ini),w[w.length-1]].join(' '));o.push(w[0]+' '+w[w.length-1])}
+    if(w.length>=2){o.push(w[0]+' '+ini(w[w.length-1]));o.push(w[0])}
+    return o.filter((x,i)=>o.indexOf(x)===i)};
+  const cabe=()=>h.scrollWidth<=h.clientWidth+1;
+  function ajusta(){if(busy)return;busy=true;try{const c=cands(full);let u=c[c.length-1];
+      for(const x of c){h.textContent=x;if(cabe()){u=x;break}}
+      h.textContent=u;if(u!==full)h.title=full;else h.removeAttribute('title')}finally{busy=false}}
+  const pede=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;ajusta()})};
+  window.fitTitulo=n=>{if(n){full=String(n).replace(/\s+/g,' ').trim()}ajusta()};
+  ajusta();addEventListener('resize',pede);addEventListener('load',pede);
+  try{document.fonts&&document.fonts.ready.then(pede)}catch(e){}
+  try{new ResizeObserver(pede).observe($('.top .in'))}catch(e){}})();
+/* Botão "versão para computador" (só em celular e tablet): troca a largura que o aparelho usa para montar a página (1280px = tela de computador, reduzida para caber) e lembra a escolha */
+(function(){const b=$('#xdesk');if(!b)return;
+  const toque=(()=>{try{return matchMedia('(hover:none) and (pointer:coarse)').matches||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)}catch(e){return false}})();
+  if(!toque)return;b.hidden=false;
+  const meta=document.querySelector('meta[name=viewport]'),get=()=>{try{return localStorage.getItem('ui.desk')==='1'}catch(e){return false}};
+  const pinta=on=>{b.setAttribute('aria-pressed',on);const t=on?'Voltar à versão para celular':'Ver a versão para computador';b.setAttribute('aria-label',t);b.title=t;
+    if(meta)meta.setAttribute('content',on?'width=1280':'width=device-width,initial-scale=1')};
+  pinta(get());
+  b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';try{localStorage.setItem('ui.desk',on?'1':'0')}catch(e){}pinta(on);try{closePop(false)}catch(e){}setTimeout(()=>{try{menuMed()}catch(e){}},60)}})();
 $('#xbell').onclick=()=>openPop('bell');$('#xhelp').onclick=()=>openPop('help');$('#xcfg').onclick=()=>openPop('cfg');
 $('#xpop').addEventListener('click',e=>{
   /* só vale o que está DENTRO do painel (o <html> também tem data-pal/data-modo) */
@@ -166,12 +200,18 @@ $('#xpop').addEventListener('click',e=>{
   const pl=Q('[data-pal]');if(pl){if(pl.dataset.pal==='custom'){const c=UI_TEMA.pal()==='custom'?UI_TEMA.cores():(UI_TEMA.padrao[UI_TEMA.pal()]||UI_TEMA.padrao.ouro);UI_TEMA.setCores(c[0],c[1])}else UI_TEMA.set(pl.dataset.pal);$('#xpop').innerHTML=BUILD.cfg();return}
   const ib=Q('[data-ico]');if(ib){UI_TEMA.setIcones(ib.dataset.ico);$('#xpop').innerHTML=BUILD.cfg();menuMed();return}
   const mn=Q('[data-mn]');if(mn){UI_TEMA.setMenu(mn.dataset.mn);$('#xpop').innerHTML=BUILD.cfg();menuMed();return}
-  const a=Q('[data-a]');if(!a)return;if(a.dataset.a==='coresPadrao'){UI_TEMA.restaurar('ouro');$('#xpop').innerHTML=BUILD.cfg();return}closePop(false);
+  const a=Q('[data-a]');if(!a)return;if(a.dataset.a==='coresPadrao'){UI_TEMA.restaurar('ouro');$('#xpop').innerHTML=BUILD.cfg();return}if(a.dataset.a==='icPadrao'){UI_TEMA.restauraIc();$('#xpop').innerHTML=BUILD.cfg();return}closePop(false);
   ({coresPadrao:()=>{UI_TEMA.restaurar('ouro')},painel:()=>{go('painel');setTimeout(()=>click('#bOrg'),80)},olho:()=>click('#bOlho'),cofre:()=>click('#bCfg'),sinc:()=>{if(window.abreSinc)abreSinc()},demo:()=>click('#demoReset'),sair:()=>click('#bLock'),changelog:()=>go('changelog')})[a.dataset.a]()});
 $('#xpop').addEventListener('input',e=>{const id=e.target.id;
+  if(/^xit?[12]$/.test(id)){const n=id.slice(-1),v=e.target.value.trim();
+    if(id[2]==='t'){if(!/^#[0-9a-f]{6}$/i.test(v))return;$('#xi'+n).value=v}else $('#xit'+n).value=v;
+    /* guarda só a cor que a pessoa mexeu; a outra continua seguindo o tema */
+    UI_TEMA.setIc(n==='1'?$('#xi1').value:null,n==='2'?$('#xi2').value:null);return}
   if(id==='xc1'||id==='xc2'||id==='xt1'||id==='xt2'){const n=id.slice(-1),v=e.target.value.trim();
     if(id[1]==='c')$('#xt'+n).value=v;else{if(!/^#[0-9a-f]{6}$/i.test(v))return;$('#xc'+n).value=v}
     UI_TEMA.setCores($('#xc1').value,$('#xc2').value);
+    {const j=UI_TEMA.ajustes(),t=j.claro||j.escuro?'Para o texto continuar legível, o sistema ajustou um pouco essas cores '+(j.claro&&j.escuro?'nos modos claro e escuro':j.claro?'no modo claro':'no modo escuro')+'.':'';let h=$('#xajt');
+      if(t){if(!h){h=document.createElement('p');h.className='xdica';h.id='xajt';$('#xpop .xcor').insertAdjacentElement('afterend',h)}h.textContent=t}else if(h)h.remove()}
     $('#xpop').querySelectorAll('[data-pal]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pal==='custom'));return}
   if(e.target.id!='xhq')return;const q=norm(e.target.value).trim().split(/\s+/).filter(Boolean);let n=0;
   $('#xpop').querySelectorAll('.xdet').forEach(d=>{const ok=q.every(t=>d.dataset.t.includes(t));d.hidden=!ok;if(ok)n++});$('#xhn').hidden=n>0});
