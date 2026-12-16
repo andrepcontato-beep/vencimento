@@ -22,8 +22,9 @@ async function abreApp(){
   try{sessionStorage.setItem('loc.entrou','1')}catch(e){}
   if(!abreApp.ok){abreApp.ok=true;relogio();setInterval(relogio,1000)}
   if(window.NUCLEO){try{await NUCLEO.iniciarCofre();if(COFRE.demo)await NUCLEO.semeiaDemo(await COFRE.listar())}catch(e){console.warn(e)}}
+  if(window.CASOS){CASOS.ouvir(casosAtual);try{await CASOS.carrega()}catch(e){console.warn(e)}}
   await window.CLI.entra();
-  const h=(location.hash||'').replace('#','');ir(['painel','clientes','fin','modelos','certidoes','proc','esc','pdf','site','changelog'].includes(h)?h:'painel');
+  const h=(location.hash||'').replace('#','');ir(['painel','clientes','casos','fin','modelos','certidoes','proc','whats','esc','pdf','site','changelog'].includes(h)?h:'painel');
   procBadge();if(window.NUCLEO)NUCLEO.autoCaptura().then(r=>{procBadge();if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s) — veja em Processos')}).catch(()=>{});
 }
 async function entrar(){
@@ -72,11 +73,12 @@ async function boot(){
 }
 
 /* ---------- menu / telas ---------- */
-const frames={fin:'#fr-fin',changelog:'#fr-cl',proc:'#fr-proc',esc:'#fr-esc',pdf:'#fr-pdf',site:'#fr-site'};
+const frames={fin:'#fr-fin',changelog:'#fr-cl',proc:'#fr-proc',casos:'#fr-casos',esc:'#fr-esc',pdf:'#fr-pdf',site:'#fr-site'};
 function ir(v){
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('.topo button.m').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const f=frames[v]&&$(frames[v]);if(f&&!f.getAttribute('src'))f.src=f.dataset.src;
+  if(v==='whats')zapInfo();
   try{history.replaceState(null,'','#'+v)}catch(e){}window.scrollTo(0,0);
 }
 $$('.topo button.m').forEach(b=>b.onclick=()=>ir(b.dataset.v));
@@ -134,8 +136,22 @@ $$('#v-painel .col, #colK').forEach(col=>{col.ondragover=e=>{if(arr)e.preventDef
 pLoad();pRender();
 /* widgets KPI: clique (ou Enter) abre a aba certa do módulo Processos; fora do modo organizar */
 function irProc(a){try{sessionStorage.setItem('proc.aba',a)}catch(e){}ir('proc');const f=$('#fr-proc');try{f&&f.contentWindow&&f.contentWindow.postMessage({loc:'proc.aba',a},'*')}catch(e){}}
-document.addEventListener('click',e=>{const k=e.target.closest&&e.target.closest('.kw');if(k&&!$('#v-painel').classList.contains('org'))irProc(k.dataset.aba)});
-document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const k=e.target.closest&&e.target.closest('.kw');if(k&&!$('#v-painel').classList.contains('org')){e.preventDefault();irProc(k.dataset.aba)}});
+/* abrir Meus casos (com filtro/atalho) e o Escritório numa aba; WhatsApp = atalhos para o que já existe */
+/* o atalho vai por sessionStorage (iframe ainda não carregado) e por mensagem (já carregado); se já estava carregado, apaga o recado para não valer numa recarga futura */
+function irMod(sel,chave,val,msg,v){const fr=$(sel),had=!!(fr&&fr.getAttribute('src'));try{sessionStorage.setItem(chave,val)}catch(e){}ir(v);try{fr&&fr.contentWindow&&fr.contentWindow.postMessage(msg,'*')}catch(e){}if(had){try{sessionStorage.removeItem(chave)}catch(e){}}}
+function irCasos(f){irMod('#fr-casos','casos.f',JSON.stringify(f||{}),{loc:'casos.f',f:f||{}},'casos')}
+function irEsc(a){irMod('#fr-esc','esc.aba',a,{loc:'esc.aba',a},'esc')}
+function irFin(a){irMod('#fr-fin','fin.aba',a,{loc:'fin.aba',a},'fin')}
+function abreKw(k){if(k.dataset.casos!=null)irCasos(k.dataset.casos?{sit:k.dataset.casos}:{});else if(k.dataset.fin)irFin(k.dataset.fin);else if(k.dataset.ir)ir(k.dataset.ir);else irProc(k.dataset.aba)}
+document.addEventListener('click',e=>{const k=e.target.closest&&e.target.closest('.kw');if(k&&!$('#v-painel').classList.contains('org'))abreKw(k)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const k=e.target.closest&&e.target.closest('.kw');if(k&&!$('#v-painel').classList.contains('org')){e.preventDefault();abreKw(k)}});
+document.addEventListener('click',e=>{const z=e.target.closest&&e.target.closest('[data-wz]');if(!z)return;const a=z.dataset.wz;if(a==='clientes')ir('clientes');else irEsc(a)});
+function zapInfo(){try{const n=(window.NUCLEO&&NUCLEO.C&&NUCLEO.C.leads||[]).length,b=$('#wzLeads');if(b){b.hidden=!n;b.textContent=n}}catch(e){}}
+/* selo de Meus casos = casos com passo vencido; e re-desenha os widgets do Painel que dependem dos casos */
+function casosAtual(){try{const n=window.CASOS&&CASOS.pronto?CASOS.atrasados().length:0,b=$('#bdgCasos');if(b){b.hidden=!n;b.textContent=n||''}}catch(e){}try{if(window.CLI&&CLI.cal&&noApp)CLI.cal()}catch(e){}}
+window.addEventListener('message',e=>{const d=e.data;if(!d)return;if(d.loc==='casos.mudou'&&window.CASOS)CASOS.carrega().catch(()=>{});
+  /* janela aberta dentro de Meus casos: encaixa o módulo na tela para o botão Salvar nunca ficar abaixo da dobra */
+  if(d.loc==='casos.modal'){const f=$('#fr-casos');if(!f)return;const r=f.getBoundingClientRect();if(r.bottom>innerHeight||r.top<64){try{window.scrollTo({top:Math.max(0,scrollY+r.top-72),behavior:'auto'})}catch(x){}}}});
 
 /* ---------- relógio ---------- */
 function relogio(){const d=new Date(),z=n=>String(n).padStart(2,'0'),h=$('#hora');if(!h)return;
@@ -238,6 +254,6 @@ function procBadge(n){try{if(n==null&&window.NUCLEO){const D=NUCLEO.D;n=Object.v
   const b=$('#bdgProc');if(b){b.hidden=!n;b.textContent=n||''}}catch(e){}}
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='proc.badge')procBadge(e.data.n)});
 if(window.NUCLEO){NUCLEO.ouvir(()=>{procBadge();try{if(noApp&&window.CLI&&CLI.cal)CLI.cal()}catch(e){}});setInterval(()=>{if(noApp)NUCLEO.autoCaptura().then(r=>{if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s)')}).catch(()=>{})},10*60e3)}
-window.SHELLAPI={ir,gerador,async sair(){salvo=COFRE.demo||await COFRE.temDispositivo();novo=false;mostraLogin(false)},toast};
+window.SHELLAPI={ir,casos:irCasos,esc:irEsc,gerador,async sair(){salvo=COFRE.demo||await COFRE.temDispositivo();novo=false;mostraLogin(false)},toast};
 boot();
 })();

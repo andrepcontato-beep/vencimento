@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612152138"><script src="shell-pal.js?v=202612152138"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612152240"><script src="shell-pal.js?v=202612152240"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Financeiro · André Locatelli</title>
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e;--ok:#2e7d32;--on:#fff;--hdr:#1f1d16;--hdrtx:#e8e3d3;--tint:rgba(198,162,83,.14);--sh:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);--c-red:#b3261e;--c-redbg:#fdecea;--c-ok:#2e7d32;--c-okbg:#e8f4e5;--c-warn:#8a6b22;--c-warnbg:#f8efd2}
@@ -24,6 +24,10 @@ button{font:inherit;cursor:pointer}
 .seg button{all:unset;cursor:pointer;padding:7px 13px;border-radius:9px;font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap}@media (max-width:480px){.seg button{padding:7px 9px;font-size:12.5px}}
 .seg button:hover{color:var(--tx)}.seg button[aria-pressed="true"]{background:var(--hdr);color:var(--hdrtx)}
 .seg button:focus-visible{outline:2px solid var(--ouro);outline-offset:1px}
+.vtab{display:inline-flex;margin-bottom:14px}.vtab button{display:inline-flex;align-items:center;gap:7px}.vtab svg{flex:none}
+.cobr{max-width:760px;margin:6px auto 0;padding:26px;text-align:left}.cobr .ci{width:46px;height:46px;border-radius:14px;background:var(--sel);color:var(--ouro);display:grid;place-items:center;margin-bottom:12px}.cobr .ci svg{width:26px;height:26px}
+.cobr h2{margin:0 0 6px;font-size:21px;text-transform:none;letter-spacing:-.01em}.cobr p{margin:0 0 10px;color:var(--mut);font-size:14px;line-height:1.5}
+.cobr .ex{display:grid;gap:8px;margin:14px 0 4px}.cobr .ex div{border:1px dashed var(--bd);border-radius:12px;padding:10px 14px;font-size:13.5px;color:var(--tx)}.cobr .ex b{display:block;margin-bottom:2px}
 .novo{position:relative}
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.25);padding:6px;min-width:250px}
 .menu button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:flex-start;width:100%;box-sizing:border-box;padding:9px 10px;border-radius:9px}
@@ -92,7 +96,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60}.toast.on{opacity:1}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g21,.g3{grid-template-columns:1fr}}
 @media(max-width:560px){.kpis{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.ph h1{font-size:22px}.ph .sub{display:block;margin:4px 0 0}.tb input[type=search]{margin-left:0;width:100%}}
-</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612152138"></script></head>
+</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612152240"></script></head>
 <body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
@@ -122,6 +126,8 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
    </div></div>
  </div>
 
+ <div class="seg vtab" id="vtab" role="group" aria-label="Visões do financeiro"><button type="button" data-a="geral" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg> Visão geral</button><button type="button" data-a="cob" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg> Cobranças</button></div>
+ <div id="vGeral">
  <div class="kpis" id="kpis"></div>
 
  <div class="g21">
@@ -141,11 +147,21 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
   <div class="pg" id="pg"></div>
  </div>
  <p class="rod">Recebido = pagamentos registrados em cada cliente (card “Honorários”) + entradas avulsas. A receber = honorários combinados − recebido (o mesmo cálculo do Painel). As despesas são lançadas aqui em “+ Novo”.</p>
+ </div>
+ <section id="vCob" hidden>
+  <div class="card cobr">
+   <div class="ci"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg></div>
+   <h2>Cobranças · clientes inadimplentes</h2>
+   <p>Esta aba está reservada. Vamos decidir juntos como o escritório quer acompanhar quem está devendo (quem cobrar, quando, como e o que já foi combinado) e então montamos aqui.</p>
+   <div class="ex"><div><b>O que já existe hoje</b>“A receber por cliente” e a lista de lançamentos, na Visão geral; e o bloco “Inadimplentes” do Painel (opcional, em Blocos fora do painel).</div><div><b>Critério provisório do bloco “Inadimplentes”</b>honorários combinados em aberto e sem pagamento há mais de 30 dias; honorários por êxito ou percentual não entram.</div></div>
+   <div style="margin-top:12px"><button type="button" class="btn sec" id="cobVolta">← Voltar à visão geral</button></div>
+  </div>
+ </section>
 </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612152138"></script>
+<script src="cofre/cofre.js?v=202612152240"></script>
 <script>
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const brlK=v=>{v=Number(v||0);const a=Math.abs(v);if(a<1000)return brl(v);const k=a/1000,t=(k>=100?Math.round(k):Math.round(k*10)/10).toString().replace('.',',');return (v<0?'-':'')+'R$ '+t+' mil'};
@@ -304,5 +320,13 @@ async function entra(){
   $('#bTrava').onclick=async()=>{const er=$('#erroTrava');er.textContent='';try{await COFRE.abrir($('#s0').value);entra()}catch(e){er.textContent=e.message}};
   $('#s0').onkeydown=e=>{if(e.key==='Enter')$('#bTrava').click()};
 })();
+</script>
+<script>
+/* visões do financeiro: Visão geral | Cobranças (atalho do Painel: sessionStorage 'fin.aba' ou mensagem {loc:'fin.aba',a}) */
+(function(){const B=[].slice.call(document.querySelectorAll('#vtab button'));
+ function aba(a){a=a==='cob'?'cob':'geral';B.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.a===a))});$('#vGeral').hidden=a!=='geral';$('#vCob').hidden=a!=='cob';$('#per').hidden=a!=='geral'}
+ B.forEach(function(b){b.onclick=function(){aba(b.dataset.a)}});$('#cobVolta').onclick=function(){aba('geral')};
+ window.addEventListener('message',function(e){if(e.data&&e.data.loc==='fin.aba')aba(e.data.a)});
+ try{const a=sessionStorage.getItem('fin.aba');if(a){sessionStorage.removeItem('fin.aba');aba(a)}}catch(e){}})();
 </script>
 </body></html>

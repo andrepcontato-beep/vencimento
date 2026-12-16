@@ -187,3 +187,21 @@ html[data-icones="visual"] .bar .ic .ico-min{display:none}
 .kw .kl{font-weight:600;font-size:14px;color:var(--tx)}
 .kw .ks{font-size:13px;color:var(--mut)}.kw .ks.red{color:var(--red)}
 .org .kw{cursor:grab}.org .kw:hover{transform:none;box-shadow:none}
+
+/* aba WhatsApp (atalhos) */
+.wz{max-width:880px;margin:18px auto;padding:22px}
+.wz .wh{display:flex;gap:14px;align-items:flex-start;margin-bottom:16px}.wz .wzi svg{width:44px;height:44px;display:block}
+.wz h2{margin:0 0 4px;font-size:22px;text-transform:none;letter-spacing:-.01em;color:var(--tx)}.wz p{margin:0;color:var(--mut);font-size:14px}
+.wg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.wk{all:unset;cursor:pointer;box-sizing:border-box;display:grid;gap:3px;padding:14px 16px;border:1px solid var(--bd);border-radius:14px;background:var(--card)}
+.wk:hover{border-color:var(--ouro);box-shadow:0 6px 18px rgba(0,0,0,.07)}.wk:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+.wk b{font-size:14.5px}.wk small{color:var(--mut);font-size:12.5px;line-height:1.35}
+.wk .n{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--ouro);color:var(--on,#fff);font-size:11px;text-align:center;margin-left:4px}
+.bar .ic .ico-vis svg{width:1em;height:1em;display:block}
+
+/* posição do menu do topo (Configurações › Posição do menu do topo) */
+[data-menu="centro"] .strip::before{content:"";flex:0 0 var(--olhoW,54px)}
+[data-menu="centro"] .topo>.m:first-child,[data-menu="dir"] .topo>.m:first-child{margin-left:auto}
+[data-menu="centro"] .topo>.m:last-child{margin-right:auto}
+[data-menu="centro"] .cur{justify-content:center;text-align:center}
+[data-menu="dir"] .cur{justify-content:flex-end;text-align:right}

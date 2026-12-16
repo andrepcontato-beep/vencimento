@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612152138"><script src="shell-pal.js?v=202612152138"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612152240"><script src="shell-pal.js?v=202612152240"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escritório · Configurações · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612152138">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style><script src="olho.js?v=202612152138"></script></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612152240">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style><script src="olho.js?v=202612152240"></script></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Escritório — Configurações</h1><small>André Locatelli — Advocacia</small></div>
@@ -133,8 +133,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612152138"></script>
-<script src="processos/nucleo.js?v=202612152138"></script>
+<script src="cofre/cofre.js?v=202612152240"></script>
+<script src="processos/nucleo.js?v=202612152240"></script>
 <script>
 const N=NUCLEO,C=()=>N.C;let CLIS=[];
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
@@ -270,6 +270,9 @@ $('#zTesta').onclick=async()=>{leZap();const r=$('#zRes');r.textContent='Testand
 $('#zEnvia').onclick=async()=>{leZap();const r=$('#zRes');try{const x=await N.zapEnviar($('#zPara').value,'Teste do sistema André Locatelli Advocacia ✔');if(x.via==='link'){window.open(x.url,'_blank','noopener');r.textContent='Sem provedor: abri o WhatsApp com a mensagem pronta.'}else{r.style.color='var(--ok,#2e7d32)';r.textContent='✔ Enviado pelo provedor.'}}catch(e){r.style.color='var(--red,#b3261e)';r.textContent='✖ '+e.message}};
 function desenha(){const a=($('#abas .on')||{}).dataset.a;({oab:desOab,regras:desReg,feriados:desFer,avisos:desAv,bot:desBot,zap:desZap,sim:()=>{if(!S)inicia()},msgs:desMsg,leads:desLeads,dados:desDados})[a]();desLeads()}
 (async()=>{try{if(await COFRE.retomar())CLIS=(await COFRE.listar()).filter(c=>!c.excluido)}catch(e){}
-  $('#sQuem').innerHTML='<option value="">Número novo (prospecto)</option>'+CLIS.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');desenha()})();
+  $('#sQuem').innerHTML='<option value="">Número novo (prospecto)</option>'+CLIS.map(c=>`<option value="${esc(c.id)}">${esc(c.nome)}</option>`).join('');desenha();
+  try{const a=sessionStorage.getItem('esc.aba');if(a){sessionStorage.removeItem('esc.aba');abaEsc(a)}}catch(x){}})();
+function abaEsc(a){const b=document.querySelector('#abas button[data-a="'+a+'"]');if(b)b.click()}
+window.addEventListener('message',m=>{if(m.data&&m.data.loc==='esc.aba')abaEsc(m.data.a)});
 </script>
 </body></html>
