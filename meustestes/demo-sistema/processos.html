@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612151846"><script src="shell-pal.js?v=202612151846"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612152138"><script src="shell-pal.js?v=202612152138"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Processos & DJEN · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612151846">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612151846"></script></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612152138">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612152138"></script></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Processos & DJEN</h1><small>André Locatelli — Advocacia</small></div>
@@ -83,8 +83,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612151846"></script>
-<script src="processos/nucleo.js?v=202612151846"></script>
+<script src="cofre/cofre.js?v=202612152138"></script>
+<script src="processos/nucleo.js?v=202612152138"></script>
 <script>
 const N=NUCLEO;let CLIS=[];
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)};
@@ -278,9 +278,11 @@ function contadores(){const pend=Object.values(N.D.pubs).filter(p=>p.status==='p
   try{parent!==window&&parent.postMessage({loc:'proc.badge',n:itensAbertos('')},'*')}catch(e){}}
 function desenha(){MEMO=null;status();desBarraOab();contadores();const a=($('#abas .on')||{}).dataset.a;({hoje:desHoje,pubs:desPubs,cart:desCart,procs:desProcs,prazos:desPrazos,rel:desRel})[a]()}
 N.ouvir(()=>desenha());
+window.addEventListener('message',e=>{if(e.data&&e.data.loc==='proc.aba'){try{sessionStorage.removeItem('proc.aba')}catch(x){}if(['hoje','pubs','cart','procs','prazos','rel'].includes(e.data.a))aba(e.data.a)}});
 (async()=>{
   try{if(await COFRE.retomar())CLIS=(await COFRE.listar()).filter(c=>!c.excluido)}catch(e){}
   desenha();N.avisosDoDia();
+  try{const a=sessionStorage.getItem('proc.aba');if(a){sessionStorage.removeItem('proc.aba');if(['hoje','pubs','cart','procs','prazos','rel'].includes(a))aba(a)}}catch(e){}
   /* dentro do sistema quem captura sozinho é a casca (index.html); aberta avulsa, a própria página captura */
   if(window===window.top){const r=await N.autoCaptura();if(r){if(r.novas)toast(r.novas+' publicação(ões) nova(s) no DJEN');desenha()}
     setInterval(async()=>{const r=await N.autoCaptura();if(r)desenha()},10*60e3)}

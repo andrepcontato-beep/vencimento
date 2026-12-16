@@ -172,3 +172,18 @@ html[data-icones="visual"] .bar .ic .ico-min{display:none}
 .xsair button:focus-visible{outline:2px solid var(--c-red);outline-offset:2px}
 .xsair svg{width:17px;height:17px}
 @media (max-width:700px){.strip{gap:6px}.xcor{grid-template-columns:1fr}}
+
+/* widgets KPI do Painel (faixa no topo; cada um é um bloco independente do organizador 🔒/🔓) */
+.kstrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:0 0 14px;min-width:0}
+.kstrip:empty{display:none}
+.org .kstrip:empty{display:grid;min-height:64px;border:2px dashed var(--ouro);border-radius:12px}
+.kstrip .w{min-width:0}.kstrip .card{margin:0}
+.kw{cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:16px 18px 14px;border-radius:14px;background:var(--card);background:linear-gradient(180deg,var(--card) 58%,color-mix(in srgb,var(--card) 91%,var(--tx)));transition:box-shadow .15s,transform .15s,border-color .15s}
+.kw:hover{box-shadow:0 6px 18px rgba(0,0,0,.09);transform:translateY(-1px);border-color:var(--ouro)}
+.kw:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+.kw .kt{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--mut);font-size:15px}
+.kw .kt svg{flex:none;color:var(--tx)}
+.kw .kn{font-size:38px;line-height:1.1;font-weight:700;color:var(--tx);margin:6px 0 4px;letter-spacing:-.02em}
+.kw .kl{font-weight:600;font-size:14px;color:var(--tx)}
+.kw .ks{font-size:13px;color:var(--mut)}.kw .ks.red{color:var(--red)}
+.org .kw{cursor:grab}.org .kw:hover{transform:none;box-shadow:none}

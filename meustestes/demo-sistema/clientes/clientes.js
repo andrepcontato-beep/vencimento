@@ -202,6 +202,29 @@ function procParados(){
   return Object.values(N.D.procs).filter(p=>p.status==='assumido'&&p.ultimaPub&&!ab.has(p.cnj)&&!au.has(p.cnj)).map(p=>({p,d:-diasAte(String(p.ultimaPub).slice(0,10))})).filter(x=>x.d>30).sort((a,b)=>b.d-a.d)}
 const procTxt=x=>esc(x.t)+(x.cnj?' — '+esc(x.cnj):'')+(x.cli?' · '+esc(x.cli):'');
 const PVQ=hj=>{const l=procAgenda().filter(x=>x.k==='prazo'&&x.d<=somaDias(hj,3));return l.length?' · <b style="color:var(--red)">'+l.length+' prazo(s) judicial(is) até 3 dias'+(l.some(x=>x.d<hj)?' (há VENCIDO)':'')+'</b>':''};
+
+/* widgets KPI do Painel: intimações não lidas, prazos pendentes e próximas audiências (mesmas fontes das listas) */
+function kpisRender(){
+  if(!document.getElementById('kIntN'))return;
+  const N=window.NUCLEO,hj=isoD(new Date()),set=(id,t,red)=>{const e=document.getElementById(id);if(!e)return;e.textContent=t;e.classList.toggle('red',!!red)};
+  const pl=(n,a,b)=>n+' '+(n===1?a:b);
+  /* intimações não lidas = publicações do DJEN que ainda não foram revisadas (status "pendente") */
+  const pend=(N&&N.D)?Object.values(N.D.pubs).filter(b=>b.status==='pendente'):[];
+  const hoje=pend.filter(b=>String(b.disp||'').slice(0,10)===hj).length;
+  set('kIntN',pend.length);set('kIntL','Pendentes');
+  set('kIntS',!pend.length?'tudo em dia':hoje?(hoje===1?'1 chegou hoje':hoje+' chegaram hoje'):'nenhuma chegou hoje');
+  /* prazos pendentes = lançados (a aprovar / aprovado) + sugeridos pelo DJEN ainda não lançados; vencidos = data fatal já passou */
+  const PA=procAgenda().filter(x=>x.k==='prazo'),PS=procSug(),tot=PA.length+PS.sug.length+PS.venc.length,ven=PA.filter(x=>x.d<hj).length+PS.venc.length;
+  set('kPrzN',tot);set('kPrzL','Pendentes');
+  set('kPrzS',ven?pl(ven,'vencido','vencidos'):(tot?'nenhum vencido':'tudo em dia'),ven>0);
+  /* próximas audiências = agendadas (hoje em diante); vencidas = já passaram e ficaram sem baixa */
+  const lemb=lembAtivos().filter(x=>!x.l.ok&&/audi[eê]ncia/i.test(x.l.t||'')).map(x=>({d:x.l.d,h:''})),
+        AU=[...procAgenda().filter(x=>x.k==='aud').map(x=>({d:x.d,h:x.h||''})),...lemb],
+        fut=AU.filter(x=>x.d>=hj).sort((a,b)=>a.d.localeCompare(b.d)||a.h.localeCompare(b.h)),venA=AU.filter(x=>x.d<hj).length;
+  set('kAudN',fut.length);set('kAudL','Agendadas');
+  const prox=fut[0],pd=prox?diasAte(prox.d):0;
+  set('kAudS',venA?pl(venA,'vencida','vencidas'):prox?('próxima '+(pd===0?'hoje':pd===1?'amanhã':'em '+pd+' dias')+(prox.h?' às '+prox.h:'')):'nenhuma agendada',venA>0);
+}
 async function homeRender(){
   if(!$('#hKpis'))return;
   const V=visiveis(),hj=isoD(new Date()),mes=hj.slice(0,7),nm=c=>esc(c.nome||'(sem nome)');
@@ -241,6 +264,7 @@ async function homeRender(){
   const nota=[PS.venc.length?`<div class="vazio" style="padding:6px 10px;color:var(--red)" data-hproc="1" title="Abrir Processos">⚠ ${PS.venc.length} publicação(ões) pendente(s) com prazo sugerido <b>já vencido</b> — conferir em Processos</div>`:'',PS.semPrazo?`<div class="vazio" style="padding:6px 10px">${PS.semPrazo} publicação(ões) sem prazo identificado (despachos, juntadas…)</div>`:''].join('');
   const linhaPz=x=>{const n=diasAte(x.d);return `<div class="hrow"${x.k==='sug'?' data-hproc="1" style="cursor:pointer" title="Revisar e lançar em Processos"':''}><span class="dot ${x.d<hj||n<=2?'d-r':'d-w'}"></span><div class="t"><b>${procTxt(x)}</b><small>${brDia(x.d)}${x.h?' '+x.h:''} · ${x.d<hj?'VENCIDO há '+(-n)+' dia(s)':n===0?'HOJE':'em '+n+' dia(s)'}${x.k==='prazo'&&!x.apr?' · a aprovar':''}${x.k==='sug'?' · sugerido pelo DJEN, ainda não lançado':''}</small></div></div>`};
   if($('#hPrazos'))$('#hPrazos').innerHTML=((PV.length||PP.length||PG.length)?[...PV,...PP,...PG].slice(0,15).map(linhaPz).join(''):(PS.novas&&!nota?'':'<div class="vazio" style="padding:10px">Nenhum prazo nos próximos 30 dias.'+(PS.novas?' Há '+PS.novas+' publicação(ões) do DJEN esperando revisão em Processos.':'')+'</div>'))+nota+((!PV.length&&!PP.length&&!PG.length&&!nota&&PS.novas)?'<div class="vazio" style="padding:10px">Há '+PS.novas+' publicação(ões) do DJEN esperando revisão em Processos.</div>':'');
+  try{kpisRender()}catch(e){console.warn('kpis',e)}
   document.querySelectorAll('[data-hproc],#hPrzTodos').forEach(a=>a.onclick=()=>{if(window.SHELLAPI)SHELLAPI.ir('proc')});
   document.querySelectorAll('[data-hc]').forEach(a=>a.onclick=()=>window.CLI.abre(a.dataset.hc));
 }

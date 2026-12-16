@@ -1,6 +1,6 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="shell-pal.css?v=202612151846"><script src="shell-pal.js?v=202612151846"></script><script src="olho.js?v=202612151846"></script>
-<title>Sistema para Advocacia · Demonstração</title><meta name="claude:search" content="Demonstração de um sistema de gestão para escritório de advocacia: painel com agenda, prazos, audiências e casos parados, pastas de clientes, financeiro, modelos de documentos, certidões, processos com publicações do DJEN, ferramentas de PDF e editor de site do escritório. Todos os dados são fictícios e ficam só no navegador de quem abre.">
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="shell-pal.css?v=202612152138"><script src="shell-pal.js?v=202612152138"></script><script src="olho.js?v=202612152138"></script>
+<title>Sistema para Advocacia · Demonstração</title>
 <meta name="claude:search" content="Demonstração de um sistema de gestão para escritório de advocacia: painel com agenda, prazos, audiências e casos parados, pastas de clientes, financeiro, modelos de documentos, certidões, processos com publicações do DJEN, ferramentas de PDF e editor de site do escritório. Todos os dados são fictícios e ficam só no navegador de quem abre.">
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e}
@@ -148,7 +148,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 .gh{display:flex;gap:6px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;cursor:pointer;color:var(--ouro2);font-weight:700;padding:8px 4px 5px;margin-top:6px}
 .gh.g1{text-transform:uppercase;letter-spacing:.05em;font-size:12px}.gh.g2{font-size:12px;padding-left:14px;color:var(--mut);margin-top:2px;border-bottom-style:dashed}
 .gh i{margin-left:auto;font-style:normal;background:var(--sel);color:var(--ouro2);border-radius:10px;padding:0 8px;font-size:11px}.gh .gs{width:12px;color:var(--mut)}
-</style><link rel="stylesheet" href="shell-v3.css?v=202612151846"></head><script>try{if(true){try{sessionStorage.setItem("demo","1")}catch(e){}document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
+</style><link rel="stylesheet" href="shell-v3.css?v=202612152138"></head><script>try{if(true){try{sessionStorage.setItem("demo","1")}catch(e){}document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
 <body>
 
 <section id="login" hidden>
@@ -201,11 +201,13 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
   <section class="view on" id="v-painel">
    <div class="card" id="hAviso" style="background:var(--sel);border-color:var(--ouro);display:flex;align-items:center;gap:10px"><span id="hAvTxt" style="flex:1">Carregando…</span><button type="button" class="sec mini" id="bOrg" title="Organizar o painel" aria-pressed="false">🔒</button></div>
    <div id="hTray" hidden><b>Blocos fora do painel:</b> <span id="hTrayB"></span><button type="button" class="sec mini" id="bOrgPad" style="margin-left:auto">Restaurar padrão</button></div>
+   <div class="kstrip" id="colK" data-col="K"></div>
    <div class="ini" id="hGrid">
     <div class="col" id="colL" data-col="L"></div>
     <div class="col" id="colR" data-col="R"></div>
    </div>
    <div id="hPool" hidden>
+    <div class="w" data-w="k-intim" data-nome="Intimações não lidas"><div class="card kw" id="kwInt" role="link" tabindex="0" data-aba="pubs" title="Abrir as publicações do DJEN em Processos"><div class="kt"><span>Intimações não lidas</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></div><b class="kn" id="kIntN">–</b><div class="kl" id="kIntL">Pendentes</div><div class="ks" id="kIntS">&nbsp;</div></div></div><div class="w" data-w="k-prazos" data-nome="Prazos pendentes"><div class="card kw" id="kwPrz" role="link" tabindex="0" data-aba="prazos" title="Abrir os prazos em Processos"><div class="kt"><span>Prazos pendentes</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div><b class="kn" id="kPrzN">–</b><div class="kl" id="kPrzL">Pendentes</div><div class="ks" id="kPrzS">&nbsp;</div></div></div><div class="w" data-w="k-aud" data-nome="Próximas audiências"><div class="card kw" id="kwAud" role="link" tabindex="0" data-aba="hoje" title="Abrir as audiências em Processos"><div class="kt"><span>Próximas audiências</span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg></div><b class="kn" id="kAudN">–</b><div class="kl" id="kAudL">Pendentes</div><div class="ks" id="kAudS">&nbsp;</div></div></div>
     <div class="w" data-w="resumo" data-nome="Resumo"><div class="g2k" id="hKpis"></div></div>
     <div class="w" data-w="agenda" data-nome="Agenda de hoje"><div class="card"><h2>Agenda de hoje <span class="esp"></span><span id="hHoje" style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--mut)"></span></h2><div id="hAgenda"></div></div></div>
     <div class="w" data-w="partos" data-nome="Partos previstos"><div class="card"><h2>Partos previstos <span class="esp"></span><span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--mut)">próximos 30 dias</span></h2><div id="hPartos"></div></div></div>
@@ -301,17 +303,17 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="gerador/ocr/tesseract.min.js"></script>
 <script src="gerador/ocr/pdf.min.js"></script>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="gerador/sexo.js?v=202612151846"></script>
-<script src="gerador/extrair.js?v=202612151846"></script>
-<script src="cofre/cofre.js?v=202612151846"></script>
-<script src="cofre/supabase-config.js?v=202612151846"></script>
-<script src="cofre/sync.js?v=202612151846"></script>
-<script src="clientes/marcas.js?v=202612151846"></script>
+<script src="gerador/sexo.js?v=202612152138"></script>
+<script src="gerador/extrair.js?v=202612152138"></script>
+<script src="cofre/cofre.js?v=202612152138"></script>
+<script src="cofre/supabase-config.js?v=202612152138"></script>
+<script src="cofre/sync.js?v=202612152138"></script>
+<script src="clientes/marcas.js?v=202612152138"></script>
 <script>window.SHELL=true</script>
-<script src="clientes/clientes.js?v=202612151846"></script>
+<script src="clientes/clientes.js?v=202612152138"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="processos/nucleo.js?v=202612151846"></script>
-<script src="shell.js?v=202612151846"></script>
-<script src="shell-v3.js?v=202612151846"></script>
+<script src="processos/nucleo.js?v=202612152138"></script>
+<script src="shell.js?v=202612152138"></script>
+<script src="shell-v3.js?v=202612152138"></script>
 </body></html>
