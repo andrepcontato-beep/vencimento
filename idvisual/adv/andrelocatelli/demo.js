@@ -24,7 +24,47 @@ window.DEMO_SEED=async function(){
    {nome:'Beatriz Nunes Carvalho',cpf:'621.059.980-04',tel:'(62) 99888-9908',beneficios:['Salário-maternidade rural (segurada especial)'],marcas:['gestante','rural'],dpp:d(-3),origem:'Escritório',
     andamento:[{e:'Contrato assinado',t:ago(30)},{e:'Protocolado',t:ago(12)}],honorarios:{valor:1300,obs:'30%',pagamentos:[P(650,28,'Pix')]},docs:DOC(6)}
   ];
+  /* data de cadastro = 1º andamento (senão todos nasceriam “criados hoje” e o bloco “Novos no mês” ficaria sem sentido) */
+  C.forEach(c=>{if(!c.criado){const ts=(c.andamento||[]).map(a=>+a.t||0).filter(Boolean);if(ts.length)c.criado=Math.min.apply(null,ts)}});
   for(const c of C){await COFRE.salvar(c,{semHistorico:true})}
+  /* Meus casos (fictícios): um caso por benefício/demanda de cada cliente + casos antigos já encerrados, para o quadro, a lista e as análises terem o que mostrar */
+  {const pad=(n,t)=>String(n).padStart(t,'0'),ymd=x=>x.slice(2,4)+x.slice(5,7),itens=[];let seq=0;
+   const AREA=b=>/div[oó]rc|guarda|pens[aã]o alim|invent[aá]rio|alvar[aá]/i.test(b)?'Família e Sucessões':/trabalh|verbas|horas extras|v[ií]nculo/i.test(b)?'Trabalhista':/criminal|penal/i.test(b)?'Criminal':/imposto|restitui/i.test(b)?'Tributário':/despejo|usucapi|im[oó]vel|regulariza/i.test(b)?'Imobiliário / Registral':/indeniza|danos|d[ií]vida|negocia/i.test(b)?'Consumidor':/empresa|contratual/i.test(b)?'Cível':'Previdenciário';
+   const JUD=a=>a!=='Previdenciário';
+   const mk=o=>{const ab=o.ab||d(-30),cod='AL-'+ymd(ab)+'-'+pad(++seq,4),pr=o.passos||[];
+     const c={id:id(),cod,titulo:o.t,cid:o.cid||null,cn:o.cn||'',area:o.area,tipo:o.tipo||o.t,fase:o.f,prio:o.prio||'normal',abertura:ab,valor:o.v==null?null:o.v,proc:o.proc||[],etiq:o.et||[],notas:o.n||'',
+       passos:pr.map(p=>({id:id(),t:p[0],d:p[1]==null?'':d(p[1]),ok:!!p[2]})),mov:[],desf:o.desf?{r:o.desf[0],d:d(o.desf[1]),obs:o.desf[2]||''}:null,criado:Date.now()-(o.age||30)*864e5,upd:Date.now()-(o.par==null?2:o.par)*864e5};
+     c.mov.push({id:id(),ts:c.criado,k:'sist',tx:'Caso criado em “'+(o.fn||'Prospecção')+'”'});
+     if(o.nota)c.mov.unshift({id:id(),ts:c.upd,k:'nota',tx:o.nota});
+     if(o.desf)c.mov.unshift({id:id(),ts:Date.now()-(-o.desf[1])*864e5,k:'enc',tx:'Encerrado — '+({exito:'Êxito total',parcial:'Êxito parcial',acordo:'Acordo',improc:'Improcedente / indeferido',desist:'Desistência do cliente',arq:'Arquivado sem resolução'})[o.desf[0]]+(o.desf[2]?': '+o.desf[2]:'')});
+     itens.push(c);return c};
+   const FN={prosp:'Prospecção',analise:'Análise e documentos',admin:'Extrajudicial / administrativo',judicial:'Judicial',recurso:'Recursal',cumpr:'Cumprimento / execução',enc:'Encerrado'};
+   C.forEach((c,ci)=>{(c.beneficios||[]).forEach((b,bi)=>{const ar=AREA(b),u=((c.andamento||[]).slice(-1)[0]||{}).e||'',ab0=(c.andamento||[])[0],ab=ab0?d(-Math.round((Date.now()-ab0.t)/864e5)):d(-20);
+     let f='analise',desf=null;
+     if(/indeferid/i.test(u)){f='enc';desf=['improc',-3,'benefício indeferido na via administrativa']}
+     else if(/deferid|implantad/i.test(u)){f='enc';desf=['exito',-4,/implantad/i.test(u)?'benefício implantado':'pedido deferido']}
+     else if(/recurs/i.test(u))f='recurso';
+     else if(/protocol|an[áa]lise|per[íi]cia|inss/i.test(u))f=JUD(ar)?'judicial':'admin';
+     if(bi>=1&&!desf)f=(ci%2===0)?'prosp':'analise';
+     const ps=[],ad=(c.andamento||[]).length;
+     if(f==='analise')ps.push([ci%4===0?'Cobrar documentos pendentes':'Conferir documentos recebidos',ci%4===0?-2:ci%3+1]);
+     else if(f==='prosp')ps.push(['Retornar contato e fechar contrato',ci%2+1]);
+     else if(f==='judicial'||f==='recurso'||f==='admin'){ps.push(['Acompanhar andamento',(ci*3)%11-(ci%5===1?4:0)]);if(bi===0)(c.lembretes||[]).forEach(l=>ps.push([l.t,Math.round((Date.parse(l.d+'T12:00:00')-Date.parse(d(0)+'T12:00:00'))/864e5)]))}
+     const proc=(f==='judicial'||f==='recurso')?['50'+pad(1000+ci*37,5)+'-'+pad(10+ci*3,2)+'.2026.8.09.0123']:[];
+     mk({t:b,tipo:b,cid:c.id,cn:c.nome,area:ar,f,fn:'Prospecção',ab,ps:undefined,passos:ps,proc,et:(c.marcas||[]).filter(x=>['idoso','pcd','autismo','gestante'].includes(x)).map(x=>({idoso:'Idoso',pcd:'PcD',autismo:'Autismo',gestante:'Gestante'})[x]),
+       prio:ci%7===2&&f!=='enc'?'urgente':ci%5===1&&f!=='enc'?'alta':'normal',par:desf?4:(ci%7===3?41:ci%6===0?9:(ci%4)+1),desf,age:Math.max(2,Math.round((Date.now()-(ab0?ab0.t:Date.now()-20*864e5))/864e5)),
+       v:ar==='Previdenciário'?null:[4200,12800,3500,22000,9800][ci%5]})})});
+   const cl=n=>C.find(x=>x.nome===n),old=[
+    ['Rosa Maria Gonçalves','Auxílio-doença',-420,['exito',-350,'concedido desde a DER']],['Maria das Dores Ferreira','Revisão da vida toda',-380,['improc',-300,'tese não admitida']],
+    ['Carlos Eduardo Teixeira','Aposentadoria por invalidez',-300,['parcial',-210,'convertido em auxílio-doença']],['Francisca Alves Moreira','Salário-maternidade (filha)',-260,['exito',-205]],
+    ['Pedro Henrique Lima','Curatela',-330,['desist',-280,'cliente optou por não prosseguir']],['Ana Clara Souza Prado','Pensão por morte',-240,['exito',-170]],
+    ['João Batista Rocha','Auxílio-acidente',-210,['acordo',-120,'acordo judicial homologado']],['Beatriz Nunes Carvalho','Salário-maternidade urbano',-190,['exito',-130]]];
+   old.forEach(([n,t,a,dz])=>{const c=cl(n);if(c)mk({t,tipo:t,cid:c.id,cn:c.nome,area:'Previdenciário',f:'enc',fn:'Prospecção',ab:d(a),desf:dz,par:-dz[1],age:-a})});
+   const f1=cl('Francisca Alves Moreira');if(f1)mk({t:'Pensão por morte (marido)',tipo:'Pensão por morte',cid:f1.id,cn:f1.nome,area:'Previdenciário',f:'prosp',fn:'Prospecção',ab:d(-6),passos:[['Marcar reunião para levantar documentos',1]],par:1,age:6,et:['Idoso']});
+   mk({t:'Consulta sobre guarda compartilhada',tipo:'Guarda e convivência',cn:'Renata Moura Ibiapina (prospecto)',area:'Família e Sucessões',f:'prosp',fn:'Prospecção',ab:d(-3),passos:[['Enviar proposta de honorários',0]],par:3,age:3,nota:'Contato pelo WhatsApp; ainda não decidiu.'});
+   mk({t:'Revisão de contrato bancário',tipo:'Revisão de contrato bancário',cn:'Gilberto Assunção Reis (prospecto)',area:'Consumidor',f:'prosp',fn:'Prospecção',ab:d(-9),passos:[['Aguardar contrato do cliente',-3]],par:9,age:9});
+   await COFRE.salvarCasos({itens,cfg:{prefixo:'AL',seq,paradoDias:30,fases:[{id:'prosp',n:'Prospecção',c:'#7b6bb3'},{id:'analise',n:'Análise e documentos',c:'#b9842e'},{id:'admin',n:'Extrajudicial / administrativo',c:'#2f7fa8'},{id:'judicial',n:'Judicial',c:'#9a3d3d'},{id:'recurso',n:'Recursal',c:'#a0507a'},{id:'cumpr',n:'Cumprimento / execução',c:'#3f7d5a'}]}});
+   void FN}
   await COFRE.salvarAvulsos([{id:id(),v:350,d:d(-2),o:'Consulta avulsa — cliente fictício'},{id:id(),v:200,d:d(-9),o:'Elaboração de requerimento'}]);
   /* despesas fictícias (Financeiro): custas, cartório, deslocamento… — só na demonstração */
   await COFRE.salvarDespesas([

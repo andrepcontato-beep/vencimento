@@ -224,6 +224,31 @@ function kpisRender(){
   set('kAudN',fut.length);set('kAudL','Agendadas');
   const prox=fut[0],pd=prox?diasAte(prox.d):0;
   set('kAudS',venA?pl(venA,'vencida','vencidas'):prox?('próxima '+(pd===0?'hoje':pd===1?'amanhã':'em '+pd+' dias')+(prox.h?' às '+prox.h:'')):'nenhuma agendada',venA>0);
+  /* widgets extras (ficam fora do Painel até você adicionar em 🔓): casos, inadimplentes, prazos urgentes e clientes */
+  try{
+    const C=window.CASOS,pr=C&&C.pronto,V=visiveis(),brl2=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    if(pr){const at=C.ativos(),atr=C.atrasados().length,enc=C.enc(),tx=C.taxaExito();
+      set('kCasN',at.length);set('kCasL','Em andamento');set('kCasS',atr?pl(atr,'em atraso','em atraso'):(at.length?'nenhum em atraso':'tudo em dia'),atr>0);
+      set('kEncN',enc.length);set('kEncL','Encerrados');set('kEncS',tx==null?'nenhum encerrado ainda':tx+'% com êxito ou acordo');
+      const pp=C.prosp();set('kProN',pp.length);set('kProL','Prospecção');set('kProS',pp.length?'ainda sem contrato':'nenhum em prospecção')}
+    else{['kCasN','kEncN','kProN'].forEach(i=>set(i,'–'))}
+    /* inadimplentes = honorários combinados em aberto e sem pagamento há mais de 30 dias (êxito/percentual não entram) */
+    const ult=c=>{const P=(c.honorarios||{}).pagamentos||[],d=P.map(x=>x.d).filter(Boolean).sort().pop();return d||isoDe(((c.andamento||[])[0]||{}).t||c.criado||Date.now())};
+    const pago=c=>((c.honorarios||{}).pagamentos||[]).reduce((a,x)=>a+(Number(x.v)||0),0);
+    const ina=V.filter(c=>{const H=c.honorarios||{};return (Number(H.valor)||0)-pago(c)>0.004&&!/[êe]xito|%/i.test(H.obs||'')&&-diasAte(ult(c))>30});
+    const tot=ina.reduce((a,c)=>a+Math.max(0,(Number(c.honorarios.valor)||0)-pago(c)),0);
+    set('kInaN',ina.length);set('kInaL','Honorários em aberto');set('kInaS',ina.length?brl2(tot)+' a receber':'nenhum atrasado',ina.length>0);
+    /* prazos urgentes = data fatal em até 2 dias (inclui vencidos) */
+    const lim=somaDias(hj,2),PU=procAgenda().filter(x=>x.k==='prazo'&&x.d<=lim),ap=(N&&N.D&&N.D.prazos||[]).filter(p=>p.status==='a aprovar').length;
+    set('kUrgN',PU.length);set('kUrgL','Fatal em até 2 dias');set('kUrgS',ap?pl(ap,'aguardando aprovação','aguardando aprovação'):(PU.length?'todos aprovados':'nenhum urgente'),PU.some(x=>x.d<hj));
+    /* clientes */
+    const ativC=V.filter(c=>{const a=atualDe(c);return !a||!FINAIS.includes(a.e)}),aguard=ativC.filter(c=>{const a=atualDe(c);return a&&a.e==='Aguardando docs do cliente'}),mes=hj.slice(0,7),ant=addMes(mes,-1);
+    const comCaso=pr?new Set(C.ativos().map(c=>c.cid).filter(Boolean)).size:0;
+    set('kCliN',V.length);set('kCliL','Cadastrados');set('kCliS',pr?(comCaso?pl(comCaso,'com caso em andamento','com caso em andamento'):'nenhum com caso em andamento'):'');
+    set('kAtvN',ativC.length);set('kAtvL','Em andamento');set('kAtvS',aguard.length?pl(aguard.length,'aguardando documentos','aguardando documentos'):'nenhum aguardando docs');
+    const nm=V.filter(c=>c.criado&&isoDe(c.criado).slice(0,7)===mes).length,na=V.filter(c=>c.criado&&isoDe(c.criado).slice(0,7)===ant).length;
+    set('kNovN',nm);set('kNovL','Cadastros neste mês');set('kNovS',na?pl(na,'no mês passado','no mês passado'):'nenhum no mês passado')
+  }catch(e){console.warn('widgets extras',e)}
 }
 async function homeRender(){
   if(!$('#hKpis'))return;

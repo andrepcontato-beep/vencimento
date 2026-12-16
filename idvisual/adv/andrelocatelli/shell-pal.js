@@ -33,6 +33,7 @@ function ap(){var p=g('ui.pal')||DEF,m=g('ui.modo')||'auto',i=g('ui.icones')||DE
   if(p!=='ouro'&&p!=='indigo'&&p!=='custom')p=DEF;
   d.setAttribute('data-pal',p);if(m==='claro'||m==='escuro')d.setAttribute('data-modo',m);else d.removeAttribute('data-modo');
   d.setAttribute('data-icones',i==='visual'?'visual':'min');
+  var mn=g('ui.menu');d.setAttribute('data-menu',mn==='centro'||mn==='dir'?mn:'esq');
   var st=document.getElementById('pal-custom');
   if(p==='custom'){var c=cores();if(!st){st=document.createElement('style');st.id='pal-custom';(document.head||d).appendChild(st)}var t=css(c[0],c[1]);if(st.textContent!==t)st.textContent=t}
   else if(st)st.remove()}
@@ -41,10 +42,11 @@ addEventListener('storage',function(e){if(!e.key||/^ui\./.test(e.key))ap()});
 addEventListener('message',function(e){var x=e.data;if(x&&x.loc==='tema'){['pal','modo','icones','cor1','cor2'].forEach(function(k){if(x[k])mem['ui.'+k]=x[k]});ap()}});
 function envia(){var m={loc:'tema',pal:g('ui.pal'),modo:g('ui.modo'),icones:g('ui.icones'),cor1:g('ui.cor1'),cor2:g('ui.cor2')};
   try{[].forEach.call(document.querySelectorAll('iframe'),function(f){try{f.contentWindow.postMessage(m,'*')}catch(e){}})}catch(e){}}
-window.UI_TEMA={pal:function(){return d.getAttribute('data-pal')},modo:function(){return d.getAttribute('data-modo')||'auto'},icones:function(){return d.getAttribute('data-icones')},
+window.UI_TEMA={pal:function(){return d.getAttribute('data-pal')},modo:function(){return d.getAttribute('data-modo')||'auto'},icones:function(){return d.getAttribute('data-icones')},menu:function(){return d.getAttribute('data-menu')||'esq'},
  cores:function(){return cores()},padrao:PADRAO,
  set:function(p,m){if(p)s('ui.pal',p);if(m)s('ui.modo',m);ap();envia()},
  setIcones:function(i){s('ui.icones',i);ap();envia()},
+ setMenu:function(m){s('ui.menu',m==='centro'||m==='dir'?m:'esq');ap()},
  setCores:function(c1,c2){if(HEX.test(c1||''))s('ui.cor1',c1);if(HEX.test(c2||''))s('ui.cor2',c2);s('ui.pal','custom');ap();envia()},
  restaurar:function(p){s('ui.pal',p||DEF);try{localStorage.removeItem('ui.cor1');localStorage.removeItem('ui.cor2')}catch(e){}delete mem['ui.cor1'];delete mem['ui.cor2'];ap();envia()}};
 if(window.top!==window){addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()==='k'){e.preventDefault();try{parent.postMessage({loc:'abrir-busca'},'*')}catch(x){}}})}

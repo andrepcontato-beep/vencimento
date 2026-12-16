@@ -112,6 +112,9 @@ const COFRE={
   /* Processos & DJEN + configurações do escritório: registro especial 'sys-processos' (criptografado, sincroniza e entra no backup como os clientes) */
   async processos(){const x=await get('clientes','sys-processos');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
   async salvarProcessos(o){await put('clientes',{id:'sys-processos',u:Date.now(),...await cifraJSON({id:'sys-processos',D:o.D,C:o.C})});avisa()},
+  /* Meus casos (demandas do escritório, ligadas ao cliente só pelo id): registro especial 'sys-casos' (criptografado, sincroniza e entra no backup) */
+  async casos(){const x=await get('clientes','sys-casos');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
+  async salvarCasos(o){await put('clientes',{id:'sys-casos',u:Date.now(),...await cifraJSON({id:'sys-casos',itens:o.itens,cfg:o.cfg})});avisa()},
   /* Site do escritório (rascunho do editor da aba Site): registro especial 'sys-site' (criptografado, sincroniza e entra no backup) */
   async apagarSite(){await put('clientes',{id:'sys-site',u:Date.now(),apagado:true});avisa()},
   async site(){const x=await get('clientes','sys-site');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
