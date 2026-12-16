@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612160103"><script src="shell-pal.js?v=202612160103"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612161504"><script src="shell-pal.js?v=202612161504"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Processos & DJEN · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612160103">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612160103"></script></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612161504">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612161504"></script></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Processos & DJEN</h1><small>André Locatelli — Advocacia</small></div>
@@ -83,8 +83,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612160103"></script>
-<script src="processos/nucleo.js?v=202612160103"></script>
+<script src="cofre/cofre.js?v=202612161504"></script>
+<script src="processos/nucleo.js?v=202612161504"></script>
 <script>
 const N=NUCLEO;let CLIS=[];
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2800)};
@@ -235,14 +235,32 @@ function desProcs(){const q=norm($('#fProc').value);let l=Object.values(N.D.proc
 /* ---------- Andamentos: resumo cristalino, em duas abas (Automático = DJEN · Manual = lançado à mão) ---------- */
 let andSub=null,andTodos=false;
 const AND_MAX=5;
-/* tira o cabeçalho do tribunal (comarca, natureza, partes) e a assinatura; fica o que o juízo decidiu */
+/* Resumo de uma publicação do DJEN: o texto vem inteiro (cabeçalho do tribunal, partes, relatório, ordem, assinatura). Fica só a ORDEM do juízo
+   ("Intime-se a parte autora para juntar X, no prazo de 15 dias"): escolhe as frases que começam com um verbo de ordem; sem elas, as que contêm um;
+   sem nenhuma, a primeira frase que não seja cabeçalho. Regras simples, sem IA — o texto completo continua a um clique. */
+const V_ORDEM='(?:intim(?:e|em)-?se|intimar|intimo|cite-?se|citem-?se|citar|cumpra-?se|cumpram-?se|manifest(?:e|em)-?se|apresent(?:e|em)(?:-?se)?|apresentar|junt(?:e|em)(?:-?se)?|juntar|emend(?:e|em)(?:-?se)?|emendar|recolh(?:a|am|er)|regulariz(?:e|em)(?:-?se)?|design(?:o|e-?se|em-?se)|defiro|indefiro|julgo|homologo|determino|concedo|nego|extingo|arquiv(?:e|em)-?se|expe[çc]a-?se|expe[çc]am-?se|oficie-?se|certifique-?se|aguarde-?se|aguardem-?se|d[êe]-?se vista|vista (?:à|a|ao|aos|às)|remeta(?:m)?-?se|recebo|rejeito|acolho|declaro|condeno|fixo|abra-?se|proceda-?se|providencie|informe|comprove|esclare[çc]a|especifique|retifique|notifi(?:que|quem)-?se|notifico|fica(?:m)? (?:intimad|citad|notificad)[oa]s?)';
+const RX_INI=new RegExp('^'+V_ORDEM+'\\b','i'),RX_ANY=new RegExp('\\b'+V_ORDEM+'\\b','i');
+const RX_ABRE=/^(?:por cautela|assim|dessa forma|desse modo|diante do exposto|isto posto|ante o exposto|posto isso|no mais|ademais|portanto|por conseguinte|nesse sentido|ap[óo]s|em seguida|ent[ãa]o|nos termos d[aeo]s?\s[^,]{0,90}|conforme [^,]{0,60}|cumpridas as formalidades(?: legais)?)\s*[,:]\s*/i;
+const RX_FORMULA=/^(?:(?:intim(?:e|em)-?se|cumpra-?se|cumpram-?se|publique-?se|registre-?se|aguarde-?se|expedientes? necess[áa]rios?)[.,;]?\s*)+$/i;
+const maiusc=x=>x.charAt(0).toUpperCase()+x.slice(1);
+const ehCab=x=>{const L=x.replace(/[^A-Za-zÀ-ÿ]/g,'');return !L||L.replace(/[^A-ZÀ-ÚÇ]/g,'').length/L.length>.6||/^(?:processo|protocolo|natureza|classe|requerente|requerido|autor|r[ée]u|polo|órg[ãa]o|assunto|valor|comarca|fórum|endereço|tribunal|poder judici)/i.test(x)};
+const RX_ROTULO=new RegExp('\\b(notifica[çc][ãa]o|intima[çc][ãa]o|cita[çc][ãa]o|despacho|decis[ãa]o|senten[çc]a|vistos|relat[óo]rio|dispositivo)\\s+(?='+V_ORDEM+'\\b)','gi');
 function resumoPub(t){let s=String(t||'').replace(/\s+/g,' ').trim();
-  const m=s.match(/\b(DECISÃO|DESPACHO|SENTENÇA|ATO ORDINATÓRIO|ACÓRDÃO)\b\s*:?\s*/);if(m&&m.index<1200)s=s.slice(m.index+m[0].length);
-  s=s.replace(/\s+\S+(?:\s+\S+){0,2},\s*(?:datado|data da assinatura|assinado)[\s\S]*$/i,'');return s.trim()}
+  s=s.replace(/\s+\S+(?:\s+\S+){0,2},\s*(?:datado|data da assinatura|assinado|documento assinado)[\s\S]*$/i,'');
+  /* o DJEN costuma não pôr ponto entre o cabeçalho e a ordem: separa em "TÍTULO EM CAIXA ALTA Frase" e em "Despacho Intime-se" */
+  s=s.replace(RX_ROTULO,'$1. ').replace(/([A-ZÀ-ÚÇ]{3,})\s+(?=[A-ZÀ-ÚÇ][a-zà-úç])/g,'$1. ');
+  const fr=s.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÚÇ“"(])/).map(x=>x.trim()).filter(Boolean);
+  const lim=fr.map(x=>maiusc(x.replace(/^(?:processo|protocolo)\s*(?:n[ºo.°]*)?\s*:?\s*[\d.\-\/]+\s*/i,'').replace(RX_ABRE,'').trim())).filter(x=>x.length>=18&&!RX_FORMULA.test(x));
+  let esc=lim.filter(x=>RX_INI.test(x));
+  if(!esc.length)esc=lim.filter(x=>RX_ANY.test(x)&&!ehCab(x));
+  if(!esc.length)esc=lim.filter(x=>!ehCab(x)).slice(0,1);
+  if(!esc.length)return '';
+  let r=esc[0];for(const x of esc.slice(1,2)){if((r+' '+x).length<=240)r+=' '+x}
+  return r}
 const corta=(t,n)=>t.length<=n?t:t.slice(0,n).replace(/\s+\S*$/,'')+'…';
 const andItem=(d,tipo,suf,txt,full,fonte,chip)=>`<div class="and"><div class="quando">${N.br(d)}</div><div><b>${esc(tipo)}</b>${suf?` <span class="sb">· ${esc(suf)}</span>`:''}${chip||''}<div class="tx">${esc(txt)}</div>${full&&full!==txt?`<details class="mais"><summary>texto completo</summary><div class="cheio">${esc(full)}</div></details>`:''}<div class="fonte">${esc(fonte)}</div></div></div>`;
 function andHtml(p,pubs){
-  const aut=pubs.map(x=>({d:x.disp,h:andItem(x.disp,x.tipoCom||x.tipoDoc||'Publicação',x.sug&&x.sug.tipo&&x.sug.tipo!=='Ato'?x.sug.tipo:'',corta(resumoPub(x.texto),190),x.texto,'recebido automaticamente do DJEN'+(x.tribunal?' · '+x.tribunal:''),x.status==='pendente'?' <span class="pill o" title="Esta publicação ainda não foi revisada em Publicações DJEN">para revisar</span>':'')}));
+  const aut=pubs.map(x=>({d:x.disp,h:andItem(x.disp,x.tipoCom||x.tipoDoc||'Publicação',x.sug&&x.sug.tipo&&x.sug.tipo!=='Ato'?x.sug.tipo:'',corta(resumoPub(x.texto)||'Sem ordem identificada — veja o texto completo.',240),x.texto,'recebido automaticamente do DJEN'+(x.tribunal?' · '+x.tribunal:''),x.status==='pendente'?' <span class="pill o" title="Esta publicação ainda não foi revisada em Publicações DJEN">para revisar</span>':'')}));
   const man=(p.eventos||[]).slice().sort((a,b)=>b.d.localeCompare(a.d)).map(e=>({d:e.d,h:andItem(e.d,e.tipo,'',e.txt,'','lançado manualmente')}));
   if(!andSub)andSub=aut.length||!man.length?'auto':'man';
   const L=andSub==='auto'?aut:man,vis=andTodos?L:L.slice(0,AND_MAX);
