@@ -199,9 +199,28 @@ html[data-icones="visual"] .bar .ic .ico-min{display:none}
 .wk .n{display:inline-block;min-width:18px;padding:0 6px;border-radius:9px;background:var(--ouro);color:var(--on,#fff);font-size:11px;text-align:center;margin-left:4px}
 .bar .ic .ico-vis svg{width:1em;height:1em;display:block}
 
-/* posição do menu do topo (Configurações › Posição do menu do topo) */
+/* posição do menu (Configurações › Posição do menu): Padrão (topo), Centralizado (topo), Barra lateral esquerda ou direita */
 [data-menu="centro"] .strip::before{content:"";flex:0 0 var(--olhoW,54px)}
-[data-menu="centro"] .topo>.m:first-child,[data-menu="dir"] .topo>.m:first-child{margin-left:auto}
+[data-menu="centro"] .topo>.m:first-child{margin-left:auto}
 [data-menu="centro"] .topo>.m:last-child{margin-right:auto}
 [data-menu="centro"] .cur{justify-content:center;text-align:center}
-[data-menu="dir"] .cur{justify-content:flex-end;text-align:right}
+.xseg.mn4 button{line-height:1.25;padding:8px 6px;display:flex;align-items:center;justify-content:center}
+.xdica{margin:7px 2px 0;font-size:12px;color:var(--mut);line-height:1.4}
+/* barras laterais: só em telas largas; no celular o menu continua no topo */
+@media (min-width:761px){
+ [data-menu^="lat-"] .m3{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:16px;align-items:start}
+ [data-menu="lat-dir"] .m3{grid-template-columns:minmax(0,1fr) max-content}
+ [data-menu^="lat-"] .m3>.bar,[data-menu^="lat-"] .m3>.win{grid-row:1}
+ [data-menu="lat-esq"] .m3>.bar,[data-menu="lat-dir"] .m3>.win{grid-column:1}
+ [data-menu="lat-dir"] .m3>.bar,[data-menu="lat-esq"] .m3>.win{grid-column:2}
+ [data-menu^="lat-"] .bar{position:sticky;top:calc(var(--hdrH,64px) + 12px);margin-bottom:0;padding:10px 6px;display:flex;flex-direction:column;min-height:0;max-height:calc(100vh - var(--hdrH,64px) - 24px)}
+ [data-menu^="lat-"] .strip{flex:1 1 auto;min-height:0;flex-direction:column;align-items:center;gap:6px}
+ [data-menu^="lat-"] .strip .topo{flex:1 1 auto;min-height:0;flex-direction:column;align-items:center;overflow-x:hidden;overflow-y:auto;padding:8px 10px 6px 8px}
+ [data-menu^="lat-"] .strip .olho{margin:2px 0 4px;flex:none}
+ [data-menu^="lat-"] .bar .ic:hover{transform:translateX(2px)}
+ [data-menu="lat-dir"] .bar .ic:hover{transform:translateX(-2px)}
+ /* o nome da tela já aparece no título da janela: a linha “01 / 11 Painel” fica só para leitores de tela */
+ [data-menu^="lat-"] .cur{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px}
+ #tip.lt{transform:translate(-4px,-50%)}#tip.lt.on{transform:translate(0,-50%)}
+ #tip.rt{transform:translate(calc(-100% + 4px),-50%)}#tip.rt.on{transform:translate(-100%,-50%)}
+}

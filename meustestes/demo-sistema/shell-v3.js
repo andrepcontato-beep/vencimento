@@ -25,7 +25,10 @@ const mo=new MutationObserver(sync);$$('.view').forEach(v=>mo.observe(v,{attribu
 
 /* ---------- dicas flutuantes nos ícones ---------- */
 const tip=$('#tip');
-function dica(el){const r=el.getBoundingClientRect();tip.textContent=el.getAttribute('data-tip');tip.style.top=(r.bottom+9)+'px';const w=tip.offsetWidth||90;tip.style.left=Math.min(Math.max(r.left+r.width/2,w/2+8),innerWidth-w/2-8)+'px';tip.classList.add('on')}
+function dica(el){const r=el.getBoundingClientRect(),m=UI_TEMA.menu(),lat=/^lat-/.test(m)&&innerWidth>760&&el.closest('.bar');tip.textContent=el.getAttribute('data-tip');tip.classList.remove('lt','rt');
+  if(lat){tip.style.top=(r.top+r.height/2)+'px';tip.style.left=(m==='lat-esq'?r.right+10:r.left-10)+'px';tip.classList.add(m==='lat-esq'?'lt':'rt')}
+  else{tip.style.top=(r.bottom+9)+'px';const w=tip.offsetWidth||90;tip.style.left=Math.min(Math.max(r.left+r.width/2,w/2+8),innerWidth-w/2-8)+'px'}
+  tip.classList.add('on')}
 document.addEventListener('mouseover',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(t)dica(t)});
 document.addEventListener('mouseout',e=>{if(e.target.closest&&e.target.closest('[data-tip]'))tip.classList.remove('on')});
 document.addEventListener('focusin',e=>{const t=e.target.closest&&e.target.closest('[data-tip]');if(t&&t.matches(':focus-visible'))dica(t)});
@@ -143,7 +146,7 @@ const BUILD={
   '<label>Cabeçalho<span class="xc"><input type="color" id="xc2" value="'+cc[1]+'" aria-label="Cor do cabeçalho"><input type="text" id="xt2" maxlength="7" value="'+cc[1]+'" aria-label="Cor do cabeçalho em hexadecimal" spellcheck="false"></span></label></div>'+
   '<button type="button" class="xmini" data-a="coresPadrao">Voltar ao dourado</button></div>'+
   '<div><h4>Ícones do menu</h4><div class="xseg dois" role="group" aria-label="Ícones do menu">'+seg('ico',[['visual','Visual'],['min','Minimalista']],ci)+'</div></div>'+
-  '<div><h4>Posição do menu do topo</h4><div class="xseg" role="group" aria-label="Posição do menu do topo">'+seg('mn',[['esq','Esquerda'],['centro','Centro'],['dir','Direita']],pm)+'</div></div>'+
+  '<div><h4>Posição do menu</h4><div class="xseg dois mn4" role="group" aria-label="Posição do menu">'+seg('mn',[['padrao','Padrão (no topo)'],['centro','Centralizado (no topo)'],['lat-esq','Barra lateral esquerda'],['lat-dir','Barra lateral direita']],pm)+'</div><p class="xdica">Em telas estreitas (celular) o menu fica sempre no topo.</p></div>'+
   '<div><h4>Atalhos</h4>'+row('painel','painel','Organizar o painel')+(DEMO?row('demo','sync','Reiniciar a demonstração'):row('cofre','gear','Senha, backup e inteligência artificial')+row('sinc','nuvem','Sincronização e arquivos'))+'</div></div>'+
   '<div class="xsair"><button type="button" data-a="sair">'+ic('sair')+'Sair do sistema</button></div>'}};
 const POPBTN={bell:'#xbell',help:'#xhelp',cfg:'#xcfg'},POPNOME={bell:'Avisos',help:'Central de ajuda',cfg:'Configurações'};
@@ -161,8 +164,8 @@ $('#xpop').addEventListener('click',e=>{
   if(Q('#xall')){marca(AV.map(x=>x.k));bdSync();$('#xpop').innerHTML=BUILD.bell();return}
   const mo=Q('[data-modo]');if(mo){UI_TEMA.set(null,mo.dataset.modo);$('#xpop').innerHTML=BUILD.cfg();return}
   const pl=Q('[data-pal]');if(pl){if(pl.dataset.pal==='custom'){const c=UI_TEMA.pal()==='custom'?UI_TEMA.cores():(UI_TEMA.padrao[UI_TEMA.pal()]||UI_TEMA.padrao.ouro);UI_TEMA.setCores(c[0],c[1])}else UI_TEMA.set(pl.dataset.pal);$('#xpop').innerHTML=BUILD.cfg();return}
-  const ib=Q('[data-ico]');if(ib){UI_TEMA.setIcones(ib.dataset.ico);$('#xpop').innerHTML=BUILD.cfg();olhoW();return}
-  const mn=Q('[data-mn]');if(mn){UI_TEMA.setMenu(mn.dataset.mn);$('#xpop').innerHTML=BUILD.cfg();olhoW();return}
+  const ib=Q('[data-ico]');if(ib){UI_TEMA.setIcones(ib.dataset.ico);$('#xpop').innerHTML=BUILD.cfg();menuMed();return}
+  const mn=Q('[data-mn]');if(mn){UI_TEMA.setMenu(mn.dataset.mn);$('#xpop').innerHTML=BUILD.cfg();menuMed();return}
   const a=Q('[data-a]');if(!a)return;if(a.dataset.a==='coresPadrao'){UI_TEMA.restaurar('ouro');$('#xpop').innerHTML=BUILD.cfg();return}closePop(false);
   ({coresPadrao:()=>{UI_TEMA.restaurar('ouro')},painel:()=>{go('painel');setTimeout(()=>click('#bOrg'),80)},olho:()=>click('#bOlho'),cofre:()=>click('#bCfg'),sinc:()=>{if(window.abreSinc)abreSinc()},demo:()=>click('#demoReset'),sair:()=>click('#bLock'),changelog:()=>go('changelog')})[a.dataset.a]()});
 $('#xpop').addEventListener('input',e=>{const id=e.target.id;
@@ -173,9 +176,13 @@ $('#xpop').addEventListener('input',e=>{const id=e.target.id;
   if(e.target.id!='xhq')return;const q=norm(e.target.value).trim().split(/\s+/).filter(Boolean);let n=0;
   $('#xpop').querySelectorAll('.xdet').forEach(d=>{const ok=q.every(t=>d.dataset.t.includes(t));d.hidden=!ok;if(ok)n++});$('#xhn').hidden=n>0});
 document.addEventListener('pointerdown',e=>{if(pop&&!e.target.closest('#xpop,.xhb'))closePop(false)});
-/* largura do botão do olho: no modo “Centro” um espaço igual do outro lado mantém os ícones no meio da barra inteira */
-function olhoW(){try{const b=document.getElementById('bOlho');if(b&&b.offsetWidth)document.documentElement.style.setProperty('--olhoW',b.offsetWidth+'px')}catch(e){}}
-addEventListener('resize',()=>{if(pop)posPop();olhoW()});addEventListener('load',olhoW);setTimeout(olhoW,600);
+/* medidas do menu: largura do olho (no modo “Centralizado” um espaço igual do outro lado mantém os ícones no meio da barra inteira),
+   altura do cabeçalho (a barra lateral gruda logo abaixo dele) e orientação do tablist para leitores de tela */
+function menuMed(){try{const R=document.documentElement,b=document.getElementById('bOlho'),h=document.getElementById('hdr3'),t=document.getElementById('topo');
+  if(b&&b.offsetWidth)R.style.setProperty('--olhoW',b.offsetWidth+'px');
+  if(h&&h.offsetHeight)R.style.setProperty('--hdrH',h.offsetHeight+'px');
+  if(t)t.setAttribute('aria-orientation',/^lat-/.test(UI_TEMA.menu())&&innerWidth>760?'vertical':'horizontal')}catch(e){}}
+addEventListener('resize',()=>{if(pop)posPop();menuMed()});addEventListener('load',menuMed);setTimeout(menuMed,600);
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()=='k'){if(!shellOn())return;e.preventDefault();if($('#xpal').hidden)openPal();else closePal();return}
   if(e.key=='Escape'){if(!$('#xpal').hidden){e.preventDefault();closePal()}else if(pop){e.preventDefault();closePop(true)}}});
