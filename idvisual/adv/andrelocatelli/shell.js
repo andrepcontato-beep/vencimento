@@ -78,7 +78,7 @@ function ir(v){
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('.topo button.m').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const f=frames[v]&&$(frames[v]);if(f&&!f.getAttribute('src'))f.src=f.dataset.src;
-  if(v==='whats')zapInfo();
+  if(v==='whats'){zapInfo();zapBadge()}
   try{history.replaceState(null,'','#'+v)}catch(e){}window.scrollTo(0,0);
 }
 $$('.topo button.m').forEach(b=>b.onclick=()=>ir(b.dataset.v));
@@ -252,7 +252,11 @@ $('#demoReset').onclick=async()=>{if(!confirm('Reiniciar a demonstração? Os da
   await new Promise(r=>{const q=indexedDB.deleteDatabase('locatelli-demo');q.onsuccess=q.onerror=q.onblocked=()=>r()});location.reload()};
 /* ---------- Processos & DJEN: contador no menu ---------- */
 function procBadge(n){try{if(n==null&&window.NUCLEO){const D=NUCLEO.D;n=Object.values(D.pubs).filter(p=>p.status==='pendente').length+D.prazos.filter(p=>p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(NUCLEO.situacao(p)))).length}
-  const b=$('#bdgProc');if(b){b.hidden=!n;b.textContent=n||''}}catch(e){}}
+  const b=$('#bdgProc');if(b){b.hidden=!n;b.textContent=n||''}}catch(e){}try{zapBadge()}catch(e){}}
+/* WhatsApp: mensagens recebidas sem resposta (só quando a conexão está ligada) — número vermelho no ícone do WhatsApp, como o do DJEN */
+function zapBadge(n){try{if(n==null&&window.NUCLEO)n=NUCLEO.zapSemResposta().length;const b=$('#bdgZap');if(b){b.hidden=!n;b.textContent=n||'';const m=b.closest('button');if(m)m.setAttribute('aria-label','WhatsApp'+(n?' ('+n+(n>1?' mensagens sem resposta)':' mensagem sem resposta)'):''))}
+  const t=$('#wkWa'),w=$('#wzWa');if(t&&window.NUCLEO){t.hidden=!NUCLEO.zapConectado();if(w){w.hidden=!n;w.textContent=n||''}}}catch(e){}}
+window.addEventListener('message',e=>{if(e.data&&e.data.loc==='esc.badge')zapBadge(e.data.n)});
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='proc.badge')procBadge(e.data.n)});
 if(window.NUCLEO){NUCLEO.ouvir(()=>{procBadge();try{if(noApp&&window.CLI&&CLI.cal)CLI.cal()}catch(e){}});setInterval(()=>{if(noApp)NUCLEO.autoCaptura().then(r=>{if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s)')}).catch(()=>{})},10*60e3)}
 window.SHELLAPI={ir,casos:irCasos,esc:irEsc,gerador,async sair(){salvo=COFRE.demo||await COFRE.temDispositivo();novo=false;mostraLogin(false)},toast};
