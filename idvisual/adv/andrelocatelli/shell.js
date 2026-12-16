@@ -87,34 +87,37 @@ $('#mdVolta').onclick=()=>{$('#mdFrWrap').hidden=true;$('#mdMenu').hidden=false;
 
 
 /* ---------- Painel: organizar blocos (🔒/🔓) ---------- */
-const PDEF={L:['resumo','agenda','prazos','audiencias','partos','parados'],R:['relogio','calendario']};
+const KPIW=['k-intim','k-prazos','k-aud'];
+const PDEF={K:KPIW.slice(),L:['resumo','agenda','prazos','audiencias','partos','parados'],R:['relogio','calendario']};
 let play=null;
 function pLoad(){let l=null;try{l=JSON.parse(localStorage.getItem('painel.layout'))}catch(e){}
   const ids=$$('#hPool .w, #hGrid .w').map(w=>w.dataset.w),ok=a=>Array.isArray(a)?a.filter(i=>ids.includes(i)):[];
-  play=l&&l.L&&l.R?{L:ok(l.L),R:ok(l.R)}:JSON.parse(JSON.stringify(PDEF));
+  play=l&&l.L&&l.R?{K:ok(l.K||[]),L:ok(l.L),R:ok(l.R)}:JSON.parse(JSON.stringify(PDEF));
+  /* widgets KPI (intimações, prazos, audiências): entram uma vez, na faixa do topo, em layouts já salvos */
+  try{if(!localStorage.getItem('painel.kpis')){localStorage.setItem('painel.kpis','1');KPIW.forEach(i=>{if(!play.K.includes(i)&&!play.L.includes(i)&&!play.R.includes(i))play.K.push(i)});pSave()}}catch(e){}
   /* bloco novo 'Prazos judiciais': entra uma vez abaixo da agenda em layouts já salvos */
   try{if(!localStorage.getItem('painel.prazos')){localStorage.setItem('painel.prazos','1');if(!play.L.includes('prazos')&&!play.R.includes('prazos')){const i=play.L.indexOf('agenda');play.L.splice(i<0?play.L.length:i+1,0,'prazos');pSave()}}}catch(e){}
   /* bloco 'Audiências previstas' (agora alimentado também pelo DJEN): entra uma vez logo abaixo dos prazos em layouts já salvos */
   try{if(!localStorage.getItem('painel.audi')){localStorage.setItem('painel.audi','1');if(!play.L.includes('audiencias')&&!play.R.includes('audiencias')){const i=play.L.indexOf('prazos');play.L.splice(i<0?play.L.length:i+1,0,'audiencias');pSave()}}}catch(e){}
-  const dup=new Set();['L','R'].forEach(k=>play[k]=play[k].filter(i=>!dup.has(i)&&dup.add(i)))}
+  const dup=new Set();['K','L','R'].forEach(k=>play[k]=play[k].filter(i=>!dup.has(i)&&dup.add(i)))}
 function pSave(){try{localStorage.setItem('painel.layout',JSON.stringify(play))}catch(e){}}
 function pRender(){
   const all={};$$('.w').forEach(w=>all[w.dataset.w]=w);
-  ['L','R'].forEach(k=>play[k].forEach(i=>$('#col'+k).appendChild(all[i])));
-  const on=new Set([...play.L,...play.R]);
+  ['K','L','R'].forEach(k=>play[k].forEach(i=>$('#col'+k).appendChild(all[i])));
+  const on=new Set([...play.K,...play.L,...play.R]);
   Object.keys(all).forEach(i=>{if(!on.has(i))$('#hPool').appendChild(all[i])});
   $$('.w').forEach(w=>{if(!w.querySelector('.wc')){const c=document.createElement('div');c.className='wc';
     c.innerHTML='<button type="button" class="sec mini" data-a="up" title="Subir">▲</button><button type="button" class="sec mini" data-a="dn" title="Descer">▼</button><button type="button" class="sec mini" data-a="lado" title="Mudar de lado">⇄</button><button type="button" class="sec mini" data-a="rm" title="Remover do painel">✕</button>';
     w.appendChild(c);w.draggable=false;
     c.onclick=e=>{const b=e.target.closest('button');if(b)pAcao(w.dataset.w,b.dataset.a)}}});
   $('#hTrayB').innerHTML=Object.keys(all).filter(i=>!on.has(i)).map(i=>`<button type="button" class="sec mini" data-add="${i}">+ ${all[i].dataset.nome}</button>`).join('')||'<small style="color:var(--mut)">nenhum — todos estão no painel</small>';
-  $$('[data-add]').forEach(b=>b.onclick=()=>{const i=b.dataset.add;(play.R.length<play.L.length?play.R:play.L).push(i);pSave();pRender()});
+  $$('[data-add]').forEach(b=>b.onclick=()=>{const i=b.dataset.add;(i.startsWith('k-')?play.K:play.R.length<play.L.length?play.R:play.L).push(i);pSave();pRender()});
   $$('.w').forEach(w=>w.draggable=$('#v-painel').classList.contains('org'))}
 function pAcao(i,a){
-  const k=play.L.includes(i)?'L':'R',arr=play[k],x=arr.indexOf(i);
+  const k=play.K.includes(i)?'K':play.L.includes(i)?'L':'R',arr=play[k],x=arr.indexOf(i);
   if(a==='up'&&x>0)[arr[x-1],arr[x]]=[arr[x],arr[x-1]];
   else if(a==='dn'&&x<arr.length-1)[arr[x+1],arr[x]]=[arr[x],arr[x+1]];
-  else if(a==='lado'){arr.splice(x,1);play[k==='L'?'R':'L'].push(i)}
+  else if(a==='lado'){arr.splice(x,1);play[i.startsWith('k-')?{K:'L',L:'R',R:'K'}[k]:(k==='L'?'R':'L')].push(i)}
   else if(a==='rm')arr.splice(x,1);
   pSave();pRender()}
 $('#bOrg').onclick=()=>{const v=$('#v-painel'),on=!v.classList.contains('org');v.classList.toggle('org',on);
@@ -123,12 +126,16 @@ $('#bOrgPad').onclick=()=>{play=JSON.parse(JSON.stringify(PDEF));pSave();pRender
 let arr=null;
 document.addEventListener('dragstart',e=>{const w=e.target.closest&&e.target.closest('.w');if(w&&$('#v-painel').classList.contains('org')){arr=w.dataset.w;w.classList.add('arrasta');e.dataTransfer.setData('text/plain',arr);e.dataTransfer.effectAllowed='move'}});
 document.addEventListener('dragend',()=>{arr=null;$$('.w.arrasta').forEach(w=>w.classList.remove('arrasta'))});
-$$('#hGrid .col').forEach(col=>{col.ondragover=e=>{if(arr)e.preventDefault()};
+$$('#v-painel .col, #colK').forEach(col=>{col.ondragover=e=>{if(arr)e.preventDefault()};
   col.ondrop=e=>{if(!arr)return;e.preventDefault();const alvo=e.target.closest('.w'),k=col.dataset.col;
-    ['L','R'].forEach(z=>play[z]=play[z].filter(i=>i!==arr));
+    ['K','L','R'].forEach(z=>play[z]=play[z].filter(i=>i!==arr));
     const pos=alvo&&alvo.dataset.w!==arr?play[k].indexOf(alvo.dataset.w):-1;
     if(pos>=0)play[k].splice(pos,0,arr);else play[k].push(arr);pSave();pRender()}});
 pLoad();pRender();
+/* widgets KPI: clique (ou Enter) abre a aba certa do módulo Processos; fora do modo organizar */
+function irProc(a){try{sessionStorage.setItem('proc.aba',a)}catch(e){}ir('proc');const f=$('#fr-proc');try{f&&f.contentWindow&&f.contentWindow.postMessage({loc:'proc.aba',a},'*')}catch(e){}}
+document.addEventListener('click',e=>{const k=e.target.closest&&e.target.closest('.kw');if(k&&!$('#v-painel').classList.contains('org'))irProc(k.dataset.aba)});
+document.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const k=e.target.closest&&e.target.closest('.kw');if(k&&!$('#v-painel').classList.contains('org')){e.preventDefault();irProc(k.dataset.aba)}});
 
 /* ---------- relógio ---------- */
 function relogio(){const d=new Date(),z=n=>String(n).padStart(2,'0'),h=$('#hora');if(!h)return;
