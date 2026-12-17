@@ -181,7 +181,29 @@ const zapAgenda=(c,l)=>{const num=zapDe(c);if(!num)return '';const N=window.NUCL
   const msg=N&&N.preenche?N.preenche(tpl,v):tpl.replace(/\{\{\s*(\w+)\s*\}\}/g,(_,k)=>v[k]||'');return 'https://wa.me/'+num+'?text='+encodeURIComponent(msg)};
 const zapBtnAg=(c,l,px)=>{const u=zapAgenda(c,l);return u?`<a class="zap" href="${esc(u)}" target="_blank" rel="noopener" title="Perguntar ao cliente pelo WhatsApp" aria-label="Perguntar ao cliente pelo WhatsApp" style="width:${px}px;height:${px}px">${ZAP_SVG}</a>`:''};
 const avSync=()=>{try{window.dispatchEvent(new Event('av:sync'))}catch(e){}};
-async function agendaFeita(id){const x=lembAtivos().find(y=>y.l.id===id);if(!x)return null;const c=clientes.find(z=>z.id===x.c.id),l=c&&(c.lembretes||[]).find(z=>z.id===id);if(!l)return null;l.ok=true;l.feitoEm=Date.now();await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();try{calendario()}catch(e){}avSync();return c}
+const achaLemb=id=>{for(const c of clientes){const l=(c.lembretes||[]).find(z=>z.id===id);if(l)return{c,l}}return null};
+const estLemb=l=>l.ok?'sim':l.nao?'nao':'';
+/* resposta do lembrete: 'sim' (feito) · 'nao' (ainda não) · '' (volta a perguntar) */
+async function lembResp(id,est){const x=achaLemb(id);if(!x)return null;const c=clientes.find(z=>z.id===x.c.id),l=c&&(c.lembretes||[]).find(z=>z.id===id);if(!l)return null;
+  if(est==='sim'){l.ok=true;l.feitoEm=Date.now();delete l.nao}else if(est==='nao'){l.ok=false;delete l.feitoEm;l.nao=Date.now()}else{l.ok=false;delete l.feitoEm;delete l.nao}
+  await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();try{calendario()}catch(e){}avSync();return c}
+const agendaFeita=id=>lembResp(id,'sim');
+async function dppResp(id,est){const c=clientes.find(x=>x.id===id);if(!c)return null;
+  if(est==='sim'){c.dppVisto=c.dpp;c.dppVistoEm=Date.now();delete c.dppNao}else if(est==='nao'){delete c.dppVisto;delete c.dppVistoEm;c.dppNao=c.dpp}else{delete c.dppVisto;delete c.dppVistoEm;delete c.dppNao}
+  await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();try{calendario()}catch(e){}avSync();return c}
+/* controle (Sim) (Não): depois de responder vira um botão colorido (verde = feito); clicar nele desfaz e volta a perguntar */
+const RSP_F="-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif";
+const RSP_B="display:inline-flex;align-items:center;gap:6px;border:0;border-radius:14px;font:600 13px "+RSP_F+";padding:7px 12px;cursor:pointer;";
+function ctlInner(k,id,est){const b=(a,t,st,tt)=>`<button type="button" class="nolock" data-rsp="${a}" data-rk="${k}" data-rid="${id}"${tt?` title="${tt}"`:''} style="${RSP_B}${st}">${t}</button>`,cz='background:rgba(120,120,128,.18);color:inherit;padding:7px 18px';
+  if(est==='sim')return b('undo','✔ Sim','background:rgba(31,138,59,.16);color:#1f8a3b;padding:7px 18px','Clique para desfazer');
+  if(est==='nao')return b('undo','✖ Não','background:rgba(190,60,40,.14);color:#b3261e;padding:7px 18px','Clique para desfazer');
+  return b('sim','Sim',cz)+b('nao','Não',cz)}
+const ctlResp=(k,id,est,rl,re)=>`<span data-rbox="${k}:${id}" data-rl="${rl}"${re?' data-rre="1"':''} style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap">${ctlInner(k,id,est,rl)}</span>`;
+function ligaResp(root,depois,antes){root.querySelectorAll('[data-rsp]').forEach(b=>b.onclick=async ev=>{ev.preventDefault();const a=b.dataset.rsp,est=a==='undo'?'':a,k=b.dataset.rk,id=b.dataset.rid,box=b.closest('[data-rbox]');b.disabled=true;
+  try{if(antes)antes()}catch(e){}
+  const c=k==='dpp'?await dppResp(id,est):await lembResp(id,est);if(!c){b.disabled=false;return}
+  if(box){box.innerHTML=ctlInner(k,id,est);const nb=box.querySelector('button[data-rsp=undo]');if(nb)nb.classList.add('rspa');ligaResp(box,depois,antes)}
+  if(depois)depois(c,est,box)})}
 /* anotações da linha do tempo com data futura = agendamentos (n.ag marca as que já nasceram agendadas, para continuarem aparecendo no próprio dia) */
 const notasAg=hj=>{const o=[];clientes.filter(c=>!c.excluido).forEach(c=>(c.tlNotas||[]).forEach(n=>{if(/^\d{4}-\d{2}-\d{2}$/.test(n.d||'')&&(n.d>hj||n.ag))o.push({c,n})}));return o};
 const FINAIS=['Arquivado','Deferido','Indeferido','Benefício implantado'];
@@ -210,18 +232,54 @@ function procParados(){
   const N=window.NUCLEO;if(!N||!N.D)return[];
   const ab=new Set(N.D.prazos.filter(p=>p.status==='a aprovar'||p.status==='aprovado').map(p=>p.cnj)),au=new Set(procAgenda().filter(x=>x.k==='aud'&&x.cnj).map(x=>x.cnj));
   return Object.values(N.D.procs).filter(p=>p.status==='assumido'&&p.ultimaPub&&!ab.has(p.cnj)&&!au.has(p.cnj)).map(p=>({p,d:-diasAte(String(p.ultimaPub).slice(0,10))})).filter(x=>x.d>30).sort((a,b)=>b.d-a.d)}
+/* inadimplentes = honorários combinados em aberto e sem pagamento há mais de 30 dias (êxito/percentual não entram) — usado no widget e no resumo do topo */
+function inadimplentes(V){
+  const ult=c=>{const P=(c.honorarios||{}).pagamentos||[],d=P.map(x=>x.d).filter(Boolean).sort().pop();return d||isoDe(((c.andamento||[])[0]||{}).t||c.criado||Date.now())};
+  const pago=c=>((c.honorarios||{}).pagamentos||[]).reduce((a,x)=>a+(Number(x.v)||0),0);
+  const ina=V.filter(c=>{const H=c.honorarios||{};return (Number(H.valor)||0)-pago(c)>0.004&&!/[êe]xito|%/i.test(H.obs||'')&&-diasAte(ult(c))>30});
+  return{ina,tot:ina.reduce((a,c)=>a+Math.max(0,(Number(c.honorarios.valor)||0)-pago(c)),0)}}
 const procTxt=x=>esc(x.t)+(x.cnj?' — '+esc(x.cnj):'')+(x.cli?' · '+esc(x.cli):'');
-/* Aviso do topo do Painel: não repete o que os widgets já mostram em número. Publicações do DJEN (Intimações não lidas), prazos (Prazos pendentes/urgentes) e o total a receber (Resumo)
-   só entram no aviso se o widget correspondente NÃO estiver no painel; compromissos e casos parados ficam sempre (os blocos só listam, sem o total). */
+/* Resumo do topo do Painel: lista só o que importa, do mais urgente ao menos, com nome e data (sem zeros); cada item é clicável.
+   Publicações do DJEN, prazos (3 dias) e honorários só entram se o widget correspondente NÃO estiver no painel; prazo vencido/hoje/amanhã e compromissos de hoje ficam sempre. */
 let AVS=null;
+const plu=(n,a,b)=>n+' '+(n===1?a:b);
+const dRel=n=>n<0?'atrasado':n===0?'hoje':n===1?'amanhã':'em '+n+' dias';
 function avisoHoje(){const x=AVS,el=$('#hAvTxt');if(!x||!el)return;
   const vis=id=>{const w=document.querySelector('.w[data-w="'+id+'"]');return !!(w&&w.closest('#colK,#colL,#colR'))};
-  const pt=[`<b>${x.ag} compromisso(s)</b>`,`<b>${x.par} caso(s) parado(s) há mais de 30 dias</b>`];
-  if(!vis('resumo'))pt.push(`<b>${brl(x.aberto)}</b> a receber em honorários (total)`);
-  if(!(vis('k-prazos')||vis('k-urg'))){const v=PVQ(x.hj).replace(/^ · /,'');if(v)pt.push(v)}
-  if(!vis('k-intim')&&x.novas)pt.push(`<b>${x.novas} publicação(ões) do DJEN para revisar</b>`);
-  el.innerHTML=`☀ ${x.sd}, André. Hoje: ${pt.join(' · ')}`}
-const PVQ=hj=>{const l=procAgenda().filter(x=>x.k==='prazo'&&x.d<=somaDias(hj,3));return l.length?' · <b style="color:var(--red)">'+l.length+' prazo(s) judicial(is) até 3 dias'+(l.some(x=>x.d<hj)?' (há VENCIDO)':'')+'</b>':''};
+  const it=[],nb=t=>`<b>${esc(t)}</b>`,ato=t=>String(t||'').replace(/^Prazo:\s*/,'');
+  /* 1. prazos judiciais */
+  const venc=x.pz.filter(p=>p.d<x.hj),hoje=x.pz.filter(p=>p.d===x.hj),am=x.pz.filter(p=>p.d===somaDias(x.hj,1)),perto=x.pz.filter(p=>p.d>somaDias(x.hj,1));
+  const urg=venc.length+hoje.length+am.length;
+  if(urg||(perto.length&&!(vis('k-prazos')||vis('k-urg')))){
+    /* "1 prazo vencido (Apelação — Fulano), 1 vence amanhã": só o primeiro grupo leva a palavra "prazo(s)" e, se for um só, o nome */
+    const gr=[[venc,'vencido','vencidos'],[hoje,'vence hoje','vencem hoje'],[am,'vence amanhã','vencem amanhã'],[perto,'em até 3 dias','em até 3 dias']].filter(g=>g[0].length);
+    const e0=gr[0][0][0],det=gr[0][0].length===1?` (${esc(ato(e0.t))}${e0.cli?' — '+nb(e0.cli):''})`:'';
+    const R=t=>`<b style="color:var(--red)">${t}</b>`;
+    const h=gr.map((g,i)=>{const n=g[0].length;return R(n+' '+(i===0?(n===1?'prazo ':'prazos '):'')+(n===1?g[1]:g[2]))+(i===0?det:'')}).join(', ');
+    it.push({s:urg?3:2,go:'proc',h})}
+  /* 2. compromissos de hoje (com horário e cliente) */
+  if(x.hj_.length){const L=x.hj_.slice(0,3).map(p=>`${esc(p.t)}${p.h?' às '+esc(p.h):''}${p.q?' — '+nb(p.q):''}`),mais=x.hj_.length-3;
+    it.push({s:2,go:'agenda',h:`<b>Hoje:</b> ${L.join('; ')}${mais>0?` (+${mais})`:''}`})}
+  /* 3. "Já aconteceu?" sem resposta */
+  if(x.resp)it.push({s:2,go:'avisos',h:`<b>${plu(x.resp,'compromisso passado aguarda','compromissos passados aguardam')} resposta</b> (Já aconteceu?)`});
+  /* 4. publicações do DJEN */
+  if(x.novas&&!vis('k-intim'))it.push({s:1,go:'proc',h:`<b>${plu(x.novas,'publicação do DJEN','publicações do DJEN')}</b> para revisar`});
+  /* 5. honorários */
+  if(x.ina.n&&!vis('k-inad'))it.push({s:1,go:'fin',h:`<b>${brl(x.ina.tot)}</b> em atraso (${plu(x.ina.n,'cliente sem pagar','clientes sem pagar')} há mais de 30 dias)`});
+  else if(!x.ina.n&&x.aberto>0&&!vis('resumo'))it.push({s:0,go:'fin',h:`<b>${brl(x.aberto)}</b> a receber, nada em atraso`});
+  /* 6. casos parados */
+  if(x.par)it.push({s:1,go:'parados',h:`<b>${plu(x.par,'caso parado','casos parados')}</b> há mais de 30 dias`+(x.parNome?` (o mais antigo: ${nb(x.parNome)}, ${x.parD} dias)`:'')});
+  /* 7. próximo compromisso, quando hoje está livre */
+  if(!x.hj_.length&&!urg&&x.nx){const n=diasAte(x.nx.d),dt=new Date(x.nx.d+'T12:00:00').toLocaleDateString('pt-BR',{weekday:'long'});
+    it.push({s:0,go:'',h:`Próximo: <b>${esc(x.nx.t)}</b>${x.nx.q?' — '+nb(x.nx.q):''}, ${n===1?'amanhã':dt+' ('+brDia(x.nx.d).slice(0,5)+')'}${x.nx.h?' às '+esc(x.nx.h):''}`})}
+  const ordem=it.map((e,i)=>[e,i]).sort((a,b)=>b[0].s-a[0].s||a[1]-b[1]).map(a=>a[0]);
+  const forte=ordem.some(e=>e.s>=3),ico=new Date().getHours()>=18||new Date().getHours()<5?'🌙':'☀';
+  const alvo=g=>g==='agenda'?!!$('#hAgenda'):g==='parados'?!!$('#hParados'):g==='avisos'||g==='proc'||g==='fin'?!!window.SHELLAPI:false;
+  const lk=e=>e.go&&alvo(e.go)?`<a class="avc" data-go="${e.go}" tabindex="0" role="link" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px">${e.h}</a>`:e.h;
+  el.innerHTML=`${ico} ${x.sd}, André. `+(ordem.length?(forte?'<b style="color:var(--red)">Atenção:</b> ':'')+ordem.map(lk).join(' · '):'Sem pendências para hoje ✔')+(ordem.length?'.':'');
+  el.querySelectorAll('[data-go]').forEach(a=>{const go=()=>{const g=a.dataset.go;
+    if(g==='avisos')popupDpp(true);else if(g==='agenda'||g==='parados'){const t=$(g==='agenda'?'#hAgenda':'#hParados');if(t)t.scrollIntoView({behavior:'smooth',block:'center'})}else if(window.SHELLAPI)SHELLAPI.ir(g)};
+    a.onclick=go;a.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}}})}
 
 /* widgets KPI do Painel: intimações não lidas, prazos pendentes e próximas audiências (mesmas fontes das listas) */
 function kpisRender(){
@@ -253,10 +311,7 @@ function kpisRender(){
       const pp=C.prosp();set('kProN',pp.length);set('kProL','Prospecção');set('kProS',pp.length?'ainda sem contrato':'nenhum em prospecção')}
     else{['kCasN','kEncN','kProN'].forEach(i=>set(i,'–'))}
     /* inadimplentes = honorários combinados em aberto e sem pagamento há mais de 30 dias (êxito/percentual não entram) */
-    const ult=c=>{const P=(c.honorarios||{}).pagamentos||[],d=P.map(x=>x.d).filter(Boolean).sort().pop();return d||isoDe(((c.andamento||[])[0]||{}).t||c.criado||Date.now())};
-    const pago=c=>((c.honorarios||{}).pagamentos||[]).reduce((a,x)=>a+(Number(x.v)||0),0);
-    const ina=V.filter(c=>{const H=c.honorarios||{};return (Number(H.valor)||0)-pago(c)>0.004&&!/[êe]xito|%/i.test(H.obs||'')&&-diasAte(ult(c))>30});
-    const tot=ina.reduce((a,c)=>a+Math.max(0,(Number(c.honorarios.valor)||0)-pago(c)),0);
+    const {ina,tot}=inadimplentes(V);
     set('kInaN',ina.length);set('kInaL','Honorários em aberto');set('kInaS',ina.length?brl2(tot)+' a receber':'nenhum atrasado',ina.length>0);
     /* prazos urgentes = data fatal em até 2 dias (inclui vencidos) */
     const lim=somaDias(hj,2),PU=procAgenda().filter(x=>x.k==='prazo'&&x.d<=lim),ap=(N&&N.D&&N.D.prazos||[]).filter(p=>p.status==='a aprovar').length;
@@ -299,7 +354,19 @@ async function homeRender(){
   const hPr=PP2.slice(0,8).map(x=>`<div class="hrow" data-hproc="1" style="cursor:pointer" title="Abrir Processos"><span class="dot ${x.d>60?'d-r':'d-w'}"></span><div class="t"><b>⚖️ ${esc(x.p.cnj)}${procCli(x.p.cnj)?' · '+esc(procCli(x.p.cnj)):''}</b><small>sem publicação no DJEN há ${x.d} dias${x.p.fase?' · '+esc(x.p.fase):''}</small></div></div>`).join('')+(PP2.length>8?`<div class="vazio" style="padding:6px">+ ${PP2.length-8} processo(s)</div>`:'');
   $('#hParados').innerHTML=(pa.length||PP2.length)?hPa+hPr:'<div class="vazio" style="padding:10px">Nenhum caso parado.</div>';
   const h=new Date().getHours(),sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
-  AVS={sd,ag:ag.length,par:pa.length+PP2.length,aberto,hj,novas:PS.novas};avisoHoje();
+  /* dados do resumo do topo */
+  const nome1=c=>c&&c.nome||'';
+  const HJ=[...dppLista().filter(c=>c.dpp===hj).map(c=>({h:'',t:'Parto previsto',q:nome1(c)})),
+    ...lembAtivos().filter(x=>!x.l.ok&&x.l.d===hj).map(x=>({h:'',t:x.l.t,q:nome1(x.c)})),
+    ...notasAg(hj).filter(x=>x.n.d===hj).map(x=>({h:'',t:x.n.t,q:nome1(x.c)})),
+    ...procAgenda().filter(x=>x.k==='aud'&&x.d===hj).map(x=>({h:x.h||'',t:x.t,q:x.cli||''}))].sort((a,b)=>(a.h||'99').localeCompare(b.h||'99'));
+  const lim30=somaDias(hj,30),NXs=[...lembAtivos().filter(x=>!x.l.ok&&x.l.d>hj&&x.l.d<=lim30).map(x=>({d:x.l.d,h:'',t:x.l.t,q:nome1(x.c)})),
+    ...procAgenda().filter(x=>x.d>hj&&x.d<=lim30).map(x=>({d:x.d,h:x.h||'',t:x.t,q:x.cli||''})),
+    ...dppLista().filter(c=>c.dpp>hj&&c.dpp<=lim30).map(c=>({d:c.dpp,h:'',t:'Parto previsto',q:nome1(c)}))].sort((a,b)=>a.d.localeCompare(b.d)||(a.h||'').localeCompare(b.h||''));
+  const resp=agendaPassada().filter(x=>!estLemb(x.l)).length+avisosDpp().filter(x=>x.n<0&&x.c.dppNao!==x.c.dpp).length;
+  const pOld=[...pa.map(x=>({n:x.c.nome,d:x.d})),...PP2.map(x=>({n:procCli(x.p.cnj)||x.p.cnj,d:x.d}))].sort((a,b)=>b.d-a.d)[0];
+  const INA=inadimplentes(V);
+  AVS={sd,ag:ag.length,par:pa.length+PP2.length,parNome:pOld&&pOld.n,parD:pOld&&pOld.d,aberto,hj,novas:PS.novas,pz:procAgenda().filter(x=>x.k==='prazo'&&x.d<=somaDias(hj,3)),hj_:HJ,nx:NXs[0]||null,resp,ina:{n:INA.ina.length,tot:INA.tot}};avisoHoje();
   const aud=lembAtivos().filter(x=>!x.l.ok&&/audi[eê]ncia/i.test(x.l.t||'')).map(x=>({...x,n:diasAte(x.l.d)})).filter(x=>x.n>=0&&x.n<=60).sort((a,b)=>a.n-b.n);
   const AUD=[...aud.map(x=>({d:x.l.d,h:'',t:x.l.t,sub:lk(x.c)})),...procAgenda().filter(x=>x.k==='aud'&&x.d<=somaDias(hj,60)).map(x=>({d:x.d,h:x.h,t:x.t,sub:'⚖️ '+(x.cnj?esc(x.cnj):'')+(x.cli?(x.cnj?' · ':'')+esc(x.cli):''),proc:1}))].sort((a,b)=>a.d.localeCompare(b.d)||(a.h||'').localeCompare(b.h||''));
   if($('#hAudi'))$('#hAudi').innerHTML=AUD.length?AUD.map(x=>{const n=diasAte(x.d);return `<div class="hrow"${x.proc?' data-hproc="1" style="cursor:pointer" title="Abrir Processos"':''}><span class="dot ${n<=7?'d-r':'d-w'}"></span><div class="t"><b>${esc(x.t)}</b><small>${x.sub} · ${brDia(x.d)}${x.h?' '+esc(x.h):''} · ${n===0?'HOJE':'em '+n+' dia(s)'}</small></div></div>`}).join(''):'<div class="vazio" style="padding:10px">Nenhuma audiência prevista. (Elas entram sozinhas quando uma publicação do DJEN cita data de audiência, ou como lembrete com "audiência" no título.)</div>';
@@ -325,12 +392,12 @@ function calendario(){
     h+=`<button data-dia="${iso}" class="${q?'tem ':''}${iso===hj?'hj ':''}${iso===calDia?'sel':''}" title="${q?q+' compromisso(s): parto previsto / lembretes / prazos':''}">${d}${q?`<sup>${q}</sup>`:''}</button>`}
   h+='</div>';
   if(calDia&&agd[calDia])h+=`<div style="margin-top:10px;font-size:13px"><b>${brDia(calDia)}</b>${agd[calDia].map(x=>x.pr?`<div class="dppn">⚖️ ${procTxt(x.pr)}${x.pr.h?' às '+x.pr.h:''}</div>`:`<div class="dppn">${x.l?esc(x.l.t)+' — ':'Parto previsto — '}<a data-calc="${x.c.id}" style="cursor:pointer;text-decoration:underline">${esc(x.c.nome||'(sem nome)')}</a></div>`).join('')}</div>`;
-  h+=`<div class="linha" style="margin-top:10px;gap:8px;flex-wrap:wrap">${(L.length||LM.length||PAi.length)?'<button class="sec mini" id="calIcs" title="Baixa um arquivo para a agenda do celular, com lembrete 30 dias antes (qualidade de segurada) e alarme do parto 7 dias antes, 1 dia antes e no dia">📅 Levar para a agenda</button>':''}${(av.length||l30.length||lembAvisos().length)?'<button class="sec mini" id="calAvs">🔔 Ver avisos</button>':''}${('Notification' in window&&Notification.permission==='default')?'<button class="sec mini" id="calNot">🔔 Ativar avisos</button>':''}</div>`;
+  h+=`<div class="linha" style="margin-top:10px;gap:8px;flex-wrap:wrap">${(L.length||LM.length||PAi.length)?'<button class="sec mini" id="calIcs" title="Baixa um arquivo para a agenda do celular, com lembrete 30 dias antes (qualidade de segurada) e alarme do parto 7 dias antes, 1 dia antes e no dia">📅 Levar para a agenda</button>':''}${(av.length||l30.length||lembAvisos().length)?'<button class="sec mini" id="calAvs">🔔 Ver avisos</button>':''}${histAvisos().length?'<button class="sec mini" id="calHist" title="O que você já respondeu com Sim">🕘 Histórico de avisos</button>':''}${('Notification' in window&&Notification.permission==='default')?'<button class="sec mini" id="calNot">🔔 Ativar avisos</button>':''}</div>`;
   E.innerHTML=h;
   $('#calAnt').onclick=()=>{calMes=new Date(y,m-1,1);calendario()};$('#calPro').onclick=()=>{calMes=new Date(y,m+1,1);calendario()};
   E.querySelectorAll('[data-dia]').forEach(b=>b.onclick=()=>{calDia=calDia===b.dataset.dia?null:b.dataset.dia;calendario()});
   E.querySelectorAll('[data-calc]').forEach(a=>a.onclick=()=>{sel=a.dataset.calc;mostraSenha=false;novoSel();lista();painel();irCli()});
-  if($('#calAvs'))$('#calAvs').onclick=()=>popupDpp(true);
+  if($('#calAvs'))$('#calAvs').onclick=()=>popupDpp(true);if($('#calHist'))$('#calHist').onclick=()=>popupHist();
   if($('#calNot'))$('#calNot').onclick=async()=>{try{await Notification.requestPermission()}catch(e){}calendario();notificaDpp()};
   if($('#calIcs'))$('#calIcs').onclick=()=>{
     const z=n=>String(n).padStart(2,'0'),ts=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
@@ -349,31 +416,56 @@ function calendario(){
 }
 
 /* popup de avisos: abre uma vez por dia ao entrar (ou pelo botão "Ver avisos") */
+/* ---- visual dos avisos (balões estilo notificação) ---- */
+const AV_FF="-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif";
+const AV_ICO='<div style="flex:none;width:38px;height:38px;border-radius:9px;background:#1f1d17 url(perfis/andrelocatelli/logo.png) center/72% no-repeat;box-shadow:0 0 0 .5px rgba(0,0,0,.25)"></div>';
+const avQuando=n=>n===0?'hoje':n===-1?'ontem':n>0?'em '+n+(n===1?' dia':' dias'):'há '+(-n)+' dias';
+const avBol=(ic,titulo,corpo,t,extra,attr)=>{const fx=!extra;return `<div data-bol ${attr||''} class="bl" style="position:relative;display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:22px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.18);color:#111;margin-bottom:8px">${fx?`<button type="button" data-bx aria-label="Fechar aviso" title="Fechar este aviso" style="position:absolute;top:8px;right:9px;width:22px;height:22px;border:0;border-radius:50%;background:rgba(120,120,128,.2);color:#3c3c43;font:600 12px/22px ${AV_FF};padding:0;cursor:pointer;text-align:center">✕</button>`:''}${ic||AV_ICO}<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline${fx?';padding-right:26px':''}"><b style="font-size:15px;line-height:1.25;font-weight:600">${titulo}</b><span style="flex:none;font-size:12px;color:#6b6b70">${t}</span></div><div style="font-size:15px;line-height:1.3;color:#2c2c2e;margin-top:1px">${corpo}</div>${extra||''}</div></div>`};
+const avNome=c=>`<a data-pc="${c.id}" style="cursor:pointer;font-weight:600;text-transform:none;text-decoration:none;color:inherit">${esc(c.nome||'(sem nome)')}</a>`;
+const avSec=(txt,corpo)=>`<div data-sec><div style="margin:14px 4px 8px;font:600 13px ${AV_FF};color:rgba(255,255,255,.78);letter-spacing:.2px">${txt}</div>${corpo}</div>`;
+const avPill='display:inline-flex;align-items:center;gap:6px;border:0;border-radius:14px;background:rgba(120,120,128,.18);color:#111;font:600 13px '+AV_FF+';padding:7px 12px;cursor:pointer';
+const avPerg=(q,k,id,est,rl)=>`<div style="font-size:12px;color:#8e8e93;margin-top:7px">${q}</div><div style="margin-top:5px">${ctlResp(k,id,est,rl)}</div>`;
+/* ícone da esquerda: a logo do escritório; só se o aviso for respondido com NÃO ele troca pelo WhatsApp do cliente (eventos já passados levam a pergunta pronta). Sem telefone cadastrado, fica sempre a logo. */
+const avIc=(c,l,ev,est)=>{const num=zapDe(c);if(!num)return AV_ICO;const u=ev&&l?zapAgenda(c,l):'https://wa.me/'+num,nao=est==='nao';
+  const z=`<a class="zap" href="${esc(u)}" target="_blank" rel="noopener" title="${ev?'Perguntar ao cliente pelo WhatsApp':'Abrir conversa no WhatsApp'}" aria-label="WhatsApp do cliente" style="width:38px;height:38px;border-radius:50%;background:#25D366;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.25)">${ZAP_SVG.replace('width="14" height="14"','width="22" height="22"')}</a>`;
+  return `<span style="flex:none;width:38px;height:38px;position:relative;display:block"><span data-iclogo style="position:absolute;inset:0;${nao?'display:none':''}">${AV_ICO}</span><span data-iczap style="position:absolute;inset:0;${nao?'':'display:none'}">${z}</span></span>`};
+const avTela=(titulo,sub,corpo)=>`<div style="width:100%;max-width:400px;max-height:88vh;overflow:auto;border-radius:34px;padding:22px 14px 16px;background:linear-gradient(165deg,#1d2f4f 0%,#47306a 55%,#7a4a5c 100%);box-shadow:0 14px 50px rgba(0,0,0,.55);font-family:${AV_FF}"><div style="position:sticky;top:0;height:0;z-index:3"><button type="button" id="pdX" aria-label="Fechar avisos" title="Fechar (os avisos continuam em Ver avisos, no painel)" style="position:absolute;top:-8px;right:-2px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font:600 15px/30px ${AV_FF};padding:0;cursor:pointer;text-align:center">✕</button></div><div style="color:#fff;font:700 28px ${AV_FF};margin:2px 6px ${sub?'2':'10'}px">${titulo}</div>${sub?`<div style="color:rgba(255,255,255,.7);font:500 13px ${AV_FF};margin:0 6px 4px">${sub}</div>`:''}${corpo}<div style="text-align:center;margin-top:10px"><button id="pdOk" style="${avPill};background:rgba(255,255,255,.22);color:#fff;padding:9px 26px">Fechar</button></div></div>`;
+const avVazio=(d,msg)=>{if(d.querySelector('[data-bol]')||d.querySelector('[data-vazio]'))return;const e=document.createElement('div');e.dataset.vazio='1';e.style.cssText='text-align:center;color:rgba(255,255,255,.85);font:600 15px '+AV_FF+';padding:26px 8px 10px';e.textContent=msg;const f=d.querySelector('#pdOk').parentElement;f.parentElement.insertBefore(e,f)};
+/* balão some se desfazendo; some a seção quando fica vazia */
+const avLigaX=(d,msg)=>{const x=d.querySelector('#pdX');if(x)x.onclick=()=>d.remove();
+  d.querySelectorAll('[data-bx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const bl=b.closest('[data-bol]');if(bl)avDissolve(bl,d,msg||'Nada mais por aqui. Para rever, use Ver avisos no painel.')})};
+const avDissolve=(bl,d,msg)=>{bl.classList.add('sai');setTimeout(()=>{const sec=bl.closest('[data-sec]');bl.remove();if(sec&&!sec.querySelector('[data-bol]'))sec.remove();avVazio(d,msg)},390)};
 function popupDpp(forca){
   const av=avisosDpp(),l30=lembretes30(),la=lembAvisos();if(!av.length&&!l30.length&&!la.length){if(forca)toast('Nenhum aviso agora');return}
   const hj=isoD(new Date()),sig=hj+'|'+av.map(x=>x.c.id).join(',')+'|'+l30.map(x=>x.c.id).join(',')+'|'+la.map(x=>x.l.id).join(',');
   if(!forca){try{if(localStorage.getItem('dpp.popup')===sig)return;localStorage.setItem('dpp.popup',sig)}catch(e){}}
-  const t=n=>n===0?'<b>é HOJE</b>':n>0?'em '+n+(n===1?' dia':' dias'):'há '+(-n)+(n===-1?' dia':' dias');
-  const nm=c=>`<a data-pc="${c.id}" style="cursor:pointer;text-decoration:underline;font-weight:700">${esc(c.nome||'(sem nome)')}</a>`;
   const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px';
-  const quando=n=>n===0?'hoje':n===-1?'ontem':n>0?'em '+n+(n===1?' dia':' dias'):'há '+(-n)+' dias';
-  const FF="-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif";
-  const ICO='<div style="flex:none;width:38px;height:38px;border-radius:9px;background:#1f1d17 url(perfis/andrelocatelli/logo.png) center/72% no-repeat;box-shadow:0 0 0 .5px rgba(0,0,0,.25)"></div>';
-  const bol=(id,titulo,corpo,t,extra,attr)=>`<div ${attr||''} style="display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-radius:22px;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.18);color:#111;margin-bottom:8px">${ICO}<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b style="font-size:15px;line-height:1.25;font-weight:600">${titulo}</b><span style="flex:none;font-size:12px;color:#6b6b70">${t}</span></div><div style="font-size:15px;line-height:1.3;color:#2c2c2e;margin-top:1px">${corpo}</div>${extra||''}</div></div>`;
-  const pill='display:inline-flex;align-items:center;gap:6px;border:0;border-radius:14px;background:rgba(120,120,128,.18);color:#111;font:600 13px '+FF+';padding:7px 12px;cursor:pointer';
-  const nl=c=>`<a data-pc="${c.id}" style="cursor:pointer;font-weight:600;text-transform:none;text-decoration:none;color:inherit">${esc(c.nome||'(sem nome)')}</a>`;
-  const sec=txt=>`<div style="margin:14px 4px 8px;font:600 13px ${FF};color:rgba(255,255,255,.78);letter-spacing:.2px">${txt}</div>`;
-  d.innerHTML=`<div style="width:100%;max-width:400px;max-height:88vh;overflow:auto;border-radius:34px;padding:22px 14px 16px;background:linear-gradient(165deg,#1d2f4f 0%,#47306a 55%,#7a4a5c 100%);box-shadow:0 14px 50px rgba(0,0,0,.55);font-family:${FF}">
-    <div style="color:#fff;font:700 28px ${FF};margin:2px 6px 10px">Avisos</div>
-    ${av.length?sec('Partos previstos')+av.map(x=>bol('',`${nl(x.c)}`,`Parto previsto em ${brDia(x.c.dpp)}`,quando(x.n),x.n<0?`<label style="display:block;font-size:12px;color:#6b6b70;margin-top:6px;cursor:pointer"><input type="checkbox" data-vis="${x.c.id}"> não mostrar novamente (o parto já ocorreu)</label>`:'')).join(''):''}
-    ${l30.length?sec('Conferir a qualidade de segurada')+l30.map(x=>{const pd=somaDias(x.c.dpp,-28),ja=diasAte(pd)<=0;return bol('',nl(x.c),`Parto ${brDia(x.c.dpp)}; ${ja?'já pode pedir desde ':'pode pedir a partir de '}${brDia(pd)}`,quando(x.n))}).join(''):''}
-    ${la.length?sec('Agenda')+la.map(x=>x.n<0&&ehEvento(x.l)?bol('','Já aconteceu? '+esc(x.l.t),`${nl(x.c)} · ${brDia(x.l.d)}`,quando(x.n),`<div style="display:flex;gap:8px;align-items:center;margin-top:9px"><button type="button" data-agok="${x.l.id}" style="${pill}">✓ Sim, foi feita</button>${zapBtnAg(x.c,x.l,30)}</div>`,`data-agbox="${x.l.id}"`):bol('',esc(x.l.t),`${nl(x.c)} · ${brDia(x.l.d)}`,quando(x.n),`<label style="display:block;font-size:12px;color:#6b6b70;margin-top:6px;cursor:pointer"><input type="checkbox" data-feito="${x.l.id}"> feito (não avisar mais)</label>`)).join(''):''}
-    <div style="text-align:center;margin-top:10px"><button id="pdOk" style="${pill};background:rgba(255,255,255,.22);color:#fff;padding:9px 26px">Fechar</button></div></div>`;
-  document.body.appendChild(d);d.querySelector('#pdOk').onclick=()=>d.remove();
-  d.querySelectorAll('[data-agok]').forEach(b=>b.onclick=async()=>{b.disabled=true;const c=await agendaFeita(b.dataset.agok);const bx=d.querySelector(`[data-agbox="${b.dataset.agok}"]`);if(bx&&c){const r=bx.querySelector('button[data-agok]');if(r&&r.parentElement)r.parentElement.innerHTML='<span style="color:#1f8a3b;font:600 13px -apple-system,sans-serif">✔ Marcado como feito</span>'}if(c&&sel===c.id)painel()});
+  const dppE=x=>x.c.dppNao===x.c.dpp?'nao':'';
+  d.innerHTML=avTela('Avisos','',
+    (av.length?avSec('Partos previstos',av.map(x=>avBol(x.n<0?avIc(x.c,null,false,dppE(x)):'',avNome(x.c),`Parto previsto em ${brDia(x.c.dpp)}`,avQuando(x.n),x.n<0?avPerg('O parto já ocorreu?','dpp',x.c.id,dppE(x),'dpp'):'')).join('')):'')+
+    (l30.length?avSec('Conferir a qualidade de segurada',l30.map(x=>{const pd=somaDias(x.c.dpp,-28),ja=diasAte(pd)<=0;return avBol('',avNome(x.c),`Parto ${brDia(x.c.dpp)}; ${ja?'já pode pedir desde ':'pode pedir a partir de '}${brDia(pd)}`,avQuando(x.n))}).join('')):'')+
+    (la.length?avSec('Agenda',la.map(x=>{const ev=x.n<0&&ehEvento(x.l),e=estLemb(x.l);return ev?avBol(avIc(x.c,x.l,true,e),avNome(x.c),`${esc(x.l.t)} · ${brDia(x.l.d)}`,avQuando(x.n),avPerg('Já aconteceu?','lem',x.l.id,e,'ev'),`data-agbox="${x.l.id}"`):avBol(avIc(x.c,x.l,false,e),avNome(x.c),`${esc(x.l.t)} · ${brDia(x.l.d)}`,avQuando(x.n),avPerg('Já foi feito?','lem',x.l.id,e,'tk'))}).join('')):''));
+  document.body.appendChild(d);d.querySelector('#pdOk').onclick=()=>d.remove();avLigaX(d);
+  /* Sim: o botão fica verde e o balão se desfaz (vai para o histórico); Não: a logo vira o WhatsApp do cliente */
+  ligaResp(d,(c,est,box)=>{const bl=box&&box.closest('[data-bol]');
+    if(bl){const lg=bl.querySelector('[data-iclogo]'),zp=bl.querySelector('[data-iczap]');
+      if(lg&&zp){if(est==='nao'){lg.style.display='none';zp.style.display='';zp.classList.remove('pop');void zp.offsetWidth;zp.classList.add('pop')}else{zp.style.display='none';lg.style.display=''}}
+      clearTimeout(bl._t);bl.classList.remove('sai');
+      if(est==='sim')bl._t=setTimeout(()=>avDissolve(bl,d,'Tudo respondido ✔ As respostas ficam no histórico de avisos.'),975)}
+    if(c&&sel===c.id)painel()});
   d.querySelectorAll('[data-pc]').forEach(a=>a.onclick=()=>{d.remove();sel=a.dataset.pc;mostraSenha=false;novoSel();lista();painel();irCli()});
-  d.querySelectorAll('[data-vis]').forEach(k=>k.onchange=async()=>{const c=clientes.find(x=>x.id===k.dataset.vis);if(!c)return;if(k.checked)c.dppVisto=c.dpp;else delete c.dppVisto;await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();calendario()});
-  d.querySelectorAll('[data-feito]').forEach(k=>k.onchange=async()=>{const x=lembAtivos().find(y=>y.l.id===k.dataset.feito);if(!x)return;const c=clientes.find(z=>z.id===x.c.id),l=(c.lembretes||[]).find(z=>z.id===k.dataset.feito);if(!l)return;l.ok=k.checked;await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();calendario();if(sel===c.id)painel()});
+}
+/* histórico de avisos: o que foi respondido com "Sim". Tocar no verde desfaz e o aviso volta. */
+const histAvisos=()=>{const o=[];clientes.filter(c=>!c.excluido).forEach(c=>{(c.lembretes||[]).forEach(l=>{if(l.ok)o.push({k:'lem',c,l,id:l.id,t:l.feitoEm||(l.d?new Date(l.d+'T12:00:00').getTime():0)})});if(c.dpp&&c.dppVisto===c.dpp)o.push({k:'dpp',c,id:c.id,t:c.dppVistoEm||new Date(c.dpp+'T12:00:00').getTime()})});return o.sort((a,b)=>b.t-a.t).slice(0,60)};
+function popupHist(){
+  const H=histAvisos(),d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99998;display:flex;align-items:center;justify-content:center;padding:16px';
+  const quandoT=t=>{if(!t)return '';const x=new Date(t),hj=new Date(),z=n=>String(n).padStart(2,'0'),dia=Math.round((new Date(hj.getFullYear(),hj.getMonth(),hj.getDate())-new Date(x.getFullYear(),x.getMonth(),x.getDate()))/864e5),h=z(x.getHours())+':'+z(x.getMinutes());return dia===0?'hoje '+h:dia===1?'ontem '+h:z(x.getDate())+'/'+z(x.getMonth()+1)+' '+h};
+  d.innerHTML=avTela('Histórico de avisos',H.length?'Respondidos com “Sim”. Toque no verde para voltar aos avisos.':'',
+    H.length?H.map(x=>x.k==='dpp'?avBol('',avNome(x.c),`Parto previsto em ${brDia(x.c.dpp)}`,quandoT(x.t),avPerg('O parto já ocorreu?','dpp',x.c.id,'sim','dpp')):
+      avBol('',avNome(x.c),`${esc(x.l.t)}${x.l.d?' · '+brDia(x.l.d):''}`,quandoT(x.t),avPerg(ehEvento(x.l)?'Já aconteceu?':'Já foi feito?','lem',x.l.id,'sim',ehEvento(x.l)?'ev':'tk'))).join(''):'<div style="text-align:center;color:rgba(255,255,255,.85);font:600 15px '+AV_FF+';padding:26px 8px 10px">Nenhum aviso respondido ainda.</div>');
+  document.body.appendChild(d);d.querySelector('#pdOk').onclick=()=>d.remove();avLigaX(d);
+  ligaResp(d,(c,est,box)=>{const bl=box&&box.closest('[data-bol]');if(bl)avDissolve(bl,d,'Histórico vazio.');toast('Voltou para os avisos');if(c&&sel===c.id)painel()});
+  d.querySelectorAll('[data-pc]').forEach(a=>a.onclick=()=>{d.remove();sel=a.dataset.pc;mostraSenha=false;novoSel();lista();painel();irCli()});
 }
 /* notificação do navegador (só funciona com o site aberto): no máximo uma vez por dia por cliente */
 function notificaDpp(){
@@ -513,7 +605,7 @@ async function painel(){
     <div class="linha"><textarea id="chTxt" maxlength="4000" placeholder="Pergunte sobre este caso… (Enter envia · Shift+Enter quebra a linha)"></textarea><button type="button" id="chEnv">Enviar</button></div>
     <div class="rod" style="margin:6px 0 0">Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. A IA pode errar: confira na fonte oficial.</div>`:''}</div>`;
   const Ls=[...(c.lembretes||[])].sort((a,b)=>(a.d||'')<(b.d||'')?-1:1);
-  const prazos=[];Ls.filter(l=>!l.ok&&l.d).slice(0,6).forEach(l=>{const n=diasAte(l.d),q=n<0&&ehEvento(l);prazos.push(`<div class="arq"><div class="t"><b>${esc(l.t)}</b><span style="${n<0?'color:var(--red)':''}">${brDia(l.d)}${n===0?' · hoje':n<0?' · atrasado':' · em '+n+' dia(s)'}</span>${q?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px">Já aconteceu? <button type="button" class="sec mini" data-agok="${l.id}">✓ Sim, foi feita</button>${zapBtnAg(c,l,28)}</div>`:''}</div></div>`)});
+  const prazos=[];Ls.filter(l=>!l.ok&&l.d).slice(0,6).forEach(l=>{const n=diasAte(l.d),q=n<0&&ehEvento(l);prazos.push(`<div class="arq"><div class="t"><b>${esc(l.t)}</b><span style="${n<0?'color:var(--red)':''}">${brDia(l.d)}${n===0?' · hoje':n<0?' · atrasado':' · em '+n+' dia(s)'}</span>${q?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px">Já aconteceu? ${ctlResp('lem',l.id,estLemb(l),'ev')}${zapBtnAg(c,l,28)}</div>`:''}</div></div>`)});
   if(c.dpp){const n=diasAte(c.dpp);prazos.unshift(`<div class="arq"><div class="t"><b>🤰 Parto previsto</b><span>${brDia(c.dpp)}${n>=0?' · em '+n+' dia(s)':' · há '+(-n)+' dia(s)'}${n>=0&&n<=30?' · pedido liberado desde '+brDia(somaDias(c.dpp,-28)):''}</span></div></div>`)}
   const diasAt=atual?Math.floor((Date.now()-atual.t)/864e5):0;
   const dadosCard=`<div class="card ec${ed.has('dados')?'':' lock'}" data-ec="dados" id="pDados" ${dadosAb||TESTE?'':'hidden'}><h2>Dados do cliente<span class="esp"></span><button type="button" class="sec mini nolock" data-edit="dados">${ed.has('dados')?'▴ Fechar':'✎ Editar'}</button></h2>
@@ -607,7 +699,7 @@ async function painel(){
   </div></div>
 
   <div class="tabp${aba==='agenda'?' on':''}" data-tab="agenda"><div class="duo">
-   ${EC('lemb','Lembretes',Ls.length?Ls.map(l=>{const n=/^\d{4}-\d{2}-\d{2}$/.test(l.d||'')?diasAte(l.d):null,atras=!l.ok&&n!==null&&n<0;return `<div class="arq"><div class="t"><b style="${l.ok?'text-decoration:line-through;color:var(--mut)':''}">${esc(l.t)}</b><span style="${atras?'color:var(--red)':''}">${l.d?brDia(l.d):''}${n===0&&!l.ok?' · hoje':atras?' · atrasado':''}</span></div><label style="font-size:12px;white-space:nowrap;cursor:pointer"><input type="checkbox" data-lemok="${l.id}" ${l.ok?'checked':''}> feito</label><button class="perigo mini" data-lemx="${l.id}" title="Remover">−</button></div>`}).join(''):'<div class="vazio" style="padding:8px">Nenhum lembrete.</div>')}
+   ${EC('lemb','Lembretes',Ls.length?Ls.map(l=>{const n=/^\d{4}-\d{2}-\d{2}$/.test(l.d||'')?diasAte(l.d):null,atras=!l.ok&&n!==null&&n<0;return `<div class="arq"><div class="t"><b style="${l.ok?'text-decoration:line-through;color:var(--mut)':''}">${esc(l.t)}</b><span style="${atras?'color:var(--red)':''}">${l.d?brDia(l.d):''}${n===0&&!l.ok?' · hoje':atras?' · atrasado':''}</span></div><span style="display:inline-flex;gap:8px;align-items:center;white-space:nowrap"><small style="color:var(--mut)">Feito?</small>${ctlResp('lem',l.id,estLemb(l),'tk',1)}</span><button class="perigo mini" data-lemx="${l.id}" title="Remover">−</button></div>`}).join(''):'<div class="vazio" style="padding:8px">Nenhum lembrete.</div>')}
    <div class="card"><h2>Agendar lembrete</h2>
     <div class="linha"><input type="text" id="lemTxt" placeholder="O que lembrar (ex.: perícia médica, audiência, visita…)" style="flex:2 1 180px;min-width:0"><input type="date" id="lemData" style="flex:1 1 130px;min-width:0"><button class="mini" id="bLemAdd" title="Agendar">+</button></div>
     <div style="font-size:12px;color:var(--mut);margin-top:6px">Aparece marcado no calendário (junto com os partos) e no popup de avisos. Com “audiência” no texto, entra em Audiências previstas no Painel.</div></div>
@@ -688,8 +780,7 @@ async function painel(){
    }}
   $('#bLemAdd').onclick=async()=>{const t=$('#lemTxt').value.trim(),d=$('#lemData').value;if(!t)return toast('Escreva o lembrete');if(!d)return toast('Escolha a data');dados();(c.lembretes=c.lembretes||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,d});await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel();toast('Lembrete agendado')};
   $('#lemTxt').onkeydown=e=>{if(e.key==='Enter')$('#bLemAdd').click()};
-  P.querySelectorAll('[data-agok]').forEach(b=>b.onclick=async()=>{dados();b.disabled=true;const c2=await agendaFeita(b.dataset.agok);if(c2){lista();painel();toast('Marcado como feito')}});
-  P.querySelectorAll('[data-lemok]').forEach(k=>k.onchange=async()=>{dados();const l=(c.lembretes||[]).find(z=>z.id===k.dataset.lemok);if(l){l.ok=k.checked;await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel()}});
+  ligaResp(P,(c2,est,box)=>{lista();if(box&&box.dataset.rre)painel();toast(est==='sim'?'Marcado como feito':est==='nao'?'Marcado: ainda não':'Desfeito')},dados);
   P.querySelectorAll('[data-lemx]').forEach(b=>b.onclick=async()=>{if(!confirm('Remover este lembrete?'))return;dados();c.lembretes=(c.lembretes||[]).filter(z=>z.id!==b.dataset.lemx);await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel()});
   $('#bCopLogin').onclick=()=>copia(String(c.cpf).replace(/\D/g,''),'Login');
   if($('#bVer'))$('#bVer').onclick=()=>{mostraSenha=!mostraSenha;painel()};
@@ -773,7 +864,7 @@ $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();els
 
 /* ---- ligação com a casca (index.html) ---- */
 const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.ir('clientes')}catch(e){}};
-window.CLI={agendaPassada,aviso:()=>{try{avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+window.CLI={agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();

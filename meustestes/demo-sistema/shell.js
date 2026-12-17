@@ -20,7 +20,7 @@ function mostraLogin(descanso){
 async function abreApp(){
   $('#login').hidden=true;$('#shell').hidden=false;noApp=true;
   try{sessionStorage.setItem('loc.entrou','1')}catch(e){}
-  if(!abreApp.ok){abreApp.ok=true;relogio();setInterval(relogio,1000)}
+  if(!abreApp.ok){abreApp.ok=true;reloInit();relogio();setInterval(relogio,1000);tempoInit()}
   if(window.NUCLEO){try{await NUCLEO.iniciarCofre();if(COFRE.demo)await NUCLEO.semeiaDemo(await COFRE.listar())}catch(e){console.warn(e)}}
   if(window.CASOS){CASOS.ouvir(casosAtual);try{await CASOS.carrega()}catch(e){console.warn(e)}}
   await window.CLI.entra();
@@ -101,6 +101,8 @@ function pLoad(){let l=null;try{l=JSON.parse(localStorage.getItem('painel.layout
   try{if(!localStorage.getItem('painel.prazos')){localStorage.setItem('painel.prazos','1');if(!play.L.includes('prazos')&&!play.R.includes('prazos')){const i=play.L.indexOf('agenda');play.L.splice(i<0?play.L.length:i+1,0,'prazos');pSave()}}}catch(e){}
   /* bloco 'Audiências previstas' (agora alimentado também pelo DJEN): entra uma vez logo abaixo dos prazos em layouts já salvos */
   try{if(!localStorage.getItem('painel.audi')){localStorage.setItem('painel.audi','1');if(!play.L.includes('audiencias')&&!play.R.includes('audiencias')){const i=play.L.indexOf('prazos');play.L.splice(i<0?play.L.length:i+1,0,'audiencias');pSave()}}}catch(e){}
+  /* bloco novo 'Previsão do tempo': entra uma vez no lado direito, logo abaixo do relógio (o relógio analógico fica na bandeja: + Relógio analógico) */
+  try{if(!localStorage.getItem('painel.tempo.w')){localStorage.setItem('painel.tempo.w','1');if(!play.L.includes('tempo')&&!play.R.includes('tempo')){const i=play.R.indexOf('relogio');play.R.splice(i<0?play.R.length:i+1,0,'tempo');pSave()}}}catch(e){}
   const dup=new Set();['K','L','R'].forEach(k=>play[k]=play[k].filter(i=>!dup.has(i)&&dup.add(i)))}
 function pSave(){try{localStorage.setItem('painel.layout',JSON.stringify(play))}catch(e){}}
 function pRender(){
@@ -115,7 +117,8 @@ function pRender(){
   $('#hTrayB').innerHTML=Object.keys(all).filter(i=>!on.has(i)).map(i=>`<button type="button" class="sec mini" data-add="${i}">+ ${all[i].dataset.nome}</button>`).join('')||'<small style="color:var(--mut)">nenhum — todos estão no painel</small>';
   $$('[data-add]').forEach(b=>b.onclick=()=>{const i=b.dataset.add;(i.startsWith('k-')?play.K:play.R.length<play.L.length?play.R:play.L).push(i);pSave();pRender()});
   $$('.w').forEach(w=>w.draggable=$('#v-painel').classList.contains('org'));
-  try{if(window.CLI&&CLI.aviso)CLI.aviso()}catch(e){}}
+  try{if(window.CLI&&CLI.aviso)CLI.aviso()}catch(e){}
+  try{tempoCarrega(false)}catch(e){}}
 function pAcao(i,a){
   const k=play.K.includes(i)?'K':play.L.includes(i)?'L':'R',arr=play[k],x=arr.indexOf(i);
   if(a==='up'&&x>0)[arr[x-1],arr[x]]=[arr[x],arr[x-1]];
@@ -154,10 +157,85 @@ window.addEventListener('message',e=>{const d=e.data;if(!d)return;if(d.loc==='ca
   /* janela aberta dentro de Meus casos: encaixa o módulo na tela para o botão Salvar nunca ficar abaixo da dobra */
   if(d.loc==='casos.modal'){const f=$('#fr-casos');if(!f)return;const r=f.getBoundingClientRect();if(r.bottom>innerHeight||r.top<64){try{window.scrollTo({top:Math.max(0,scrollY+r.top-72),behavior:'auto'})}catch(x){}}}});
 
-/* ---------- relógio ---------- */
-function relogio(){const d=new Date(),z=n=>String(n).padStart(2,'0'),h=$('#hora');if(!h)return;
-  h.textContent=z(d.getHours())+':'+z(d.getMinutes())+':'+z(d.getSeconds());
-  const t=d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('#dia').textContent=t.charAt(0).toUpperCase()+t.slice(1)}
+/* ---------- relógio (digital e analógico) com tamanho +/− ---------- */
+const RS_MIN=.55,RS_MAX=1.3,RS_PASSO=.15,SVGNS='http://www.w3.org/2000/svg';
+function reloEsc(){let o={};try{o=JSON.parse(localStorage.getItem('painel.relo'))||{}}catch(e){}return o}
+function reloAplica(){const o=reloEsc();$$('.relo[data-rk]').forEach(r=>{const v=Math.min(RS_MAX,Math.max(RS_MIN,Number(o[r.dataset.rk])||1));
+  r.style.setProperty('--rs',v);const m=r.querySelector('[data-rz="-"]'),p=r.querySelector('[data-rz="+"]');if(m)m.disabled=v<=RS_MIN+.001;if(p)p.disabled=v>=RS_MAX-.001})}
+function reloInit(){
+  const g=$('#rnaT');if(g&&!g.firstChild){
+    for(let i=0;i<60;i++){const a=i*6*Math.PI/180,big=i%5===0,r1=90,r2=big?79:85,l=document.createElementNS(SVGNS,'line');
+      l.setAttribute('x1',100+r1*Math.sin(a));l.setAttribute('y1',100-r1*Math.cos(a));l.setAttribute('x2',100+r2*Math.sin(a));l.setAttribute('y2',100-r2*Math.cos(a));l.setAttribute('class','tk'+(big?' h':''));g.appendChild(l)}
+    for(let n=1;n<=12;n++){const a=n*30*Math.PI/180,t=document.createElementNS(SVGNS,'text');t.setAttribute('x',100+64*Math.sin(a));t.setAttribute('y',100-64*Math.cos(a));t.setAttribute('class','nm');t.textContent=n;g.appendChild(t)}}
+  if(!reloInit.ok){reloInit.ok=true;
+    document.addEventListener('click',e=>{const b=e.target.closest('.relo [data-rz]');if(!b)return;const r=b.closest('.relo'),k=r.dataset.rk,o=reloEsc(),v=Number(o[k])||1,
+      n=Math.round(Math.min(RS_MAX,Math.max(RS_MIN,v+(b.dataset.rz==='+'?RS_PASSO:-RS_PASSO)))*100)/100;
+      o[k]=n;try{localStorage.setItem('painel.relo',JSON.stringify(o))}catch(x){}reloAplica()})}
+  reloAplica()}
+function relogio(){const d=new Date(),z=n=>String(n).padStart(2,'0'),h=$('#hora');
+  const hh=d.getHours(),mm=d.getMinutes(),ss=d.getSeconds(),cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+  if(h){h.textContent=z(hh)+':'+z(mm)+':'+z(ss);
+    $('#dia').textContent=cap(d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}))}
+  const ah=$('#rnaH');if(ah){const rot=(el,deg)=>el.setAttribute('transform','rotate('+deg+' 100 100)');
+    rot(ah,((hh%12)+mm/60)*30);rot($('#rnaM'),(mm+ss/60)*6);rot($('#rnaS'),ss*6);
+    const da=$('#diaA');if(da)da.textContent=cap(d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))}}
+
+/* ---------- previsão do tempo: números da Open-Meteo; o mapa do Windy só abre se você clicar ---------- */
+const TM_PAD={n:'Piracanjuba, GO',lat:-17.3017,lon:-49.0167},TM_MIN=20*60e3;
+const TM_WMO={0:['☀️','Céu limpo'],1:['🌤️','Predomínio de sol'],2:['⛅','Parcialmente nublado'],3:['☁️','Nublado'],45:['🌫️','Neblina'],48:['🌫️','Neblina'],51:['🌦️','Garoa fraca'],53:['🌦️','Garoa'],55:['🌧️','Garoa forte'],56:['🌧️','Garoa gelada'],57:['🌧️','Garoa gelada'],61:['🌧️','Chuva fraca'],63:['🌧️','Chuva'],65:['🌧️','Chuva forte'],66:['🌧️','Chuva gelada'],67:['🌧️','Chuva gelada'],71:['🌨️','Neve fraca'],73:['🌨️','Neve'],75:['🌨️','Neve forte'],77:['🌨️','Granizo fino'],80:['🌦️','Pancadas de chuva'],81:['🌧️','Pancadas de chuva'],82:['⛈️','Pancadas fortes'],85:['🌨️','Pancadas de neve'],86:['🌨️','Pancadas de neve'],95:['⛈️','Trovoadas'],96:['⛈️','Trovoada com granizo'],99:['⛈️','Trovoada com granizo']};
+const tmWmo=(c,dia)=>{const w=TM_WMO[c]||['🌡️','—'];return[(c===0||c===1)&&dia===0?'🌙':w[0],w[1]]};
+function tmCidade(){let c=null;try{c=JSON.parse(localStorage.getItem('painel.tempo'))}catch(e){}return c&&isFinite(c.lat)&&isFinite(c.lon)&&c.n?c:TM_PAD}
+function tmSalva(c){try{localStorage.setItem('painel.tempo',JSON.stringify(c))}catch(e){}}
+function tmCache(c){try{const k=JSON.parse(localStorage.getItem('painel.tempo.cache'));return k&&k.k===c.lat+','+c.lon?k:null}catch(e){return null}}
+function tmNoPainel(){const e=$('#tmp');return !!(e&&e.closest('#colK,#colL,#colR'))}
+const tmEl=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+function tmDesenha(j,quando,offline){
+  const corpo=$('#tmCorpo');if(!corpo||!j||!j.current||!j.daily)return;corpo.textContent='';
+  const c=j.current,w=tmWmo(c.weather_code,c.is_day),r=Math.round,D=j.daily;
+  const topo=tmEl('div','tmh');topo.appendChild(tmEl('span','tmi',w[0]));topo.appendChild(tmEl('span','tmg',r(c.temperature_2m)+'°'));
+  const dd=tmEl('div');dd.appendChild(tmEl('div','',w[1]));dd.appendChild(tmEl('div','tmd','Sensação '+r(c.apparent_temperature)+'° · máx. '+r(D.temperature_2m_max[0])+'° / mín. '+r(D.temperature_2m_min[0])+'°'));topo.appendChild(dd);corpo.appendChild(topo);
+  const x=tmEl('div','tmx');[['💧','Umidade '+r(c.relative_humidity_2m)+'%'],['🌬️','Vento '+r(c.wind_speed_10m)+' km/h'],['☔','Chuva hoje '+(D.precipitation_probability_max[0]==null?'—':r(D.precipitation_probability_max[0])+'%')+(D.precipitation_sum[0]>0?' ('+(Math.round(D.precipitation_sum[0]*10)/10).toString().replace('.',',')+' mm)':'')]].forEach(a=>x.appendChild(tmEl('span','',a[0]+' '+a[1])));corpo.appendChild(x);
+  const dias=tmEl('div','tmdias');
+  D.time.slice(1,6).forEach((t,i)=>{const k=i+1,dia=tmEl('div','tmdia'),dt=new Date(t+'T12:00:00'),nome=k===1?'Amanhã':dt.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')+' '+String(dt.getDate()).padStart(2,'0'),ic=tmWmo(D.weather_code[k],1);
+    dia.title=ic[1];dia.appendChild(tmEl('b','',nome));dia.appendChild(tmEl('span','e',ic[0]));dia.appendChild(tmEl('div','c',r(D.temperature_2m_max[k])+'° / '+r(D.temperature_2m_min[k])+'°'));
+    const pp=D.precipitation_probability_max[k];dia.appendChild(tmEl('div','ch',pp==null?'':'☔ '+r(pp)+'%'));dias.appendChild(dia)});
+  corpo.appendChild(dias);
+  const ft=$('#tmFt');if(ft)ft.textContent=offline?'Sem conexão — dados de '+new Date(quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Dados: Open-Meteo · atualizado '+new Date(quando).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
+let tmBusy=false;
+async function tempoCarrega(forca){
+  if(!abreApp.ok||!$('#tmp')||(!forca&&!tmNoPainel())||tmBusy)return;
+  const c=tmCidade(),nm=$('#tmNome');if(nm)nm.textContent=c.n;
+  const ca=tmCache(c);if(ca&&!forca&&Date.now()-ca.t<TM_MIN){tmDesenha(ca.j,ca.t,false);return}
+  tmBusy=true;
+  try{const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),9000);
+    const u='https://api.open-meteo.com/v1/forecast?latitude='+c.lat+'&longitude='+c.lon+'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum&timezone=auto&forecast_days=6&wind_speed_unit=kmh';
+    const rs=await fetch(u,{signal:ctl.signal});clearTimeout(to);if(!rs.ok)throw new Error('http '+rs.status);const j=await rs.json();if(!j.current||!j.daily)throw new Error('formato');
+    try{localStorage.setItem('painel.tempo.cache',JSON.stringify({k:c.lat+','+c.lon,t:Date.now(),j}))}catch(e){}
+    tmDesenha(j,Date.now(),false)}
+  catch(e){if(ca)tmDesenha(ca.j,ca.t,true);else{const corpo=$('#tmCorpo');if(corpo){corpo.textContent='';corpo.appendChild(tmEl('div','vazio','Não consegui buscar a previsão agora. Confira a internet e tente de novo.'));corpo.lastChild.style.padding='10px'}}}
+  finally{tmBusy=false}}
+function tmWindy(){const c=tmCidade(),ov=$('#tmOv').value,f=n=>Number(n).toFixed(3);
+  return 'https://embed.windy.com/embed2.html?lat='+f(c.lat)+'&lon='+f(c.lon)+'&detailLat='+f(c.lat)+'&detailLon='+f(c.lon)+'&zoom=8&level=surface&overlay='+encodeURIComponent(ov)+'&product=ecmwf&menu=&message=true&marker=true&calendar=now&pressure=&type=map&location=coordinates&detail=&metricWind=km%2Fh&metricTemp=%C2%B0C&radarRange=-1'}
+function tmWindyAtualiza(){const box=$('#tmWy'),on=$('#tmWb').getAttribute('aria-expanded')==='true';
+  if(!on){box.textContent='';return}
+  let f=box.querySelector('iframe');if(!f){f=document.createElement('iframe');f.className='wy';f.title='Mapa do Windy';f.loading='lazy';f.referrerPolicy='no-referrer';f.setAttribute('sandbox','allow-scripts allow-same-origin');box.appendChild(f)}
+  const u=tmWindy();if(f.getAttribute('src')!==u)f.src=u}
+let tmT=null;
+function tempoInit(){
+  if(!$('#tmp')||tempoInit.ok)return;tempoInit.ok=true;
+  const q=$('#tmQ'),res=$('#tmRes');
+  $('#tmCid').onclick=()=>{const b=$('#tmBusca');b.hidden=!b.hidden;if(!b.hidden){q.value='';res.textContent='';q.focus()}};
+  q.oninput=()=>{clearTimeout(tmT);const v=q.value.trim();if(v.length<2){res.textContent='';return}
+    tmT=setTimeout(async()=>{try{
+      const rs=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(v)+'&count=6&language=pt&format=json'),j=await rs.json();res.textContent='';
+      if(!(j.results||[]).length){res.appendChild(tmEl('small','','Nenhuma cidade com esse nome.'));return}
+      j.results.forEach(x=>{const nome=[x.name,x.admin1&&x.admin1!==x.name?x.admin1:'',x.country_code&&x.country_code!=='BR'?x.country:''].filter(Boolean).join(', ');
+        const b=tmEl('button','sec mini',nome);b.type='button';b.onclick=()=>{tmSalva({n:nome,lat:Number(x.latitude),lon:Number(x.longitude)});$('#tmBusca').hidden=true;tmWindyAtualiza();tempoCarrega(true)};res.appendChild(b)})}
+    catch(e){res.textContent='';res.appendChild(tmEl('small','','Não consegui buscar cidades agora.'))}},350)};
+  $('#tmWb').onclick=()=>{const b=$('#tmWb'),on=b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',on);b.textContent=on?'✕ Fechar mapa':'🌀 Mapa no Windy';$('#tmOv').hidden=!on;tmWindyAtualiza()};
+  $('#tmOv').onchange=tmWindyAtualiza;
+  setInterval(()=>{try{tempoCarrega(false)}catch(e){}},TM_MIN);
+  tempoCarrega(false)}
 
 /* ---------- ⚙ configurações / ☁ / 👁 ---------- */
 const autoOn=()=>{try{return localStorage.getItem('sync.auto')!=='0'}catch(e){return true}};
