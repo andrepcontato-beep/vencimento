@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Teste: cofre cifrado + Google Drive</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#1c1c1c}
+h1{font-size:20px;margin:0 0 4px}p.s{color:#555;margin:0 0 16px}
+label{display:block;font-weight:600;margin:12px 0 4px}input{width:100%;padding:8px;box-sizing:border-box;font:inherit}
+button{font:inherit;padding:8px 14px;margin:8px 8px 0 0;cursor:pointer}
+#log{list-style:none;padding:0;margin:16px 0}#log li{padding:5px 0;border-bottom:1px solid #eee}
+.ok::before{content:"✓ ";color:#0a7a2f;font-weight:700}.no::before{content:"✗ ";color:#b00020;font-weight:700}
+#res{font-weight:700;margin-top:8px}
+</style></head><body>
+<h1>Teste: cofre cifrado + Google Drive</h1>
+<p class="s">Dados fictícios. O conteúdo é cifrado aqui no navegador antes de ir para o seu próprio Drive. Acesso pedido ao Google: somente <code>drive.file</code> (arquivos que este teste cria).</p>
+<button id="bLocal">Rodar só a criptografia (sem Google)</button>
+<label for="cid">ID do cliente OAuth (público, termina em .apps.googleusercontent.com)</label>
+<input id="cid" placeholder="000000000000-xxxxxxxx.apps.googleusercontent.com" autocomplete="off">
+<button id="bConn">Conectar ao Google Drive</button>
+<button id="bRun" disabled>Rodar teste completo no Drive</button>
+<div id="res"></div>
+<ul id="log"></ul>
+<script src="cofre-drive.js"></script>
+<script>
+(function(){
+  var token=null,log=document.getElementById('log'),res=document.getElementById('res');
+  function show(list){log.innerHTML='';var n=0;list.forEach(function(r){var li=document.createElement('li');li.className=r.ok?'ok':'no';li.textContent=r.d+(r.extra?' — '+r.extra:'');log.appendChild(li);if(r.ok)n++;});res.textContent=n+' de '+list.length+' verificações passaram';}
+  function run(opts){res.textContent='Rodando…';log.innerHTML='';CD.runSuite(opts).then(show).catch(function(e){res.textContent='Erro: '+e.message;});}
+  document.getElementById('bLocal').onclick=function(){run({});};
+  document.getElementById('bRun').onclick=function(){run({token:token});};
+  document.getElementById('bConn').onclick=function(){
+    var id=document.getElementById('cid').value.trim();if(!id){res.textContent='Cole o ID do cliente OAuth primeiro.';return;}
+    var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';
+    s.onload=function(){google.accounts.oauth2.initTokenClient({client_id:id,scope:CD.SCOPE,callback:function(r){if(r&&r.access_token){token=r.access_token;document.getElementById('bRun').disabled=false;res.textContent='Conectado. Pode rodar o teste completo.';}else{res.textContent='Não foi autorizado.';}}}).requestAccessToken();};
+    s.onerror=function(){res.textContent='Não consegui carregar o login do Google.';};
+    document.head.appendChild(s);
+  };
+})();
+</script>
+</body></html>
