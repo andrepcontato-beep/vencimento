@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612212338"><script src="shell-pal.js?v=202612212338"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612220105"><script src="shell-pal.js?v=202612220105"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Changelog · André Locatelli</title>
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e}
@@ -82,6 +82,11 @@ body.blur .sens{filter:blur(7px);user-select:none;-webkit-user-select:none}
 </main>
 <script>
 const CL=[
+{"d": "2026-12-22", "h": "01:05", "t": "Radar em Processos", "x": "Processos agora abre num Radar: uma lista única em ordem de urgência (crítica, alta, média, baixa), com o motivo de cada item e botões de ação. O painel do processo mostra situação, o que pede atenção, texto simples para o cliente e peças sugeridas."},
+{"d": "2026-12-22", "h": "01:05", "t": "Sininho com o tipo de cada aviso", "x": "O sininho mostra cada prazo e cada publicação com o tipo (sentença, intimação, audiência...), o cliente e a sugestão, em vez de só 'publicações do DJEN para revisar'."},
+{"d": "2026-12-22", "h": "01:05", "t": "Conectar sua IA com ícones", "x": "Botão ✦ ao lado da busca para conectar a sua própria IA escolhendo o provedor por ícone (Claude, ChatGPT, Muse, Gemini ou Outro). A IA gratuita da NVIDIA mostra um aviso de que ela registra o que recebe."},
+{"d": "2026-12-22", "h": "01:05", "t": "Avisos: tocar fora fecha", "x": "Ao tocar fora do pop-up de avisos, ele fecha como o ✕, sem decidir nada, e os avisos voltam no próximo login."},
+{"d": "2026-12-22", "h": "01:05", "t": "Escritório: conversas do WhatsApp, leads, Tribunais, Instagram e tokens", "x": "WhatsApp por conversa (de quem é a vez, notas internas, assumir ou devolver ao robô, andamento em linguagem simples); leads com funil, temperatura e urgência; aba Tribunais (informativa); Instagram em breve; API e tokens (só a impressão digital vai para a nuvem; ainda não lê dados)."},
 {"d": "2026-12-21", "h": "23:38", "t": "Menu flutuante que acompanha a rolagem", "x": "No topo (posições Padrão e Centro), o menu agora acompanha a rolagem e fica preso logo abaixo do cabeçalho, com fundo translúcido e desfoque; ao voltar ao início da página, ele cola de novo no lugar. Nas laterais (esquerda e direita) o menu continua acompanhando a rolagem e fica sempre à vista. Vale também no celular."},
 {"d": "2026-12-21", "h": "23:38", "t": "Título da janela com o nome e a descrição da tela", "x": "O título da janela agora mostra, centralizado, o nome da tela e a sua descrição (por exemplo, \"Painel · agenda, prazos, audiências e casos parados de hoje\"), para todos os ícones, no lugar de \"Meu trabalho › Painel\". A linha com a numeração (01 / 11) saiu da vista e ficou só para leitores de tela. No celular, o texto quebra em até 2 linhas."},
 {"d": "2026-12-17", "h": "01:39", "t": "Avisos: Sim / Não, histórico e WhatsApp só no Não", "x": "Os avisos de \"Já aconteceu?\" (perícia, audiência, reunião, parto previsto etc.) agora têm os botões Sim e Não no mesmo estilo das notificações, com a pergunta em letra menor embaixo do título. Ao tocar em Sim, o botão fica verde e o balão se desfaz; o que foi respondido vai para o Histórico de avisos (botão ao lado de Ver avisos), onde um toque no verde devolve o aviso. O ícone do WhatsApp do cliente só aparece quando a resposta é Não, para você cobrar ou remarcar com um toque."},

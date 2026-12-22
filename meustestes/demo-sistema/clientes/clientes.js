@@ -433,6 +433,8 @@ const avTela=(titulo,sub,corpo)=>`<div style="width:100%;max-width:400px;max-hei
 const avVazio=(d,msg)=>{if(d.querySelector('[data-bol]')||d.querySelector('[data-vazio]'))return;const e=document.createElement('div');e.dataset.vazio='1';e.style.cssText='text-align:center;color:rgba(255,255,255,.85);font:600 15px '+AV_FF+';padding:26px 8px 10px';e.textContent=msg;const f=d.querySelector('#pdOk').parentElement;f.parentElement.insertBefore(e,f)};
 /* balão some se desfazendo; some a seção quando fica vazia */
 const avLigaX=(d,msg)=>{const x=d.querySelector('#pdX');if(x)x.onclick=()=>d.remove();
+  /* tocar fora do cartão (no fundo escuro) fecha, igual ao ✕ — não fecha se o toque começou dentro (ex.: selecionar texto) */
+  let dentro=false;d.addEventListener('pointerdown',e=>{dentro=e.target!==d});d.addEventListener('click',e=>{if(e.target===d&&!dentro)d.remove()});
   d.querySelectorAll('[data-bx]').forEach(b=>b.onclick=e=>{e.stopPropagation();const bl=b.closest('[data-bol]');if(bl)avDissolve(bl,d,msg||'Nada mais por aqui. Para rever, use Ver avisos no painel.')})};
 const avDissolve=(bl,d,msg)=>{bl.classList.add('sai');setTimeout(()=>{const sec=bl.closest('[data-sec]');bl.remove();if(sec&&!sec.querySelector('[data-bol]'))sec.remove();avVazio(d,msg)},390)};
 function popupDpp(forca){
@@ -582,7 +584,7 @@ async function painel(){
   if(!sel){P.innerHTML=`<div class="marca"><div class="vazio" style="position:relative;padding:40px 10px;font-size:15px">Selecione um cliente na lista ou clique em “+ Novo cliente”.</div></div>`;return}
   const c=clientes.find(x=>x.id===sel);if(!c){P.innerHTML='';return}
   const arqs=await COFRE.arquivos(c.id),hist=await COFRE.historico(c.id);
-  const chMsgs=await COFRE.chat(c.id),chOn=!!(window.IA_LIGADA&&IA_LIGADA());
+  const chMsgs=await COFRE.chat(c.id),chOn=!!(window.IAX?IAX.agenteLigado():(window.IA_LIGADA&&IA_LIGADA())),chGr=!!(window.IAX&&IAX.ehGratis()),chRot=window.IAX?IAX.rotulo():'';
   const docs=c.repr?DOCS.filter(d=>d[0]==='previdenciario-incapaz'):DOCS;
   const EC=(k,tit,corpo,cls)=>`<div class="card ec${cls?' '+cls:''}${ed.has(k)?'':' lock'}" data-ec="${k}"><h2>${tit}<span class="esp"></span><button type="button" class="sec mini nolock" data-edit="${k}"${k==='serv'?' id="bSrvEd"':''}>${ed.has(k)?'▴ Fechar':'✎ Editar'}</button></h2>${corpo}</div>`;
   const A=c.andamento||[],atual=A.length?A[A.length-1]:null;
@@ -600,10 +602,11 @@ async function painel(){
   const dica=(t,chip)=>(chip||t)?`<div style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.7">${chip||''}${chip&&t?' ':''}${t||''}</div>`:'';
   const pagLista=Pg.length?Pg.map((x,i)=>`<div class="arq"><div class="t"><b>${brl(x.v)}</b><span>${x.d?new Date(x.d+'T12:00:00').toLocaleDateString('pt-BR'):''}${x.o?' · '+esc(x.o):''}</span></div><button class="perigo mini" data-pagx="${i}" title="Remover pagamento">−</button></div>`).join(''):'<div class="vazio" style="padding:6px">Nenhum pagamento registrado.</div>';
   const chatCard=`<div class="card" id="cChat"><h2>Agente de IA<span class="esp"></span>${chMsgs.length?'<button type="button" class="sec mini" id="chLimpa" title="Apagar esta conversa">Limpar</button>':''}</h2>
-    <div class="chm" id="chMsgs">${chMsgs.length?chBolhas(chMsgs):`<div class="vazio" style="padding:14px 6px">${chOn?'Tire dúvidas ou peça ajuda sobre este caso. A conversa fica salva neste cliente.':'Ligue a IA em ⚙ → “Inteligência artificial” para conversar com o agente sobre este caso.'}</div>`}</div>
+    ${chOn?`<div class="chIa">✦ IA em uso: <b id="chRot">${esc(chRot)}</b><button type="button" class="sec mini" id="chTroca" title="Trocar a IA do agente">Trocar</button></div>`:''}
+    <div class="chm" id="chMsgs">${chMsgs.length?chBolhas(chMsgs):`<div class="vazio" style="padding:14px 6px">${chOn?'Tire dúvidas ou peça ajuda sobre este caso. A conversa fica salva neste cliente.':'Conecte a sua IA no botão ✦ do topo, ou ligue a IA padrão em ⚙ → “Inteligência artificial”, para conversar com o agente sobre este caso.'}</div>`}</div>
     ${chOn?`<label style="display:flex;gap:8px;align-items:center;font-size:12px;cursor:pointer;margin:0 0 6px"><input type="checkbox" id="chDados" ${chFull.has(c.id)?'checked':''}> Incluir dados do cliente (nome, sexo, profissão, cidade, anotações)</label>
     <div class="linha"><textarea id="chTxt" maxlength="4000" placeholder="Pergunte sobre este caso… (Enter envia · Shift+Enter quebra a linha)"></textarea><button type="button" id="chEnv">Enviar</button></div>
-    <div class="rod" style="margin:6px 0 0">Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. A IA pode errar: confira na fonte oficial.</div>`:''}</div>`;
+    <div class="rod" style="margin:6px 0 0">${chGr?'<b id="chAv" style="color:var(--red,#b3261e)">⚠ IA gratuita da NVIDIA:</b> tudo o que for enviado fica registrado pela NVIDIA e pode ser usado para melhorar os produtos dela. Se marcar “Incluir dados do cliente”, nome, sexo, profissão, cidade e anotações vão junto. Evite dados sigilosos e não escreva CPF/RG na pergunta. Para dados do cliente, prefira conectar a sua IA (botão ✦ do topo). ':'Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. '}A IA pode errar: confira na fonte oficial.</div>`:''}</div>`;
   const Ls=[...(c.lembretes||[])].sort((a,b)=>(a.d||'')<(b.d||'')?-1:1);
   const prazos=[];Ls.filter(l=>!l.ok&&l.d).slice(0,6).forEach(l=>{const n=diasAte(l.d),q=n<0&&ehEvento(l);prazos.push(`<div class="arq"><div class="t"><b>${esc(l.t)}</b><span style="${n<0?'color:var(--red)':''}">${brDia(l.d)}${n===0?' · hoje':n<0?' · atrasado':' · em '+n+' dia(s)'}</span>${q?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px">Já aconteceu? ${ctlResp('lem',l.id,estLemb(l),'ev')}${zapBtnAg(c,l,28)}</div>`:''}</div></div>`)});
   if(c.dpp){const n=diasAte(c.dpp);prazos.unshift(`<div class="arq"><div class="t"><b>🤰 Parto previsto</b><span>${brDia(c.dpp)}${n>=0?' · em '+n+' dia(s)':' · há '+(-n)+' dia(s)'}${n>=0&&n<=30?' · pedido liberado desde '+brDia(somaDias(c.dpp,-28)):''}</span></div></div>`)}
@@ -752,8 +755,9 @@ async function painel(){
   {const box=$('#chMsgs');if(box)box.scrollTop=box.scrollHeight;
    const lim=$('#chLimpa');if(lim)lim.onclick=async()=>{if(!confirm('Apagar toda a conversa deste cliente com o agente de IA?'))return;await COFRE.limparChat(c.id);painel()};
    const bEnv=$('#chEnv'),tx=$('#chTxt');
+   const bTr=$('#chTroca');if(bTr)bTr.onclick=()=>IAX.abrir();
    if(bEnv&&tx){
-    $('#chDados').onchange=e=>{if(e.target.checked)chFull.add(c.id);else chFull.delete(c.id)};
+    $('#chDados').onchange=e=>{if(e.target.checked){chFull.add(c.id);if(chGr)toast('Atenção: os dados deste cliente vão para a IA gratuita (a NVIDIA registra o que recebe)')}else chFull.delete(c.id)};
     const envia=async()=>{
       const q=tx.value.trim();if(!q||bEnv.disabled)return;
       const cid=c.id,completo=chFull.has(cid);bEnv.disabled=true;tx.disabled=true;
@@ -765,8 +769,7 @@ async function painel(){
         const todas=[...hist,{r:'u',t:q}].map(x=>({r:x.r,t:String(x.t).slice(0,4000)}));
         let tot=0,k=todas.length;while(k>0&&todas.length-k<13&&tot+todas[k-1].t.length<=20000){tot+=todas[k-1].t.length;k--}
         const env=todas.slice(k);while(env.length&&env[0].r!=='u')env.shift();
-        let mdl='';try{mdl=localStorage.getItem('ia.modelo')||''}catch(e){}
-        const r=await SYNC.chamarFuncao('ler-documento',{acao:'chat',mensagens:env,contexto:ctxIa(c,completo),modelo:mdl||undefined});
+        const r=window.IAX?await IAX.conversar({mensagens:env,contexto:ctxIa(c,completo)}):await SYNC.chamarFuncao('ler-documento',{acao:'chat',mensagens:env,contexto:ctxIa(c,completo)});
         const novo=[...hist,{r:'u',t:q,d:Date.now()},{r:'a',t:r.resposta,d:Date.now(),m:r.modelo}];
         await COFRE.salvarChat(cid,novo);
         const c2=$('#chMsgs');if(sel===cid&&c2){c2.innerHTML=chBolhas(novo);c2.scrollTop=c2.scrollHeight;const t2=$('#chTxt');if(t2){t2.value='';t2.disabled=false;t2.focus()}const b2=$('#chEnv');if(b2)b2.disabled=false;
@@ -864,7 +867,7 @@ $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();els
 
 /* ---- ligação com a casca (index.html) ---- */
 const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.ir('clientes')}catch(e){}};
-window.CLI={agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+window.CLI={atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();

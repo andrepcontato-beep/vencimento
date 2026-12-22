@@ -254,3 +254,37 @@ html[data-icones="visual"] .bar .ic .ico-min{display:none}
   html:not([data-menu^="lat-"]) .bar.flut{background:color-mix(in srgb,var(--card) 62%,transparent);border-color:color-mix(in srgb,var(--bd) 55%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);box-shadow:0 10px 30px rgba(0,0,0,.18)}
 }
 @media (prefers-reduced-motion:reduce){html .bar{transition:none!important}}
+
+/* botão "Conectar sua IA" (topo, ao lado da busca) e janela */
+.xia{all:unset;cursor:pointer;box-sizing:border-box;position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:38px;min-width:38px;padding:0;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.07);color:var(--hdrtx);font-size:13px;white-space:nowrap}
+.xia:hover{background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.5)}
+.xia:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.xia svg{width:19px;height:19px;flex:0 0 auto}
+.xia span{display:none}
+.xia.on::after{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#3ecf6e;box-shadow:0 0 0 2px var(--hdr)}
+@media (min-width:1100px){.xia{padding:0 12px 0 10px}.xia span{display:inline}.xia.on::after{top:-3px;right:-3px}}
+@media (max-width:430px){.xia{height:34px;min-width:34px}}
+.iabox{width:min(640px,100%)}
+.iaCard{border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.iaCard.iaOff{opacity:.78}
+.iaCard.iaMut{background:var(--up);color:var(--mut)}
+.iaH{display:flex;align-items:center;gap:8px}.iaH b{font-size:14px}
+.iaTag{margin-left:auto;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}.iaTag:empty{display:none}
+.iaTag.ok{color:#fff;background:var(--ok,#2e7d32);padding:2px 8px;border-radius:99px}
+.iaAv{font-size:12.5px;line-height:1.5;background:var(--up);border-radius:8px;padding:8px 10px}
+.iaChk{display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin:2px 0 0}.iaChk input{margin-top:3px}
+.iaDica{color:var(--mut)}
+.iabox label{margin-top:6px}
+/* ---- Conectar sua IA: provedores como ícones ---- */
+.iaPs{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px;margin-top:4px}
+.iabox .iaP{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px 10px;margin:0;border:1.5px solid var(--bd);border-radius:14px;cursor:pointer;text-align:center;background:transparent;transition:border-color .15s,box-shadow .15s,transform .15s}
+.iaP:hover{border-color:var(--pc);transform:translateY(-1px)}
+.iaP input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.iaP.sel{border-color:var(--pc);box-shadow:0 0 0 3px color-mix(in srgb,var(--pc) 24%,transparent)}
+.iaP.sel::after{content:"✓";position:absolute;top:5px;right:8px;font-size:12px;font-weight:700;color:var(--pc)}
+.iaP:focus-within{outline:2px solid var(--pc);outline-offset:2px}
+.iaPi{width:44px;height:44px;border-radius:50%;background:var(--pc);color:#fff;display:grid;place-items:center;font:700 15px/1 system-ui,sans-serif;overflow:hidden;margin-bottom:2px}
+.iaPi img{width:26px;height:26px;object-fit:contain}
+.iaP b{font-size:13px}.iaP small{font-size:10.5px;line-height:1.2;color:var(--mut)}
+#iaCampos:not([hidden]){display:flex;flex-direction:column;gap:2px}
+.chIa{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;margin:0 0 8px}.chIa b{font-weight:600}

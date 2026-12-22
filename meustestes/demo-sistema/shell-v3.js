@@ -106,12 +106,16 @@ function marca(keys){keys.forEach(k=>memLidos.add(k));try{const s=lidos();keys.f
 function avisos(){
   const out=[],N=window.NUCLEO;
   try{if(N&&N.D){const D=N.D,ps=D.prazos||[];
+    const hj=N.iso(new Date()),dd=(a,b)=>Math.round((N.dt(b)-N.dt(a))/864e5),nomeP=cnj=>{const pr=(D.procs||{})[cnj],d=pr&&(pr.partes||[])[0];return d&&d.nome||''};
     ps.filter(p=>p.status==='aprovado').forEach(p=>{const s=N.situacao(p);if(!['vencido','hoje','urgente'].includes(s))return;
-      out.push({k:'pz:'+p.id+':'+s,c:s==='urgente'?'warn':'red',ic:'relogio',t:(s==='vencido'?'Prazo vencido':s==='hoje'?'Prazo vence hoje':'Prazo urgente')+' · '+(p.ato||'ato'),s:[p.cnj,'fatal '+br(p.fatal)].filter(Boolean).join(' · '),w:s==='vencido'?'vencido':s==='hoje'?'hoje':'em breve',v:'proc'})});
+      const du=N.diasUteisAte(p.fatal),mt=s==='vencido'?'venceu há '+dd(p.fatal,hj)+(dd(p.fatal,hj)>1?' dias':' dia'):s==='hoje'?'vence hoje':'vence em '+du+(du>1?' dias úteis':' dia útil');
+      out.push({k:'pz:'+p.id+':'+s,c:s==='urgente'?'warn':'red',ic:'relogio',t:(p.ato||'Prazo')+' — '+mt,s:[nomeP(p.cnj),p.cnj,'fatal '+br(p.fatal)].filter(Boolean).join(' · '),w:s==='vencido'?'vencido':s==='hoje'?'hoje':'em breve',v:'proc'})});
     const ap=ps.filter(p=>p.status==='a aprovar').length;
     if(ap)out.push({k:'ap:'+ap,c:'blue',ic:'check',t:ap+(ap>1?' prazos aguardam':' prazo aguarda')+' a sua aprovação',s:'Confira o cálculo em Processos.',w:'',v:'proc'});
-    const pe=Object.values(D.pubs||{}).filter(p=>p.status==='pendente').length;
-    if(pe)out.push({k:'pe:'+pe,c:'ai',ic:'inbox',t:pe+(pe>1?' publicações do DJEN para revisar':' publicação do DJEN para revisar'),s:'Intimações capturadas que ainda não foram tratadas.',w:'',v:'proc'})}}catch(e){}
+    const pubsP=Object.values(D.pubs||{}).filter(p=>p.status==='pendente').sort((a,b)=>String(b.disp).localeCompare(String(a.disp)));
+    pubsP.slice(0,6).forEach(p=>{const sg=p.sug||{},nome=((p.dest||[])[0]||{}).nome||nomeP(p.cnj),idade=dd(p.disp,hj);let fat='';try{fat=N.calcula(p.pub,sg.dias,sg.uteis).fatal}catch(e){}
+      out.push({k:'pub:'+p.id,c:sg.relevante?'warn':'ai',ic:'inbox',t:(sg.tipo||'Publicação')+(nome?' · '+nome:''),s:[p.cnj,sg.ato&&'sugestão: '+sg.ato+(sg.dias?' ('+sg.dias+(sg.uteis?' dias úteis':' dias')+(fat?' → fatal '+br(fat):'')+')':'')].filter(Boolean).join(' · '),w:idade<=0?'hoje':idade===1?'ontem':'há '+idade+' dias',v:'proc'})});
+    if(pubsP.length>6)out.push({k:'pe:'+(pubsP.length-6),c:'ai',ic:'inbox',t:'+ '+(pubsP.length-6)+' publicações do DJEN para revisar',s:'Veja a fila completa no Radar de Processos.',w:'',v:'proc'})}}catch(e){}
   /* agenda do cliente que passou (perícia, audiência, reunião…): "já aconteceu?" no dia seguinte, com atalho para a ficha */
   try{const ag=window.CLI&&CLI.agendaPassada?CLI.agendaPassada():[];ag.forEach(x=>out.push({k:'ag:'+x.l.id,c:'warn',ic:'relogio',t:'Já aconteceu? '+x.l.t,s:(x.c.nome||'Cliente')+' · '+x.l.d.split('-').reverse().join('/')+' · confirme na ficha ou pergunte pelo WhatsApp',w:x.n===-1?'ontem':'há '+(-x.n)+' dias',v:'@cli:'+x.c.id}))}catch(e){}
   try{const zs=N&&N.zapSemResposta?N.zapSemResposta().length:0;if(zs)out.push({k:'zap:'+zs,c:'blue',ic:'inbox',t:zs+(zs>1?' mensagens do WhatsApp sem resposta':' mensagem do WhatsApp sem resposta'),s:'Clientes e contatos aguardando retorno.',w:'',v:'@zap'})}catch(e){}

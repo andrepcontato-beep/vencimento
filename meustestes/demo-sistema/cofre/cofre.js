@@ -123,6 +123,10 @@ const COFRE={
   async chat(cid){const x=await get('clientes','sys-chat-'+cid);if(!x||x.apagado)return[];try{return(await decifraJSON(x)).m||[]}catch(e){return[]}},
   async salvarChat(cid,m){await put('clientes',{id:'sys-chat-'+cid,u:Date.now(),...await cifraJSON({id:'sys-chat-'+cid,cid,m:(m||[]).slice(-200)})});avisa()},
   async limparChat(cid){await put('clientes',{id:'sys-chat-'+cid,u:Date.now(),apagado:true});avisa()},
+  /* IA própria do escritório (chave de API do próprio cliente): registro especial 'sys-ia' (criptografado, sincroniza e entra no backup) */
+  async iaPropria(){const x=await get('clientes','sys-ia');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
+  async salvarIaPropria(o){await put('clientes',{id:'sys-ia',u:Date.now(),...await cifraJSON({id:'sys-ia',prov:o.prov,url:o.url,modelo:o.modelo,chave:o.chave,em:o.em})});avisa()},
+  async apagarIaPropria(){await put('clientes',{id:'sys-ia',u:Date.now(),apagado:true});avisa()},
   async obter(id){const x=await get('clientes',id);return x?decifraJSON(x):null},
   async salvar(c,o){o=o||{};if(!c.id)c.id=uid();
     const prev=await COFRE.obter(c.id);c.atualizado=Date.now();if(!c.criado)c.criado=c.atualizado;

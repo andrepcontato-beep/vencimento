@@ -24,6 +24,7 @@ async function abreApp(){
   if(window.NUCLEO){try{await NUCLEO.iniciarCofre();if(COFRE.demo)await NUCLEO.semeiaDemo(await COFRE.listar())}catch(e){console.warn(e)}}
   if(window.CASOS){CASOS.ouvir(casosAtual);try{await CASOS.carrega()}catch(e){console.warn(e)}}
   await window.CLI.entra();
+  if(window.IAX)IAX.iniciar().then(()=>{if(window.CLI&&CLI.atualizaChat)CLI.atualizaChat()});
   const h=(location.hash||'').replace('#','');ir(['painel','clientes','casos','fin','modelos','certidoes','proc','whats','esc','pdf','site','changelog'].includes(h)?h:'painel');
   procBadge();if(window.NUCLEO)NUCLEO.autoCaptura().then(r=>{procBadge();if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s) — veja em Processos')}).catch(()=>{});
 }
