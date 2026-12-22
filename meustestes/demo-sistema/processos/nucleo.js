@@ -160,9 +160,9 @@ function classificaAto(t,tipoDoc){
   if(/despacho|intime-se|intimem-se|cite-se|cumpra-se|vista (?:ao|à)|manifeste-se/.test(t))return 'Despacho';
   return 'Ato'}
 /* publicações já gravadas: refaz só o tipo/relevância com a regra atual (a antiga marcava "Sentença" por qualquer menção à palavra) */
-const SUGV=2;
+const SUGV=3;
 function reclassifica(){let n=0;for(const id in D.pubs){const p=D.pubs[id];if(!p||p.sugV===SUGV)continue;
-  const sg=sugere(p.texto,p.tribunal,p.tipoDoc);if(!p.sug)p.sug=sg;else{p.sug.tipo=sg.tipo;p.sug.relevante=sg.relevante}p.sugV=SUGV;n++}
+  const sg=sugere(p.texto,p.tribunal,p.tipoDoc);if(!p.sug)p.sug=sg;else{p.sug.tipo=sg.tipo;p.sug.relevante=sg.relevante;p.sug.semPrazo=sg.semPrazo}p.sugV=SUGV;n++}
   if(n)grava();return n}
 function sugere(texto,tribunal,tipoDoc){
   const t=(texto||'').toLowerCase(),trt=/^TRT/i.test(tribunal||'');
@@ -181,7 +181,9 @@ function sugere(texto,tribunal,tipoDoc){
   const relevante=['Sentença','Acórdão','Audiência','Decisão'].includes(tipo);
   const au=t.match(/audi[êe]ncia[^.]{0,120}?(\d{2})\/(\d{2})\/(\d{4})(?:[^\d]{1,20}(\d{1,2})[:h](\d{2}))?/);
   const audiencia=au?{data:`${au[3]}-${au[2]}-${au[1]}`,hora:au[4]?z(au[4])+':'+au[5]:''}:null;
-  return{...s,tipo,relevante,audiencia}}
+  /* prazo que a publicação NÃO traz escrito e que cai na regra genérica: é só um palpite (o tribunal fixou o verdadeiro) — a tela não pode mostrar como data firme */
+  const semPrazo=!m&&regra.chave==='*';
+  return{...s,tipo,relevante,audiencia,semPrazo}}
 /* OAB removida de Escritório → OAB monitoradas: as publicações já carregadas dela saíam só quando se apagava tudo. Agora a captura (ou o "Capturar agora") tira o que veio SÓ de OAB que não é mais monitorada — publicações, processos da carteira e prazos ainda "a aprovar". Fica o que já tem trabalho do usuário (cliente, processo assumido, observação, andamento manual, prazo aprovado/protocolado) e o que também aparece em outra OAB monitorada. Nada é apagado se não houver nenhuma OAB monitorada. */
 const okOab=(n,u)=>String(n||'').replace(/\D+/g,'').replace(/^0+/,'')+'/'+String(u||'').trim().toUpperCase();
 function limpaOabsRemovidas(){

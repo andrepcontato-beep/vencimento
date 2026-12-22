@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612220142"><script src="shell-pal.js?v=202612220142"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612220201"><script src="shell-pal.js?v=202612220201"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Processos & DJEN · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612220142">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612220142"></script></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612220201">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612220201"></script></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Processos & DJEN</h1><small>André Locatelli — Advocacia</small></div>
@@ -83,8 +83,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612220142"></script>
-<script src="processos/nucleo.js?v=202612220142"></script>
+<script src="cofre/cofre.js?v=202612220201"></script>
+<script src="processos/nucleo.js?v=202612220201"></script>
 <script>
 const N=NUCLEO;let CLIS=[];
 const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2800)};
@@ -164,7 +164,17 @@ function desPubs(){const f=$('#fPub').value,ft=$('#fTipo').value,q=norm($('#fBus
   if(q)l=l.filter(p=>norm(p.cnj+' '+p.orgao+' '+p.texto+' '+(p.dest||[]).map(d=>d.nome).join(' ')).includes(q));
   l.sort((a,b)=>b.disp.localeCompare(a.disp));$('#lPub').dataset.ids=l.map(p=>p.id).join(',');
   $('#lPub').innerHTML=l.length?l.map(cardPub).join(''):'<div class="card vazio">Nenhuma publicação aqui. Use “Capturar agora”.</div>';
-  $$('#lPub [data-x]').forEach(b=>b.onclick=()=>acaoPub(b.dataset.x,b.dataset.id,b))}
+  $$('#lPub [data-x]').forEach(b=>b.onclick=()=>acaoPub(b.dataset.x,b.dataset.id,b));
+  $$('#lPub [data-sp=dias]').forEach(i=>{const id=i.dataset.id,pv=$(`#lPub [data-sp=prev][data-id="${CSS.escape(id)}"]`),ut=$(`#lPub [data-sp=uteis][data-id="${CSS.escape(id)}"]`),p=N.D.pubs[id];
+    const fm=$(`#lPub [data-sp=fim][data-id="${CSS.escape(id)}"]`);
+    const at=$(`#lPub [data-sp=ato][data-id="${CSS.escape(id)}"]`);
+    const f=()=>{const d=parseInt(i.value)||0,u=ut.value==='1',cD=d>0?N.calcula(p.pub,d,u).fatal:'',cA=d>0&&at.value?N.calcula(at.value,d,u).fatal:'';
+      let h='';
+      if(fm.value)h='→ vale a data do tribunal: <b>'+N.br(fm.value)+'</b>'+(cD&&cD!==fm.value?' <small style="color:#b3261e">(pelo Diário o sistema daria '+N.br(cD)+': vale a do tribunal)</small>':'');
+      else if(d>0){h='→ pelo Diário (publicada '+N.br(p.pub)+'): <b>'+N.br(cD)+'</b>';if(cA)h+=' · contando do ato de '+N.br(at.value)+': <b>'+N.br(cA)+'</b>'+(cA!==cD?' <small style="color:#b3261e">(vale a mais cedo: '+N.br(cA<cD?cA:cD)+')</small>':'');else h+=' <small>(confira com a data do tribunal)</small>'}
+      pv.innerHTML=h};
+    i.oninput=f;ut.onchange=f;fm.oninput=f;fm.onchange=f;at.oninput=f;at.onchange=f;f()})}
+function diasTribunal(id){const i=$(`#lPub [data-sp=dias][data-id="${CSS.escape(id)}"]`),u=$(`#lPub [data-sp=uteis][data-id="${CSS.escape(id)}"]`);if(!i)return null;const d=parseInt(i.value)||0,fm=$(`#lPub [data-sp=fim][data-id="${CSS.escape(id)}"]`);const at=$(`#lPub [data-sp=ato][data-id="${CSS.escape(id)}"]`);return {dias:d,uteis:u.value==='1',fim:fm?fm.value:'',ato:at?at.value:''}}
 function cardPub(p){const s=p.sug,cli=cliSugerido(p.dest),proc=N.D.procs[p.cnj],pz=p.prazoId&&N.D.prazos.find(x=>x.id===p.prazoId);
   const termo=p.pub,calc=N.calcula(termo,s.dias,s.uteis);
   return `<div class="pub ${p.status==='processada'?'proc':''}" id="p-${esc(p.id)}">
@@ -174,7 +184,7 @@ function cardPub(p){const s=p.sug,cli=cliSugerido(p.dest),proc=N.D.procs[p.cnj],
    <div class="tx${p.texto.length>420?' longo':''}" id="tx-${esc(p.id)}">${esc(p.texto)}</div>
    <div class="linha">${p.texto.length>420?`<button class="sec mini" data-x="ler" data-id="${esc(p.id)}">Ler tudo</button>`:''}${p.link?`<a class="btn sec mini" href="${esc(p.link)}" target="_blank" rel="noopener" style="padding:4px 9px;font-size:12px">Inteiro teor ↗</a>`:''}</div>
    ${pz?`<div class="sug">Prazo lançado: <b>${esc(pz.ato)}</b> até <b>${N.br(pz.fatal)}</b> ${sitPill(pz.status)}</div>`:
-   `<div class="sug">Sugestão: <b>${esc(s.ato)}</b> — ${s.dias} dias ${s.uteis?'úteis':'corridos'} (${esc(s.fund)}) → data fatal <b>${N.br(calc.fatal)}</b><br><small>${esc(s.origem)}${s.audiencia?' · audiência em '+N.br(s.audiencia.data)+' '+esc(s.audiencia.hora):''}</small></div>
+   `${s.semPrazo?`<div class="sug sp" style="border-left:4px solid #d9822b"><b>Prazo não identificado na publicação.</b> O tribunal fixou o prazo no movimento: confira no Projudi/PJe e informe os dias.<br><span style="display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><label style="margin:0">Dias do tribunal</label><input type="text" inputmode="numeric" data-sp="dias" data-id="${esc(p.id)}" style="width:70px" placeholder="ex.: 15"><select data-sp="uteis" data-id="${esc(p.id)}" style="width:auto"><option value="1">dias úteis</option><option value="0">dias corridos</option></select><label style="margin:0">data do ato no tribunal</label><input type="date" data-sp="ato" data-id="${esc(p.id)}" style="width:auto" title="Se o tribunal contar a partir de outro dia que não o da publicação no Diário, informe aqui"><label style="margin:0">ou data final no tribunal</label><input type="date" data-sp="fim" data-id="${esc(p.id)}" style="width:auto"><span data-sp="prev" data-id="${esc(p.id)}"></span></span><br><small>${esc(s.origem)} — por isso não mostro uma data firme.${s.audiencia?' · audiência em '+N.br(s.audiencia.data)+' '+esc(s.audiencia.hora):''}</small></div>`:`<div class="sug">Sugestão: <b>${esc(s.ato)}</b> — ${s.dias} dias ${s.uteis?'úteis':'corridos'} (${esc(s.fund)}) → data fatal <b>${N.br(calc.fatal)}</b><br><small>${esc(s.origem)}${s.audiencia?' · audiência em '+N.br(s.audiencia.data)+' '+esc(s.audiencia.hora):''}</small></div>`}
    <div class="linha"><button class="mini" data-x="prazo" data-id="${esc(p.id)}">Lançar prazo (a aprovar)</button><button class="sec mini" data-x="ajustar" data-id="${esc(p.id)}">Ajustar…</button>${p.status==='pendente'?`<button class="sec mini" data-x="feito" data-id="${esc(p.id)}">Sem prazo — processada</button>`:`<button class="sec mini" data-x="reabrir" data-id="${esc(p.id)}">Voltar para revisar</button>`}${proc&&proc.status!=='assumido'?`<button class="sec mini" data-x="assumir" data-id="${esc(p.id)}">Assumir processo</button>`:''}</div>`}
    <div id="aj-${esc(p.id)}"></div></div>`}
 function acaoPub(x,id,b){const p=N.D.pubs[id];if(!p)return;
@@ -182,8 +192,11 @@ function acaoPub(x,id,b){const p=N.D.pubs[id];if(!p)return;
   if(x==='feito'){p.status='processada';N.grava();return desenha()}
   if(x==='reabrir'){p.status='pendente';N.grava();return desenha()}
   if(x==='assumir'){assumir(p.cnj);return desenha()}
-  if(x==='prazo'){N.criaPrazo({cnj:p.cnj,pubId:id,ato:p.sug.ato,fund:p.sug.fund,termo:p.pub,dias:p.sug.dias,uteis:p.sug.uteis});if(N.D.procs[p.cnj]&&N.D.procs[p.cnj].status==='carteira')assumir(p.cnj);toast('Prazo lançado — aguardando aprovação');return desenha()}
-  if(x==='ajustar'){const w=$('#aj-'+CSS.escape(id));w.innerHTML=formPrazo({cnj:p.cnj,pubId:id,ato:p.sug.ato,fund:p.sug.fund,termo:p.pub,dias:p.sug.dias,uteis:p.sug.uteis},'aj'+id);ligaForm('aj'+id,()=>{if(N.D.procs[p.cnj]&&N.D.procs[p.cnj].status==='carteira')assumir(p.cnj);desenha()})}}
+  if(x==='prazo'){let dd={dias:p.sug.dias,uteis:p.sug.uteis},fd=p.sug.fund;
+    if(p.sug.semPrazo){const t=diasTribunal(id);if(!t)return acaoPub('ajustar',id,b);if(!t.dias&&!t.fim){toast('Informe os dias do prazo ou a data final, como está no tribunal');const i=$(`#lPub [data-sp=dias][data-id="${CSS.escape(id)}"]`);if(i)i.focus();return}dd=t;fd='prazo conferido no tribunal'}
+    let tm=p.pub;if(dd.ato&&dd.dias>0&&N.calcula(dd.ato,dd.dias,dd.uteis).fatal<N.calcula(p.pub,dd.dias,dd.uteis).fatal){tm=dd.ato;fd='prazo contado da data do ato no tribunal'}
+    N.criaPrazo({cnj:p.cnj,pubId:id,ato:p.sug.ato,fund:fd,termo:tm,dias:dd.dias,uteis:dd.uteis,fatalManual:(dd.fim||'')});if(N.D.procs[p.cnj]&&N.D.procs[p.cnj].status==='carteira')assumir(p.cnj);toast('Prazo lançado — aguardando aprovação');return desenha()}
+  if(x==='ajustar'){const w=$('#aj-'+CSS.escape(id));const t=p.sug.semPrazo?diasTribunal(id):null;w.innerHTML=formPrazo({cnj:p.cnj,pubId:id,ato:p.sug.ato,fund:p.sug.fund,termo:p.pub,dias:p.sug.semPrazo?(t?(t.dias||''):''):p.sug.dias,uteis:t?t.uteis:p.sug.uteis,fatalManual:t?t.fim:''},'aj'+id);ligaForm('aj'+id,()=>{if(N.D.procs[p.cnj]&&N.D.procs[p.cnj].status==='carteira')assumir(p.cnj);desenha()})}}
 $('#bLote').onclick=()=>{const ids=($('#lPub').dataset.ids||'').split(',').filter(Boolean);const pend=ids.filter(i=>N.D.pubs[i]&&N.D.pubs[i].status==='pendente');if(!pend.length)return;if(!confirm('Marcar '+pend.length+' publicação(ões) como processadas, sem lançar prazo?'))return;pend.forEach(i=>N.D.pubs[i].status='processada');N.grava();desenha()};
 ['#fPub','#fTipo'].forEach(s=>$(s).onchange=desPubs);$('#fBusca').oninput=desPubs;
 
@@ -194,10 +207,10 @@ function formPrazo(v,k){const regs=N.C.regras.map((r,i)=>`<option value="${i}">$
    <div><label>Usar uma regra</label><select data-f="regra"><option value="">—</option>${regs}</select></div>
    <div><label>Ato / providência</label><input type="text" data-f="ato" value="${esc(v.ato||'')}"></div>
    <div><label>Termo inicial (publicação/intimação)</label><input type="date" data-f="termo" value="${esc(v.termo||N.iso(new Date()))}"></div>
-   <div><label>Prazo (dias)</label><input type="text" inputmode="numeric" data-f="dias" value="${esc(v.dias||5)}"></div>
+   <div><label>Prazo (dias)</label><input type="text" inputmode="numeric" data-f="dias" value="${esc(v.dias===''?'':(v.dias||5))}"></div>
    <div><label>Contagem</label><select data-f="uteis"><option value="1"${v.uteis!==false?' selected':''}>Dias úteis</option><option value="0"${v.uteis===false?' selected':''}>Dias corridos</option></select></div>
    <div><label>Fundamento</label><input type="text" data-f="fund" value="${esc(v.fund||'')}"></div>
-   <div><label>Data fatal manual (opcional)</label><input type="date" data-f="fatalManual"></div>
+   <div><label>Data fatal manual (opcional)</label><input type="date" data-f="fatalManual" value="${esc(v.fatalManual||'')}"></div>
    <div><label>Observações</label><input type="text" data-f="obs"></div></div>
    <div class="sug" data-f="prev"></div><details><summary style="cursor:pointer;font-size:12px;color:var(--mut)">Memória de cálculo</summary><div class="mem" data-f="mem"></div></details>
    <div class="linha" style="margin-top:8px"><button class="mini" data-f="ok">Salvar prazo (a aprovar)</button></div></div>`}
@@ -206,7 +219,7 @@ function ligaForm(k,depois){const w=$(`[data-fp="${CSS.escape(k)}"]`),g=f=>w.que
   g('regra').onchange=()=>{const r=N.C.regras[g('regra').value];if(!r)return;g('ato').value=r.ato;g('dias').value=r.dias;g('uteis').value=r.uteis?'1':'0';g('fund').value=r.fund;prev()};
   ['termo','dias','uteis','fatalManual'].forEach(f=>g(f).oninput=g(f).onchange=prev);prev();
   g('ok').onclick=()=>{const v={cnj:g('cnj').value.trim(),ato:g('ato').value.trim(),termo:g('termo').value,dias:parseInt(g('dias').value),uteis:g('uteis').value==='1',fund:g('fund').value.trim(),fatalManual:g('fatalManual').value,obs:g('obs').value.trim(),pubId:k.startsWith('aj')?k.slice(2):null};
-    if(!v.ato)return alert('Informe o ato.');if(!(v.dias>0))return alert('Informe o prazo em dias.');if(!v.termo)return alert('Informe o termo inicial.');const nz=N.criaPrazo(v);if(oabSel&&oabSel!==SEM&&!(nz.cnj&&N.D.procs[nz.cnj])&&!nz.pubId){nz.oabResp=oabSel;N.grava()}toast('Prazo salvo — aguardando aprovação');depois&&depois()}}
+    if(!v.ato)return alert('Informe o ato.');if(!(v.dias>0)&&!v.fatalManual)return alert('Informe o prazo em dias ou a data fatal manual.');if(!(v.dias>0))v.dias=0;if(!v.termo)return alert('Informe o termo inicial.');const nz=N.criaPrazo(v);if(oabSel&&oabSel!==SEM&&!(nz.cnj&&N.D.procs[nz.cnj])&&!nz.pubId){nz.oabResp=oabSel;N.grava()}toast('Prazo salvo — aguardando aprovação');depois&&depois()}}
 $('#bPrzNovo').onclick=()=>{const c=$('#cPrzNovo');c.hidden=!c.hidden;if(!c.hidden){$('#fmPrz').innerHTML=formPrazo({},'novo');ligaForm('novo',()=>{c.hidden=true;desenha()})}};
 
 /* ---------- Prazos ---------- */
@@ -340,5 +353,5 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
   if(!confirm('Enviar pelo WhatsApp do escritório?\n\n'+txt))return;
   try{await N.zapEnviar(tel,txt);toast('Mensagem enviada')}catch(x){toast('Não enviou: '+x.message)}});
 </script>
-<script src="processos/radar.js?v=202612220142"></script>
+<script src="processos/radar.js?v=202612220201"></script>
 </body></html>
