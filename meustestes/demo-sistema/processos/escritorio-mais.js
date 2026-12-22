@@ -253,5 +253,42 @@ document.getElementById('exTriPad').onclick=()=>{const e=ESC();e.urg=URG_PADRAO.
 const MAIS={trib:()=>{document.getElementById('exTrib').innerHTML=tribH()},insta:()=>{document.getElementById('exInsta').innerHTML=instaH()},tok:desTok};
 const orig=window.desenha;
 window.desenha=function(){const a=(document.querySelector('#abas .on')||{}).dataset.a;if(MAIS[a]){MAIS[a]();window.desLeads();window.desWa();return}orig()};
+/* ---------- abas só com ícones (o nome aparece ao passar o mouse e numa legenda embaixo) ---------- */
+(function(){const nav=document.getElementById('abas');if(!nav)return;
+ const P=d=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+ const IC={oab:[P('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 2-2.4 3-2.4s2.4.8 3 2.4M15 10h3M15 13h3"/>'),'OAB e captura do DJEN'],
+  regras:[P('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),'Regras de prazo'],
+  feriados:[P('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),'Feriados'],
+  avisos:[P('<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>'),'Avisos'],
+  wa:[P('<path d="M11.5 3a8.5 8.5 0 0 0-7.3 12.8L3 20.5l4.8-1.2A8.5 8.5 0 1 0 11.5 3z"/><path d="M8.6 8.4c.2 3.3 2.700 5.800 6 6l1.100-1.600-2-1-.9.800c-.8-.4-1.500-1.100-1.900-1.900l.8-.9-1-2z"/>'),'WhatsApp — conversas'],
+  bot:[P('<path d="M11.5 3a8.5 8.5 0 0 0-7.3 12.8L3 20.5l4.8-1.2A8.5 8.5 0 1 0 11.5 3z"/><circle cx="18" cy="17.5" r="5.2" fill="var(--card,#fff)" stroke="none"/><rect x="14.8" y="15" width="6.4" height="5" rx="1.400"/><path d="M18 13.300v1.700M16.700 17.300h.01M19.300 17.300h.01"/>'),'WhatsApp — chatbot'],
+  zap:[P('<path d="M11.5 3a8.5 8.5 0 0 0-7.3 12.8L3 20.5l4.8-1.2A8.5 8.5 0 1 0 11.5 3z"/><circle cx="18" cy="17.5" r="5.2" fill="var(--card,#fff)" stroke="none"/><path d="M16.200 13.800v1.800M19.800 13.800v1.800M15.200 15.600h5.600v1.200a2.800 2.800 0 0 1-5.600 0zM18 19.600v1.200"/>'),'WhatsApp — conexão'],
+  sim:[P('<circle cx="12" cy="12" r="9"/><path d="M10 8.5l6 3.5-6 3.5z"/>'),'Simulador do chatbot'],
+  msgs:[P('<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'),'Modelos de mensagem'],
+  leads:[P('<path d="M3 5h18l-7 8v6l-4 2v-8z"/>'),'Leads'],
+  trib:[P('<path d="M3 9l9-5 9 5M5 9v9M9.5 9v9M14.5 9v9M19 9v9M3 21h18"/>'),'Tribunais'],
+  insta:[P('<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.6 7.4h.01"/>'),'Instagram (em breve)'],
+  tok:[P('<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>'),'API e tokens'],
+  dados:[P('<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'),'Dados']};
+ const st=document.createElement('style');st.textContent=`.abas.so-ic{gap:6px}.abas.so-ic button{position:relative;width:46px;height:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:12px}
+ .abas.so-ic button .n{position:absolute;top:-5px;right:-5px;margin:0;min-width:17px;line-height:17px;font-size:10.5px}.abas.so-ic button .eb{position:absolute;top:-6px;right:-8px;margin:0;font-size:9px;padding:0 4px}
+ .abas.so-ic button .tx{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+ #abaNome{margin:-4px 0 12px;font-weight:700;color:var(--ouro2);font-size:15px}
+ @media(max-width:700px){.abas.so-ic button{width:50px;height:48px}.abas.so-ic button svg{width:25px;height:25px}}`;document.head.appendChild(st);
+ const cap=document.createElement('div');cap.id='abaNome';nav.parentNode.insertBefore(cap,nav.nextSibling);
+ const mostra=()=>{const on=nav.querySelector('button.on');cap.textContent=on&&IC[on.dataset.a]?IC[on.dataset.a][1]:''};
+ function faz(b){if(b.dataset.ic)return;const a=b.dataset.a,d=IC[a];if(!d)return;b.dataset.ic='1';
+  const bad=[...b.querySelectorAll('.n,.eb')];bad.forEach(x=>x.parentNode.removeChild(x));
+  b.innerHTML=d[0]+'<span class="tx">'+d[1]+'</span>';bad.forEach(x=>{if(!x.classList.contains('eb'))b.appendChild(x)});
+  b.title=d[1];b.setAttribute('aria-label',d[1])}
+ const KM='esc.abas.modo';let modo='ic';try{if(localStorage.getItem(KM)==='tx')modo='tx'}catch(e){}
+ const st2=document.createElement('style');st2.textContent=`.abas.so-ic.modo-tx{gap:6px}.abas.modo-tx button{width:auto!important;height:auto!important;padding:8px 12px!important}.abas.modo-tx button svg{display:none}.abas.modo-tx button .tx{position:static!important;width:auto!important;height:auto!important;clip:auto!important;overflow:visible}.abas.modo-tx button .n{position:static!important;margin-left:6px}
+ .abmod{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--mut)}.abmod button{position:relative;width:46px;height:26px;border-radius:13px;border:1px solid var(--bd);background:var(--card);padding:0;cursor:pointer}.abmod button i{position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--ouro2,#8a6b22);transition:left .18s}.abmod button[aria-checked=true] i{left:22px}.abmod b{color:var(--tx);font-weight:600}`;document.head.appendChild(st2);
+ const sw=document.createElement('div');sw.className='abmod';sw.innerHTML='<span>Abas:</span><b id="abmT">Texto</b><button type="button" role="switch" id="abmS" aria-label="Alternar abas entre texto e minimalista"><i></i></button><b id="abmI">Minimalista</b>';nav.parentNode.insertBefore(sw,nav);
+ const aplicaModo=()=>{const ic=modo==='ic';nav.classList.toggle('modo-tx',!ic);cap.style.display=ic?'':'none';const bt=sw.querySelector('#abmS');bt.setAttribute('aria-checked',ic?'true':'false');sw.querySelector('#abmI').style.opacity=ic?1:.5;sw.querySelector('#abmT').style.opacity=ic?.5:1;nav.querySelectorAll('button').forEach(b=>{if(ic)b.title=(IC[b.dataset.a]||[])[1]||b.title;else b.removeAttribute('title')})};
+ sw.querySelector('#abmS').onclick=()=>{modo=modo==='ic'?'tx':'ic';try{localStorage.setItem(KM,modo)}catch(e){}aplicaModo()};
+ const tudo=()=>{nav.classList.add('so-ic');nav.querySelectorAll('button').forEach(faz);mostra();aplicaModo()};
+ tudo();new MutationObserver(mostra).observe(nav,{attributes:true,subtree:true,attributeFilter:['class']});
+})();
 window.EXTRA={conversas,temperatura,areaSug,ESC,hashAuth};
 })();
