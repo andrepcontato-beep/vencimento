@@ -17,7 +17,7 @@ const shellOn=()=>{const s=$('#shell');return s&&!s.hidden};
 function sync(){
   const v=$('.view.on'),k=v?v.id.replace('v-',''):'painel',i=MODS.findIndex(m=>m.v===k),m=VIEWS.find(x=>x.v===k)||VIEWS[0];
   $('#curK').textContent=i>=0?String(i+1).padStart(2,'0')+' / '+String(MODS.length).padStart(2,'0'):'Sistema';
-  $('#curN').textContent=m.n;$('#curD').textContent='· '+m.d;$('#wTit').textContent=m.t;
+  $('#curN').textContent=m.n;$('#curD').textContent='· '+m.d;$('#wTit').textContent=m.n+' · '+m.d;
   $$('.topo .ic').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===k));
   document.title=m.n+' · '+(DEMO?'Sistema para Advocacia · Demonstração':'André Locatelli · Advocacia');
 }
@@ -226,6 +226,17 @@ function menuMed(){try{const R=document.documentElement,b=document.getElementByI
   if(h&&h.offsetHeight)R.style.setProperty('--hdrH',h.offsetHeight+'px');
   if(t)t.setAttribute('aria-orientation',/^lat-/.test(UI_TEMA.menu())&&innerWidth>760?'vertical':'horizontal')}catch(e){}}
 addEventListener('resize',()=>{if(pop)posPop();menuMed()});addEventListener('load',menuMed);setTimeout(menuMed,600);
+/* menu flutuante (Padrão e Centro): marca .flut quando a barra está grudada sob o cabeçalho e a página já rolou; ao voltar ao topo, solta */
+(function(){const bar=document.querySelector('.m3>.bar');if(!bar||!('IntersectionObserver' in window))return;
+  const s=document.createElement('div');s.id='barSent';s.setAttribute('aria-hidden','true');bar.parentNode.insertBefore(s,bar);
+  let io=null;
+  function arma(){if(io)io.disconnect();
+    const H=(parseInt(getComputedStyle(document.documentElement).getPropertyValue('--hdrH'))||64)+8;
+    io=new IntersectionObserver(es=>{const e=es[es.length-1],lat=/^lat-/.test(document.documentElement.getAttribute('data-menu')||'');
+      bar.classList.toggle('flut',!lat&&!e.isIntersecting&&e.boundingClientRect.top<H+1)},{rootMargin:'-'+H+'px 0px 0px 0px',threshold:0});
+    io.observe(s)}
+  arma();addEventListener('resize',arma);addEventListener('load',arma);setTimeout(arma,700);
+})();
 document.addEventListener('keydown',e=>{
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&String(e.key).toLowerCase()=='k'){if(!shellOn())return;e.preventDefault();if($('#xpal').hidden)openPal();else closePal();return}
   if(e.key=='Escape'){if(!$('#xpal').hidden){e.preventDefault();closePal()}else if(pop){e.preventDefault();closePop(true)}}});

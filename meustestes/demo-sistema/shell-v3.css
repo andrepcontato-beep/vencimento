@@ -40,13 +40,18 @@ html:root body{background:var(--bg)}
 .cur{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:6px 4px 2px;border-top:1px dashed var(--bd);margin-top:4px}
 .cur b{font-size:15px}.cur span{color:var(--mut);font-size:13.5px}
 .cur .k{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ouro2);font-weight:700}
+/* o nome e a descrição da tela agora ficam centralizados no título da janela: esta linha fica só para leitores de tela */
+.cur{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px}
 #tip{position:fixed;z-index:70;pointer-events:none;background:var(--hdr);color:#fff;font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:8px;box-shadow:0 6px 18px rgba(0,0,0,.3);opacity:0;transform:translate(-50%,4px);transition:opacity .12s,transform .12s;white-space:nowrap;border:1px solid rgba(255,255,255,.25)}
 #tip.on{opacity:1;transform:translate(-50%,0)}
 
 .win{background:var(--bg);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);overflow:hidden;min-width:0}
 .win .chrome{display:flex;align-items:center;gap:7px;padding:10px 14px;background:var(--hdr);color:var(--hdrtx);font-size:12.5px}
 .win .chrome i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.25)}.win .chrome i:nth-child(1){background:#c0564b}.win .chrome i:nth-child(2){background:#d6a63a}.win .chrome i:nth-child(3){background:#5d9a5a}
-.win .chrome em{font-style:normal;margin-left:8px;opacity:.9}
+.win .chrome{position:relative;min-height:38px;box-sizing:border-box}
+.win .chrome em{font-style:normal;opacity:.92;position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);padding:0 74px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+/* celular e janelas estreitas: sem as 3 bolinhas, o texto usa a largura toda e quebra em até 2 linhas */
+@media (max-width:760px){.win .chrome i{display:none}.win .chrome{justify-content:center}.win .chrome em{position:static;transform:none;flex:1;padding:0 4px;white-space:normal;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}
 .win .wbody{min-width:0}
 .win .shm{padding:16px;max-width:none;margin:0}
 .win .fr{display:block;width:100%;border:0;height:max(640px,calc(100vh - 130px));background:var(--bg)}
@@ -240,3 +245,12 @@ html[data-icones="visual"] .bar .ic .ico-min{display:none}
 }
 /* celular estreito: com 5 botões no cabeçalho o título encolhe um pouco (e o JS abrevia o nome se mesmo assim não couber) */
 @media (max-width:430px){.top .in{gap:6px}.top h1{font-size:15px}.xhb{width:34px}.xsrch{width:34px}}
+
+/* menu flutuante (Padrão e Centro): acompanha a rolagem sob o cabeçalho, com fundo translúcido; ao voltar ao início, cola de novo no lugar */
+#barSent{height:1px;margin-bottom:-1px;pointer-events:none;visibility:hidden}
+[data-menu^="lat-"] #barSent{display:none}
+@media all{
+  html:not([data-menu^="lat-"]) .bar{position:sticky;top:calc(var(--hdrH,64px) + 8px);z-index:25;transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease,backdrop-filter .2s ease,-webkit-backdrop-filter .2s ease}
+  html:not([data-menu^="lat-"]) .bar.flut{background:color-mix(in srgb,var(--card) 62%,transparent);border-color:color-mix(in srgb,var(--bd) 55%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.25);backdrop-filter:blur(14px) saturate(1.25);box-shadow:0 10px 30px rgba(0,0,0,.18)}
+}
+@media (prefers-reduced-motion:reduce){html .bar{transition:none!important}}
