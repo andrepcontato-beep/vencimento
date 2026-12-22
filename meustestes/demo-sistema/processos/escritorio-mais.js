@@ -106,7 +106,7 @@ function cv(c,cur){const ult=c.ult;return `<button class="ex-cv${cur&&cur.k===c.
   <div class="l2">${ult?(ult.dir==='in'?'':ult.dir==='robo'?'🤖 ':ult.dir==='out'?'Você: ':'📝 ')+esc(ult.txt):''}</div>
   <div class="l3">${c.resolvida?'<span class="ex-pill ok">Resolvida</span>':c.vez==='equipe'?'<span class="ex-pill vez">Cliente espera resposta</span>':'<span class="ex-pill">Aguardando o cliente</span>'}${c.cli?'<span class="ex-pill">Cliente</span>':'<span class="ex-pill">Número novo</span>'}${!c.resolvida&&(N.C.bot||{}).ativo!==false?(c.humano?'<span class="ex-pill">Você assumiu</span>':'<span class="ex-pill robo">🤖 Robô</span>'):''}</div></button>`}
 function procsDe(c){if(!c.cli)return[];return Object.values(N.D.procs).filter(p=>p.clienteId===c.cli.id&&p.status!=='ignorado')}
-function tipoUlt(p){const ps=Object.values(N.D.pubs).filter(x=>x.cnj===p.cnj).sort((a,b)=>String(b.disp).localeCompare(String(a.disp)));const r=ps.find(x=>x.sug&&x.sug.relevante)||ps[0];return r&&r.sug&&PARACLI[r.sug.tipo]?r.sug.tipo:'Ato'}
+function tipoUlt(p){const ps=Object.values(N.D.pubs).filter(x=>x.cnj===p.cnj).sort((a,b)=>String(b.disp).localeCompare(String(a.disp)));const r=ps[0];return r&&r.sug&&PARACLI[r.sug.tipo]?r.sug.tipo:'Ato'}
 function fio(c){const ps=procsDe(c),modelos=N.C.modelos||{};
   return `<div class="ex-fh"><button class="sec mini ex-voltar" data-voltar>← Conversas</button><div class="t"><b>${esc(nomeCv(c))}</b><small>${esc(c.de)}${c.resolvida?' · resolvida':''}</small></div>
    <button class="sec mini" data-res>${c.resolvida?'Reabrir':'Marcar como resolvida'}</button>${(N.C.bot||{}).ativo!==false?`<button class="sec mini" data-humano>${c.humano?'Devolver ao robô':'Assumir conversa'}</button>`:''}</div>

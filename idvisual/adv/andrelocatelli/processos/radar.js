@@ -102,17 +102,19 @@ function acao(a,id,btn){const it=itens().find(x=>x.id===id),area=document.getEle
   if(a==='respondida'){N.zapRespondida(it.zap.id,true);toast('Marcada como respondida');return desenha()}}
 
 /* ---------- 3) dentro do processo: situação, pede atenção, para o cliente, peças ---------- */
-const PARACLI={Citação:'a outra parte foi chamada oficialmente para apresentar a defesa dela. Estamos acompanhando o prazo e os próximos passos.',Sentença:'o juiz decidiu o caso. Agora analisamos a decisão e, se for o caso, recorremos dentro do prazo.',Acórdão:'o tribunal julgou o recurso. Estamos analisando o resultado e os próximos passos.',Audiência:'foi marcada uma audiência. Vou orientar o senhor(a) sobre como se preparar.',Despacho:'o juiz deu uma ordem simples no processo. Já estamos cuidando do que foi pedido.',Ato:'houve uma movimentação no processo. Já estamos acompanhando.'};
+const PARACLI={Citação:'a outra parte foi chamada oficialmente para apresentar a defesa dela. Estamos acompanhando o prazo e os próximos passos.',Sentença:'o juiz decidiu o caso. Agora analisamos a decisão e, se for o caso, recorremos dentro do prazo.',Acórdão:'o tribunal julgou o recurso. Estamos analisando o resultado e os próximos passos.',Audiência:'foi marcada uma audiência. Vou orientar o senhor(a) sobre como se preparar.',Despacho:'o juiz deu uma ordem simples no processo. Já estamos cuidando do que foi pedido.',Decisão:'o juiz tomou uma decisão no meio do processo. Estamos analisando se cabe algum recurso e o que precisa ser feito.','Ato ordinatório':'a secretaria do juízo pediu uma providência de rotina no processo. Já estamos cuidando.',Ato:'houve uma movimentação no processo. Já estamos acompanhando.'};
 const PECAS={Sentença:[['Apelação','CPC, arts. 1.009 e 1.003, § 5º — 15 dias úteis'],['Embargos de declaração','CPC, art. 1.023 — 5 dias úteis']],
  Acórdão:[['Embargos de declaração','CPC, art. 1.023 — 5 dias úteis'],['Recurso especial ou extraordinário','CPC, art. 1.029 e art. 1.003, § 5º — 15 dias úteis']],
  Audiência:[['Roteiro e pauta da audiência','Organize provas, testemunhas e pedidos antes do dia']],
  Citação:[['Acompanhar a contestação da outra parte','Confira o prazo no ato; depois, réplica (CPC, art. 351 — 15 dias úteis)'],['Réplica à contestação','CPC, art. 351 — 15 dias úteis']],
+ Decisão:[['Embargos de declaração','CPC, art. 1.023 — 5 dias úteis'],['Agravo de instrumento','CPC, arts. 1.015 e 1.003, § 5º — 15 dias úteis (só nas hipóteses do art. 1.015)'],['Manifestação nos autos','Se houver ordem a cumprir, no prazo fixado na decisão']],
+ 'Ato ordinatório':[['Manifestação nos autos','Cumprir o que o ato determina, no prazo nele fixado; na dúvida, 5 dias úteis (CPC, art. 218, § 3º)']],
  Despacho:[['Manifestação nos autos','Prazo fixado no próprio ato; na dúvida, 5 dias úteis (CPC, art. 218, § 3º)']],
  Ato:[['Manifestação nos autos','Prazo fixado no próprio ato; na dúvida, 5 dias úteis (CPC, art. 218, § 3º)']]};
 function ctxProc(p){const h=hoje(),ps=Object.values(N.D.pubs).filter(x=>x.cnj===p.cnj).sort((a,b)=>b.disp.localeCompare(a.disp)),ult=ps[0],
   pz=N.D.prazos.filter(x=>x.cnj===p.cnj&&['a aprovar','aprovado'].includes(x.status)).sort((a,b)=>a.fatal.localeCompare(b.fatal)),
   pend=ps.filter(x=>x.status==='pendente'),du=ult?dif(ult.disp,h):(p.ultimaPub?dif(p.ultimaPub,h):null),aud=ps.filter(x=>x.sug&&x.sug.audiencia&&x.sug.audiencia.data>=h).sort((a,b)=>a.sug.audiencia.data.localeCompare(b.sug.audiencia.data))[0];
-  const tipoUlt=(ps.find(x=>x.sug&&x.sug.relevante)||ult||{sug:{tipo:'Ato'}}).sug.tipo;return{ps,ult,pz,pend,du,aud,tipoUlt:tipoUlt==='Ato'&&(ult&&ult.tipoCom==='Citação'||ult&&/\bcite-?se\b|\bcita[çc][ãa]o\b/i.test(ult.texto||''))?'Citação':tipoUlt}}
+  const tipoUlt=((ult&&ult.sug)||{tipo:'Ato'}).tipo;return{ps,ult,pz,pend,du,aud,tipoUlt:tipoUlt==='Ato'&&(ult&&ult.tipoCom==='Citação'||ult&&/\bcite-?se\b|\bcita[çc][ãa]o\b/i.test(ult.texto||''))?'Citação':tipoUlt}}
 function resumoTx(p,c){const l=[`Processo ${p.cnj}${p.classe?' ('+p.classe+')':''}${p.orgao?', '+p.orgao:''}.`,`Fase: ${p.fase||'—'}.`];
   if(c.du!=null)l.push(`Última movimentação em ${N.br(c.ult?c.ult.disp:p.ultimaPub)} (${c.du<=0?'hoje':c.du===1?'ontem':'há '+c.du+' dias'}).`);
   if(c.ult)l.push(`Último ato: ${c.ult.sug.tipo} — ${(typeof resumoPub==='function'&&resumoPub(c.ult.texto))||cutT(c.ult.texto,160)}`);

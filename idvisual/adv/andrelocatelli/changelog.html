@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612220132"><script src="shell-pal.js?v=202612220132"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612220142"><script src="shell-pal.js?v=202612220142"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Changelog · André Locatelli</title>
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e}
@@ -82,6 +82,7 @@ body.blur .sens{filter:blur(7px);user-select:none;-webkit-user-select:none}
 </main>
 <script>
 const CL=[
+{"d": "2026-12-22", "h": "01:42", "t": "Correção: tipo do ato (sentença, decisão, despacho) em Processos", "x": "O sistema marcava “Sentença” sempre que a palavra aparecia no texto (ex.: cumprimento de sentença) e mostrava o ato mais importante como se fosse o último. Agora só é sentença quando o ato julga ou extingue o processo, ou quando o DJEN informa; “pelo último ato” mostra o ato mais recente; entram Decisão e Ato ordinatório com peças sugeridas; a sugestão de Apelação só vale para sentença de fato. Publicações já guardadas são reclassificadas ao abrir."},
 {"d": "2026-12-22", "h": "01:32", "t": "IA gratuita como padrão no agente dos clientes", "x": "O agente de cada cliente usa a IA gratuita do sistema desde o início, sem precisar ligar. Ao conectar a própria IA, a caixa “Desejo substituir a IA gratuita pela IA que estou conectando agora” decide: sem marcar, continua a gratuita; marcando, a conectada assume. A leitura de documentos por IA continua separada e desligada."},
 {"d": "2026-12-22", "h": "01:22", "t": "Ficha do cliente deslizante no celular e abas do Escritório com chavinha", "x": "No celular, ao tocar num cliente a ficha desliza e há botão Clientes para voltar ao mesmo ponto da lista. As abas do Escritório agora são ícones por padrão, com chavinha para voltar ao texto; WhatsApp chatbot e conexão ganharam ícones próprios. Novo painel Ponte em API e tokens."},
 {"d": "2026-12-22", "h": "01:05", "t": "Radar em Processos", "x": "Processos agora abre num Radar: uma lista única em ordem de urgência (crítica, alta, média, baixa), com o motivo de cada item e botões de ação. O painel do processo mostra situação, o que pede atenção, texto simples para o cliente e peças sugeridas."},

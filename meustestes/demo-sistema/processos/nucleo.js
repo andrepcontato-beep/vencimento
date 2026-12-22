@@ -77,7 +77,7 @@ async function iniciarCofre(){
   const r=await COFRE.processos();
   if(r&&r.D){D=Object.assign(vazio(),r.D);C=Object.assign(cfgPadrao(),r.C||{});completa();limpaCache()}
   else{const d0=ler(KD,()=>null),c0=ler(KC,()=>null);if(d0||c0){if(d0)D=Object.assign(vazio(),d0);if(c0)C=Object.assign(cfgPadrao(),c0);completa()}COF=true;await gravaCofre()}
-  COF=true;corrigeEntidades();
+  COF=true;corrigeEntidades();reclassifica();
   try{localStorage.removeItem(KD);localStorage.removeItem(KC)}catch(e){}
   ouvintes.forEach(f=>{try{f()}catch(e){}});return true}
 /* recarrega do cofre (ex.: depois de baixar da nuvem) */
@@ -146,19 +146,39 @@ async function buscaOab(oab,ini,fim,onp){
     const r=await fetch(u);if(!r.ok)throw new Error('DJEN respondeu '+r.status);const j=await r.json();
     const lote=j.items||[];itens.push(...lote);onp&&onp(itens.length,j.count);if(lote.length<100||itens.length>=(j.count||0))break}
   return itens}
-function sugere(texto,tribunal){
+/* Tipo do ato. Só é "Sentença" quando o texto de fato julga/extingue o processo — mencionar "sentença" (cumprimento de sentença, "intimem-se da sentença"…) não basta.
+   O tipo de documento que o próprio DJEN informa (quando é um ato conhecido) vale mais que a leitura do texto. */
+function classificaAto(t,tipoDoc){
+  const td=String(tipoDoc||'').toLowerCase().trim();
+  const DOC={'sentença':'Sentença','sentenca':'Sentença','acórdão':'Acórdão','acordao':'Acórdão','decisão':'Decisão','decisao':'Decisão','decisão interlocutória':'Decisão','despacho':'Despacho','ato ordinatório':'Ato ordinatório','ato ordinatorio':'Ato ordinatório','audiência':'Audiência'};
+  if(DOC[td])return DOC[td];
+  if(/ac[óo]rd[ãa]o|\bacordam\b|negaram provimento|deram provimento/.test(t))return 'Acórdão';
+  if(/\bjulgo\b[^.]{0,80}\b(?:im)?procedent|\bjulgo\b[^.]{0,40}\bparcialmente|\bjulgo\b[^.]{0,40}\bextint|\bdeclaro extint|\bextingo\b|\bhomologo\b[^.]{0,80}\b(?:acordo|transa[çc][ãa]o|desist[êe]ncia|reconhecimento)|^\s*senten[çc]a\b/.test(t))return 'Sentença';
+  if(/\b(?:designo|redesigno)\b[^.]{0,40}audi[êe]ncia|audi[êe]ncia[^.]{0,60}\b(?:designada|marcada|redesignada)\b|pauta de audi[êe]ncia/.test(t))return 'Audiência';
+  if(/ato ordinat[óo]rio|\bcertifico\b|de ordem d[oa]\s+(?:mm\.|meritíssimo|juiz)|art\. 203,? §\s*4/.test(t))return 'Ato ordinatório';
+  if(/decis[ãa]o interlocut[óo]ria|\bdecido\b|\bdefiro\b|\bindefiro\b|\bdetermino\b|tutela (?:de urg[êe]ncia|provis[óo]ria|antecipada)|\bliminar\b|\br\. decis[ãa]o\b|\bdecis[ãa]o\b/.test(t))return 'Decisão';
+  if(/despacho|intime-se|intimem-se|cite-se|cumpra-se|vista (?:ao|à)|manifeste-se/.test(t))return 'Despacho';
+  return 'Ato'}
+/* publicações já gravadas: refaz só o tipo/relevância com a regra atual (a antiga marcava "Sentença" por qualquer menção à palavra) */
+const SUGV=2;
+function reclassifica(){let n=0;for(const id in D.pubs){const p=D.pubs[id];if(!p||p.sugV===SUGV)continue;
+  const sg=sugere(p.texto,p.tribunal,p.tipoDoc);if(!p.sug)p.sug=sg;else{p.sug.tipo=sg.tipo;p.sug.relevante=sg.relevante}p.sugV=SUGV;n++}
+  if(n)grava();return n}
+function sugere(texto,tribunal,tipoDoc){
   const t=(texto||'').toLowerCase(),trt=/^TRT/i.test(tribunal||'');
   const m=t.match(/prazo\s+(?:comum\s+|sucessivo\s+)?de\s+(\d{1,3})\s*(?:\([^)]{1,30}\)\s*)?dias?(\s*(?:úteis|uteis|corridos))?/);
   let regra=null;
   const ordem=trt?[...C.regras.filter(r=>r.ramo==='Trabalhista'),...C.regras.filter(r=>r.ramo!=='Trabalhista')]:C.regras.filter(r=>r.ramo!=='Trabalhista');
+  const tipoAto=classificaAto(t,tipoDoc);
   for(const r of ordem){if(!r.chave||r.chave==='*')continue;
+    if(r.id==='r2'&&tipoAto!=='Sentença')continue;   /* Apelação só quando o ato é mesmo uma sentença (não basta citar a palavra) */
     const ks=r.chave.toLowerCase().split('|').map(s=>s.trim()).filter(Boolean);
     if(ks.some(k=>k.startsWith('#trt')?(trt&&t.includes(k.slice(4).trim())):t.includes(k))){regra=r;break}}
   if(!regra)regra=C.regras.find(r=>r.chave==='*')||REGRAS_PADRAO[REGRAS_PADRAO.length-1];
   let s={ato:regra.ato,dias:regra.dias,uteis:regra.uteis,fund:regra.fund,origem:'regra: '+regra.ato};
   if(m){s.dias=+m[1];s.uteis=!/corridos/.test(m[2]||'');s.fund='prazo fixado no próprio ato';s.origem='prazo escrito na publicação ("'+m[0].slice(0,40)+'")';if(regra.chave==='*')s.ato='Manifestação'}
-  const tipo=/senten[çc]a|julgo (?:im)?procedente|julgo parcialmente/.test(t)?'Sentença':/acórdão|acordam/.test(t)?'Acórdão':/audi[êe]ncia/.test(t)?'Audiência':/despacho|intime-se|intimem-se/.test(t)?'Despacho':'Ato';
-  const relevante=['Sentença','Acórdão','Audiência'].includes(tipo);
+  const tipo=tipoAto;
+  const relevante=['Sentença','Acórdão','Audiência','Decisão'].includes(tipo);
   const au=t.match(/audi[êe]ncia[^.]{0,120}?(\d{2})\/(\d{2})\/(\d{4})(?:[^\d]{1,20}(\d{1,2})[:h](\d{2}))?/);
   const audiencia=au?{data:`${au[3]}-${au[2]}-${au[1]}`,hora:au[4]?z(au[4])+':'+au[5]:''}:null;
   return{...s,tipo,relevante,audiencia}}
@@ -191,8 +211,8 @@ async function capturar(op={}){
   for(const oab of C.oabs){
     try{const it=await buscaOab(oab,ini,fim,op.progresso);total+=it.length;
       for(const p of it){const id=String(p.id||p.hash);if(D.pubs[id])continue;
-        const texto=limpaTexto(p.texto);const sg=sugere(texto,p.siglaTribunal);
-        D.pubs[id]={id,disp:p.data_disponibilizacao,pub:publicacaoDe(p.data_disponibilizacao),tribunal:p.siglaTribunal,tipoCom:p.tipoComunicacao,orgao:decodifica(p.nomeOrgao),classe:decodifica(p.nomeClasse||'').toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()),cnj:p.numeroprocessocommascara||p.numero_processo,tipoDoc:p.tipoDocumento,link:p.link,texto,dest:(p.destinatarios||[]).map(d=>({nome:decodifica(d.nome),polo:d.polo})),advs:(p.destinatarioadvogados||[]).map(a=>a.advogado?{nome:decodifica(a.advogado.nome),oab:a.advogado.numero_oab+'/'+a.advogado.uf_oab}:null).filter(Boolean),oab:oab.num+'/'+oab.uf,status:'pendente',sug:sg,chegou:new Date().toISOString()};
+        const texto=limpaTexto(p.texto);const sg=sugere(texto,p.siglaTribunal,p.tipoDocumento);
+        D.pubs[id]={sugV:SUGV,id,disp:p.data_disponibilizacao,pub:publicacaoDe(p.data_disponibilizacao),tribunal:p.siglaTribunal,tipoCom:p.tipoComunicacao,orgao:decodifica(p.nomeOrgao),classe:decodifica(p.nomeClasse||'').toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()),cnj:p.numeroprocessocommascara||p.numero_processo,tipoDoc:p.tipoDocumento,link:p.link,texto,dest:(p.destinatarios||[]).map(d=>({nome:decodifica(d.nome),polo:d.polo})),advs:(p.destinatarioadvogados||[]).map(a=>a.advogado?{nome:decodifica(a.advogado.nome),oab:a.advogado.numero_oab+'/'+a.advogado.uf_oab}:null).filter(Boolean),oab:oab.num+'/'+oab.uf,status:'pendente',sug:sg,chegou:new Date().toISOString()};
         novas++;
         const cnj=D.pubs[id].cnj;if(cnj&&!D.procs[cnj])D.procs[cnj]={cnj,tribunal:p.siglaTribunal,classe:D.pubs[id].classe,orgao:decodifica(p.nomeOrgao),status:'carteira',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:null,obs:''};
         if(cnj&&D.procs[cnj]){const pr=D.procs[cnj];if(!pr.ultimaPub||pr.ultimaPub<p.data_disponibilizacao)pr.ultimaPub=p.data_disponibilizacao}
@@ -256,18 +276,15 @@ async function zapEnviar(tel,txt){const ph=soNum(tel);if(!ph)throw new Error('Cl
 /* Demonstração: publicações, processos e prazos FICTÍCIOS (a demo não consulta o DJEN) */
 async function semeiaDemo(clientes){
   if(!DEMO||D.demoSemeado||Object.keys(D.pubs).length||D.prazos.length)return false;
-  const h=new Date(),dia=n=>iso(mais(h,n)),cl=clientes||[],F=i=>typeof i==='string'?cl.find(c=>c.nome===i):cl[i],cid=i=>F(i)?F(i).id:null,nm=i=>F(i)?F(i).nome:'Parte autora';
+  const h=new Date(),dia=n=>iso(mais(h,n)),cl=clientes||[],cid=i=>cl[i]?cl[i].id:null,nm=i=>cl[i]?cl[i].nome:'Parte autora';
   const P=[
-   {n:'5001234-56.2026.8.09.0123',t:'TJGO',cls:'Procedimento Do Juizado Especial Cível',org:'1ª Vara Cível de Piracanjuba',d:-1,txt:'Vistos. Julgo procedente o pedido formulado na inicial para condenar a requerida ao pagamento de indenização. Intimem-se as partes da sentença.',i:'Simone Cardoso Ferraz',tc:'Intimação'},
-   {n:'5002345-67.2026.4.01.3500',t:'TRF1',cls:'Procedimento Comum Cível',org:'2ª Vara Federal Cível da SJGO',d:-3,txt:'Cite-se o INSS para, querendo, apresentar contestação no prazo de 30 (trinta) dias.',i:'Ana Clara Souza Prado',tc:'Citação'},
-   {n:'5003456-78.2026.8.09.0123',t:'TJGO',cls:'Cumprimento De Sentença',org:'Vara de Família e Sucessões de Piracanjuba',d:-2,txt:'Designo audiência de conciliação para o dia '+dia(6).split('-').reverse().join('/')+', às 14:30 horas. Intimem-se.',i:'Fábio Nogueira Prado',tc:'Intimação'},
-   {n:'5004567-89.2026.8.09.0123',t:'TJGO',cls:'Mandado De Segurança Cível',org:'Vara da Fazenda Pública de Piracanjuba',d:0,txt:'Intime-se o impetrante para manifestar-se sobre as informações prestadas pela autoridade coatora.',i:'Marcos Vinícius Teles',tc:'Intimação'},
-   {n:'0010456-12.2026.5.18.0101',t:'TRT18',cls:'Ação Trabalhista - Rito Sumaríssimo',org:'Vara do Trabalho de Itumbiara',d:-1,txt:'Designo audiência una para o dia '+dia(8).split('-').reverse().join('/')+', às 09:20 horas. Notifiquem-se as partes.',i:'Josiane Barbosa Lopes',tc:'Notificação'},
-   {n:'5005678-90.2026.8.09.0123',t:'TJGO',cls:'Ação Penal - Procedimento Ordinário',org:'Vara Criminal de Piracanjuba',d:-2,txt:'Recebo a denúncia. Cite-se o acusado para apresentar resposta à acusação no prazo de 10 (dez) dias.',i:'Wesley Araújo Santos',tc:'Citação'},
-   {n:'5006789-01.2026.8.09.0123',t:'TJGO',cls:'Procedimento Comum Cível',org:'2ª Vara Cível de Piracanjuba',d:-1,txt:'Intime-se a parte autora para apresentar réplica à contestação no prazo de 15 (quinze) dias.',i:'Neusa Aparecida Lima',tc:'Intimação'}];
+   {n:'5001234-56.2026.8.09.0123',t:'TJGO',cls:'Procedimento Do Juizado Especial Cível',org:'1ª Vara Cível de Piracanjuba',d:-1,txt:'Vistos. Julgo procedente o pedido formulado na inicial para condenar a requerida ao pagamento de indenização. Intimem-se as partes da sentença.',i:0,tc:'Intimação'},
+   {n:'5002345-67.2026.4.01.3500',t:'TRF1',cls:'Procedimento Comum Cível',org:'2ª Vara Federal Cível da SJGO',d:-3,txt:'Cite-se o INSS para, querendo, apresentar contestação no prazo de 30 (trinta) dias.',i:1,tc:'Citação'},
+   {n:'5003456-78.2026.8.09.0123',t:'TJGO',cls:'Cumprimento De Sentença',org:'Vara de Família e Sucessões de Piracanjuba',d:-2,txt:'Designo audiência de conciliação para o dia '+dia(6).split('-').reverse().join('/')+', às 14:30 horas. Intimem-se.',i:2,tc:'Intimação'},
+   {n:'5004567-89.2026.8.09.0123',t:'TJGO',cls:'Mandado De Segurança Cível',org:'Vara da Fazenda Pública de Piracanjuba',d:0,txt:'Intime-se o impetrante para manifestar-se sobre as informações prestadas pela autoridade coatora.',i:3,tc:'Intimação'}];
   /* a demo tem duas OAB fictícias para mostrar a visão "Ver por OAB" (a 2ª publicação consta nas duas) */
   if(!C.oabs.some(o=>o.num==='99999'))C.oabs.push({num:'99999',uf:'GO',nome:'Colega Exemplo'});
-  const OABD=[['73211/GO'],['73211/GO','99999/GO'],['99999/GO'],['99999/GO'],['73211/GO'],['73211/GO'],['73211/GO']],NOMES={'73211/GO':'André Locatelli','99999/GO':'Colega Exemplo'};
+  const OABD=[['73211/GO'],['73211/GO','99999/GO'],['99999/GO'],['99999/GO']],NOMES={'73211/GO':'André Locatelli','99999/GO':'Colega Exemplo'};
   P.forEach((x,k)=>{const id='demo'+k,disp=dia(x.d),sg=sugere(x.txt,x.t);
     D.pubs[id]={id,disp,pub:publicacaoDe(disp),tribunal:x.t,tipoCom:x.tc,orgao:x.org,classe:x.cls,cnj:x.n,tipoDoc:'Intimação',link:'',texto:x.txt,dest:[{nome:nm(x.i),polo:'A'}],advs:OABD[k].map(o=>({nome:NOMES[o],oab:o})),oab:OABD[k][0],status:'pendente',sug:sg,chegou:new Date().toISOString()};
     D.procs[x.n]={cnj:x.n,tribunal:x.t,classe:x.cls,orgao:x.org,status:'carteira',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:cid(x.i),obs:'',ultimaPub:disp}});
@@ -287,8 +304,8 @@ async function semeiaDemo(clientes){
    {id:'wa3',de:'64999990004',nome:nm(P[3].i),txt:'Posso mandar por aqui os documentos que faltam?',em:ha(60*20),respondida:false},
    {id:'wa4',de:'64999990001',nome:nm(P[0].i),txt:'Obrigada, doutor! Recebi o documento.',em:ha(60*30),respondida:true}];
   D.ultimaCaptura=new Date().toISOString();D.demoSemeado=true;grava();return true}
-if(!COF)try{corrigeEntidades()}catch(e){}
-window.NUCLEO={decodifica,corrigeEntidades,get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
+if(!COF)try{corrigeEntidades();reclassifica()}catch(e){}
+window.NUCLEO={sugere,classificaAto,reclassifica,decodifica,corrigeEntidades,get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
   calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,
   capturar,limpaOabsRemovidas,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,zapConectado,zapSemResposta,zapRecebe,zapRespondida,
   cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
