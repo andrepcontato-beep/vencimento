@@ -11,6 +11,8 @@
 
 export const MODELO_PADRAO = 'anthropic/claude-sonnet-5.5';
 export const MODELOS_PADRAO = ['anthropic/claude-sonnet-5.5', 'anthropic/claude-fable-5.2'];
+/* Agente de IA de cada cliente: padrão gratuito (a NVIDIA registra o que for enviado — o site bloqueia dados pessoais nesse modo) */
+export const MODELO_AGENTE_PADRAO = 'nvidia/nemotron-3-ultra-550b-a55b:free';
 
 export const SISTEMA = 'Você extrai dados de documentos brasileiros (RG, CNH, certidões, comprovantes de endereço). ' +
   'Responda SOMENTE com um objeto JSON válido, sem texto antes ou depois. Use null quando o campo não estiver visível ou legível; nunca invente nem complete de memória. ' +
@@ -182,8 +184,9 @@ async function chat({ b, email, env, fetchFn, modelos, padrao }) {
   if (total > 24000) return resp(413, { ok: false, erro: 'Conversa longa demais. Limpe a conversa e tente de novo.' });
   const ctx = b.contexto == null ? '' : b.contexto;
   if (typeof ctx !== 'string' || ctx.length > 6000) return resp(400, { ok: false, erro: 'Contexto inválido.' });
-  const modelo = b.modelo && modelos.includes(b.modelo) ? b.modelo : padrao;
-  if (!modelos.includes(modelo)) return resp(400, { ok: false, erro: 'Modelo não permitido.' });
+  const agente = env.IA_MODELO_AGENTE || MODELO_AGENTE_PADRAO, permitidos = modelos.includes(agente) ? modelos : [...modelos, agente];
+  const modelo = b.modelo && permitidos.includes(b.modelo) ? b.modelo : agente;
+  if (!permitidos.includes(modelo)) return resp(400, { ok: false, erro: 'Modelo não permitido.' });
   if (!limite(String(email).toLowerCase(), +env.IA_LIMITE_HORA || 60)) return resp(429, { ok: false, erro: 'Limite de usos por hora atingido. Tente mais tarde.' });
   const corpo = {
     model: modelo, temperature: 0.3, max_tokens: 1500,
