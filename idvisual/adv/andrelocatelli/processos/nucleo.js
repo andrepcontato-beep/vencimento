@@ -160,9 +160,12 @@ function classificaAto(t,tipoDoc){
   if(/despacho|intime-se|intimem-se|cite-se|cumpra-se|vista (?:ao|à)|manifeste-se/.test(t))return 'Despacho';
   return 'Ato'}
 /* publicações já gravadas: refaz só o tipo/relevância com a regra atual (a antiga marcava "Sentença" por qualquer menção à palavra) */
-const SUGV=3;
+const SUGV=4;
 function reclassifica(){let n=0;for(const id in D.pubs){const p=D.pubs[id];if(!p||p.sugV===SUGV)continue;
-  const sg=sugere(p.texto,p.tribunal,p.tipoDoc);if(!p.sug)p.sug=sg;else{p.sug.tipo=sg.tipo;p.sug.relevante=sg.relevante;p.sug.semPrazo=sg.semPrazo}p.sugV=SUGV;n++}
+  const sg=sugere(p.texto,p.tribunal,p.tipoDoc);if(!p.sug)p.sug=sg;else{p.sug.tipo=sg.tipo;p.sug.relevante=sg.relevante;p.sug.semPrazo=sg.semPrazo}
+  /* prazo já lançado antes da correção, a partir de publicação sem prazo escrito (ex.: 5 dias de palpite): fica marcado como ESTIMADO até o usuário informar a data do tribunal */
+  if(p.sug.semPrazo&&p.prazoId){const z=D.prazos.find(x=>x.id===p.prazoId);if(z&&!z.fatalManual&&['a aprovar','aprovado'].includes(z.status))z.estimado=true}
+  p.sugV=SUGV;n++}
   if(n)grava();return n}
 function sugere(texto,tribunal,tipoDoc){
   const t=(texto||'').toLowerCase(),trt=/^TRT/i.test(tribunal||'');

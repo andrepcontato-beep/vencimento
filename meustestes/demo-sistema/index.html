@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>try{if(localStorage.getItem('ui.desk')==='1')document.querySelector('meta[name=viewport]').setAttribute('content','width=1280')}catch(e){}</script><link rel="stylesheet" href="shell-pal.css?v=202612220201"><script src="shell-pal.js?v=202612220201"></script><script src="olho.js?v=202612220201"></script>
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>try{if(localStorage.getItem('ui.desk')==='1')document.querySelector('meta[name=viewport]').setAttribute('content','width=1280')}catch(e){}</script><link rel="stylesheet" href="shell-pal.css?v=202612220214"><script src="shell-pal.js?v=202612220214"></script><script src="olho.js?v=202612220214"></script>
 <title>Sistema para Advocacia · Demonstração</title>
 <meta name="claude:search" content="Demonstração de um sistema de gestão para escritório de advocacia: painel com agenda, prazos, audiências e casos parados, pastas de clientes, financeiro, modelos de documentos, certidões, processos com publicações do DJEN, ferramentas de PDF e editor de site do escritório. Todos os dados são fictícios e ficam só no navegador de quem abre.">
 <style>
@@ -156,7 +156,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 .gh{display:flex;gap:6px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;cursor:pointer;color:var(--ouro2);font-weight:700;padding:8px 4px 5px;margin-top:6px}
 .gh.g1{text-transform:uppercase;letter-spacing:.05em;font-size:12px}.gh.g2{font-size:12px;padding-left:14px;color:var(--mut);margin-top:2px;border-bottom-style:dashed}
 .gh i{margin-left:auto;font-style:normal;background:var(--sel);color:var(--ouro2);border-radius:10px;padding:0 8px;font-size:11px}.gh .gs{width:12px;color:var(--mut)}
-</style><link rel="stylesheet" href="shell-v3.css?v=202612220201"></head><script>try{if(true){try{sessionStorage.setItem("demo","1")}catch(e){}document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
+</style><link rel="stylesheet" href="shell-v3.css?v=202612220214"></head><script>try{if(true){try{sessionStorage.setItem("demo","1")}catch(e){}document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
 <body>
 
 <section id="login" hidden>
@@ -330,20 +330,20 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="gerador/ocr/tesseract.min.js"></script>
 <script src="gerador/ocr/pdf.min.js"></script>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="gerador/sexo.js?v=202612220201"></script>
-<script src="gerador/extrair.js?v=202612220201"></script>
-<script src="cofre/cofre.js?v=202612220201"></script>
-<script src="casos/casos.js?v=202612220201"></script>
-<script src="cofre/supabase-config.js?v=202612220201"></script>
-<script src="cofre/sync.js?v=202612220201"></script>
-<script src="ia/ia.js?v=202612220201"></script>
-<script src="clientes/marcas.js?v=202612220201"></script>
+<script src="gerador/sexo.js?v=202612220214"></script>
+<script src="gerador/extrair.js?v=202612220214"></script>
+<script src="cofre/cofre.js?v=202612220214"></script>
+<script src="casos/casos.js?v=202612220214"></script>
+<script src="cofre/supabase-config.js?v=202612220214"></script>
+<script src="cofre/sync.js?v=202612220214"></script>
+<script src="ia/ia.js?v=202612220214"></script>
+<script src="clientes/marcas.js?v=202612220214"></script>
 <script>window.SHELL=true</script>
-<script src="clientes/clientes.js?v=202612220201"></script>
-<script src="clientes/slide.js?v=202612220201"></script>
+<script src="clientes/clientes.js?v=202612220214"></script>
+<script src="clientes/slide.js?v=202612220214"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="processos/nucleo.js?v=202612220201"></script>
-<script src="shell.js?v=202612220201"></script>
-<script src="shell-v3.js?v=202612220201"></script>
+<script src="processos/nucleo.js?v=202612220214"></script>
+<script src="shell.js?v=202612220214"></script>
+<script src="shell-v3.js?v=202612220214"></script>
 </body></html>
