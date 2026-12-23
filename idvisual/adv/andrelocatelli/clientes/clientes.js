@@ -872,7 +872,7 @@ $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();els
 
 /* ---- ligação com a casca (index.html) ---- */
 const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.ir('clientes')}catch(e){}};
-window.CLI={atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,base:()=>({V:visiveis(),sel,zapDe,mkDe,matsDe,MAT_NOME,atualDe,honTotal,procAgenda,procSug,procParados,procCli,lembAtivos,notasAg,dppLista,agendaPassada,avisosDpp,estLemb,ehEvento,diasAte,somaDias,FINAIS,fmtCpf,primeiroNome,zapAgenda,brDia,isoD,isoDe,inad:inadimplentes(visiveis())}),lembResp,dppResp,novo:()=>novoFluxo(),entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+window.CLI={atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,base:()=>({V:visiveis(),sel,zapDe,mkDe,matsDe,matDe,MAT_NOME,atualDe,honTotal,procAgenda,procSug,procParados,procCli,lembAtivos,notasAg,dppLista,agendaPassada,avisosDpp,estLemb,ehEvento,diasAte,somaDias,FINAIS,fmtCpf,primeiroNome,zapAgenda,brDia,isoD,isoDe,inad:inadimplentes(visiveis())}),lembResp,dppResp,novo:()=>novoFluxo(),entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();

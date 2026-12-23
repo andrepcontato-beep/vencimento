@@ -102,7 +102,11 @@ window.DEMO_SEED=async function(){
    void FN}
   await COFRE.salvarAvulsos([{id:id(),v:350,d:d(-2),o:'Consulta avulsa — cliente fictício'},{id:id(),v:200,d:d(-9),o:'Elaboração de requerimento'}]);
   /* despesas fictícias (Financeiro): custas, cartório, deslocamento… — só na demonstração */
+  await COFRE.salvarPessoal([
+    {id:'pf1',t:'e',d:d(-8),o:'Retirada do escritório',v:900,cat:'Retirada do escritório',ret:'rt1'},{id:'pf2',t:'e',d:d(-40),o:'Aluguel de sala',v:650,cat:'Aluguel recebido'},
+    {id:'pf3',t:'s',d:d(-3),o:'Mercado',v:312.4,cat:'Mercado e casa',f:'Cartão'},{id:'pf4',t:'s',d:d(-6),o:'Escola',v:280,cat:'Família e escola',f:'Boleto'},{id:'pf5',t:'s',d:d(-35),o:'Combustível',v:180,cat:'Transporte',f:'Pix'}]);
   await COFRE.salvarDespesas([
+    {id:'rt1',d:d(-8),o:'Retirada para o pessoal',v:900,cat:'Retirada',ret:'rt1'},
     {id:id(),d:d(-3),o:'Deslocamento — audiência em Goiânia',v:140,cat:'Deslocamento'},
     {id:id(),d:d(-6),o:'Custas da apelação',v:320,cat:'Custas judiciais',cid:C[1].id},
     {id:id(),d:d(-12),o:'Certidões e autenticações',v:88,cat:'Cartório e certidões'},

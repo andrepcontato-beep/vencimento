@@ -109,6 +109,9 @@ const COFRE={
   /* despesas do escritório (custas, cartório, deslocamento…): registro especial 'sys-despesas' (criptografado, sincroniza e entra no backup) */
   async despesas(){const x=await get('clientes','sys-despesas');if(!x||x.apagado)return[];try{return(await decifraJSON(x)).itens||[]}catch(e){return[]}},
   async salvarDespesas(itens){await put('clientes',{id:'sys-despesas',u:Date.now(),...await cifraJSON({id:'sys-despesas',itens})});avisa()},
+  /* financeiro pessoal do titular, separado do escritório: registro especial 'sys-pessoal' (criptografado, sincroniza e entra no backup). Item: {id,t:'e' entrada|'s' gasto,d,o,v,cat,f,ret} */
+  async pessoal(){const x=await get('clientes','sys-pessoal');if(!x||x.apagado)return[];try{return(await decifraJSON(x)).itens||[]}catch(e){return[]}},
+  async salvarPessoal(itens){await put('clientes',{id:'sys-pessoal',u:Date.now(),...await cifraJSON({id:'sys-pessoal',itens})});avisa()},
   /* Processos & DJEN + configurações do escritório: registro especial 'sys-processos' (criptografado, sincroniza e entra no backup como os clientes) */
   async processos(){const x=await get('clientes','sys-processos');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
   async salvarProcessos(o){await put('clientes',{id:'sys-processos',u:Date.now(),...await cifraJSON({id:'sys-processos',D:o.D,C:o.C})});avisa()},

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612230113"><script src="shell-pal.js?v=202612230113"></script><script src="hscroll.js?v=202612230113" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612230153"><script src="shell-pal.js?v=202612230153"></script><script src="hscroll.js?v=202612230153" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Financeiro · André Locatelli</title>
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e;--ok:#2e7d32;--on:#fff;--hdr:#1f1d16;--hdrtx:#e8e3d3;--tint:rgba(198,162,83,.14);--sh:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);--c-red:#b3261e;--c-redbg:#fdecea;--c-ok:#2e7d32;--c-okbg:#e8f4e5;--c-warn:#8a6b22;--c-warnbg:#f8efd2}
@@ -28,6 +28,9 @@ button{font:inherit;cursor:pointer}
 .cobr{max-width:760px;margin:6px auto 0;padding:26px;text-align:left}.cobr .ci{width:46px;height:46px;border-radius:14px;background:var(--sel);color:var(--ouro);display:grid;place-items:center;margin-bottom:12px}.cobr .ci svg{width:26px;height:26px}
 .cobr h2{margin:0 0 6px;font-size:21px;text-transform:none;letter-spacing:-.01em}.cobr p{margin:0 0 10px;color:var(--mut);font-size:14px;line-height:1.5}
 .cobr .ex{display:grid;gap:8px;margin:14px 0 4px}.cobr .ex div{border:1px dashed var(--bd);border-radius:12px;padding:10px 14px;font-size:13.5px;color:var(--tx)}.cobr .ex b{display:block;margin-bottom:2px}
+.amb{display:inline-flex;margin:0 0 14px}.amb button{padding:9px 18px;font-size:14.5px}@media(max-width:560px){.amb{display:flex}.amb button{flex:1;text-align:center;padding:10px 6px}}
+.tot{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}.tot th,.tot td{padding:10px 6px;border-top:1px solid var(--bd);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.tot tr:first-child th{border-top:0;color:var(--mut);font-size:13px}.tot th:first-child{text-align:left;font-weight:600;padding-left:0}.tot td:last-child,.tot tr:first-child th:last-child{font-weight:800;color:var(--tx)}.tot tr:last-child :is(th,td){font-weight:800}@media(max-width:560px){.tot{font-size:13px}.tot th,.tot td{padding:9px 3px}.amb button{font-size:13px;padding:10px 3px;white-space:normal}}
+.pl.ret{background:var(--tint);color:var(--ouro2);border-color:transparent}
 .novo{position:relative}
 .menu{position:absolute;right:0;top:calc(100% + 6px);z-index:20;background:var(--card);border:1px solid var(--bd);border-radius:12px;box-shadow:0 14px 40px rgba(0,0,0,.25);padding:6px;min-width:250px}
 .menu button{all:unset;cursor:pointer;display:flex;gap:10px;align-items:flex-start;width:100%;box-sizing:border-box;padding:9px 10px;border-radius:9px}
@@ -98,7 +101,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60}.toast.on{opacity:1}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g21,.g3{grid-template-columns:1fr}}
 @media(max-width:560px){.kpis{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.ph h1{font-size:22px}.ph .sub{display:block;margin:4px 0 0}.tb input[type=search]{margin-left:0;width:100%}}
-</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612230113"></script></head>
+</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612230153"></script></head>
 <body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
@@ -117,14 +120,18 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 </section>
 
 <div id="app" hidden>
+ <div class="seg amb" id="amb" role="group" aria-label="De quem é o dinheiro"><button type="button" data-m="tot" aria-pressed="false">Resumo total</button><button type="button" data-m="pj" aria-pressed="true">Escritório</button><button type="button" data-m="pf" aria-pressed="false">Pessoal</button></div>
  <div class="ph">
   <div><h1>Financeiro<span class="sub" id="faixa"></span></h1></div><span class="esp"></span>
   <div class="seg" id="per" role="group" aria-label="Período"><button type="button" data-p="1">Este mês</button><button type="button" data-p="3">3 meses</button><button type="button" data-p="6">6 meses</button><button type="button" data-p="12">12 meses</button></div>
   <div class="novo"><button class="btn" id="bNovo" aria-haspopup="menu" aria-expanded="false">+ Novo ▾</button>
    <div class="menu" id="mNovo" role="menu" hidden>
-    <button type="button" role="menuitem" data-n="rec"><i>↙</i><span><b>Recebimento</b><small>um cliente pagou honorários</small></span></button>
-    <button type="button" role="menuitem" data-n="av"><i>+</i><span><b>Entrada avulsa</b><small>consulta, serviço sem pasta de cliente</small></span></button>
-    <button type="button" role="menuitem" data-n="desp"><i>↗</i><span><b>Despesa</b><small>custas, cartório, deslocamento…</small></span></button>
+    <button type="button" role="menuitem" data-n="rec" data-so="pj"><i>↙</i><span><b>Recebimento</b><small>um cliente pagou honorários</small></span></button>
+    <button type="button" role="menuitem" data-n="av" data-so="pj"><i>+</i><span><b>Entrada avulsa</b><small>consulta, serviço sem pasta de cliente</small></span></button>
+    <button type="button" role="menuitem" data-n="desp" data-so="pj"><i>↗</i><span><b>Despesa</b><small>custas, cartório, deslocamento…</small></span></button>
+    <button type="button" role="menuitem" data-n="pe" data-so="pf"><i>+</i><span><b>Entrada pessoal</b><small>dinheiro seu que não veio do escritório</small></span></button>
+    <button type="button" role="menuitem" data-n="ps" data-so="pf"><i>↗</i><span><b>Gasto pessoal</b><small>casa, família, saúde, lazer…</small></span></button>
+    <button type="button" role="menuitem" data-n="ret" data-so="ret"><i>⇄</i><span><b>Retirada</b><small>passa dinheiro do escritório para você</small></span></button>
    </div></div>
  </div>
 
@@ -132,14 +139,15 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
  <div id="vGeral">
  <div class="kpis" id="kpis"></div>
 
+ <div class="card" id="cdTot" style="margin-bottom:14px" hidden></div>
  <div class="g21">
   <div class="card" id="cdGraf"><h2><span id="grT">Entradas e saídas por mês</span><span class="leg" id="grLeg"><span><i style="background:var(--hdr)"></i>Recebido</span><span><i style="background:var(--ouro)"></i>Despesas</span></span></span></h2><div class="chart" id="chart"></div></div>
-  <div class="card"><h2>Recebido por cliente<span class="esp"></span><small style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--mut)">no período</small></h2><div id="rkRec"></div></div>
+  <div class="card"><h2><span id="tRec">Recebido por cliente</span><span class="esp"></span><small style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--mut)">no período</small></h2><div id="rkRec"></div></div>
  </div>
  <div class="g3">
-  <div class="card"><h2>A receber por cliente</h2><div id="rkAr"></div></div>
-  <div class="card"><h2>Despesas por categoria</h2><div id="rkDe"></div></div>
-  <div class="card"><h2>Recebido por forma</h2><div id="rkFo"></div></div>
+  <div class="card" id="cdAr"><h2>A receber por cliente</h2><div id="rkAr"></div></div>
+  <div class="card"><h2 id="tDe">Despesas por categoria</h2><div id="rkDe"></div></div>
+  <div class="card" id="cdFo"><h2 id="tFo">Recebido por forma</h2><div id="rkFo"></div></div>
  </div>
 
  <div class="card">
@@ -148,7 +156,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
   <div class="tw"><table class="l" id="tab"></table></div>
   <div class="pg" id="pg"></div>
  </div>
- <p class="rod">Recebido = pagamentos registrados em cada cliente (card “Honorários”) + entradas avulsas. A receber = honorários combinados − recebido (o mesmo cálculo do Painel). As despesas são lançadas aqui em “+ Novo”.</p>
+ <p class="rod" id="rod">Recebido = pagamentos registrados em cada cliente (card “Honorários”) + entradas avulsas. A receber = honorários combinados − recebido (o mesmo cálculo do Painel). As despesas são lançadas aqui em “+ Novo”.</p>
  </div>
  <section id="vCob" hidden>
   <div class="card cobr">
@@ -163,7 +171,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612230113"></script>
+<script src="cofre/cofre.js?v=202612230153"></script>
 <script>
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const brlK=v=>{v=Number(v||0);const a=Math.abs(v);if(a<1000)return brl(v);const k=a/1000,t=(k>=100?Math.round(k):Math.round(k*10)/10).toString().replace('.',',');return (v<0?'-':'')+'R$ '+t+' mil'};
@@ -175,7 +183,12 @@ const CATS=['Custas judiciais','Cartório e certidões','Deslocamento','Correios
 const FORMAS=['Pix','Dinheiro','Boleto','Transferência','Cartão','Outro'];
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)};
 const hon=c=>{try{return window.parent.CLI.honTotal(c)}catch(e){return Number((c.honorarios||{}).valor)||0}};
-let CL=[],R=[],D=[],AR=[],AV=[],DE=[];
+let RT=[],CL=[],R=[],D=[],AR=[],AV=[],DE=[];
+const CATP=['Moradia','Mercado e casa','Família e escola','Saúde','Transporte','Lazer','Impostos e taxas','Assinaturas','Outros'],CATE=['Aluguel recebido','Outro trabalho','Venda','Presente ou ajuda','Rendimento','Outras'];
+let PE=[],amb='pj';try{amb=sessionStorage.getItem('fin.amb')||'pj'}catch(e){}
+/* opções de ⚙ → O que aparece */
+const opOn=k=>{try{return !((JSON.parse(localStorage.getItem('sis.op')||'{}').off)||[]).includes(k)}catch(e){return true}};
+const valeAmb=m=>!opOn('finpf')?'pj':m==='pf'?'pf':m==='tot'&&opOn('fintot')?'tot':'pj';amb=valeAmb(amb);
 let per=3,filtro='tudo',busca='',pag=0,conf=null;
 try{per=Number(sessionStorage.getItem('fin.per'))||3}catch(e){}
 if(![1,3,6,12].includes(per))per=3;
@@ -184,9 +197,11 @@ const hojeISO=()=>iso(new Date());
 const inicio=n=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()-(n-1),1))};
 
 async function carrega(){
-  CL=await COFRE.listar();AV=await COFRE.avulsos();DE=await COFRE.despesas();
+  CL=await COFRE.listar();AV=await COFRE.avulsos();DE=await COFRE.despesas();PE=await COFRE.pessoal();
   const nm=Object.fromEntries(CL.map(c=>[c.id,c.nome||'(sem nome)']));
   R=[];D=[];AR=[];
+  if(amb==='pf'){for(const x of PE){const v=Number(x.v)||0;if(!/^\d{4}-\d{2}-\d{2}$/.test(x.d||'')||!v)continue;const e=x.t==='e';
+    (e?R:D).push({k:'x:'+x.id,t:e?'rec':'desp',d:x.d,v,titulo:x.o||(e?'(entrada)':'(gasto)'),sub:(x.cat||'Outros')+(x.f?' · '+x.f:''),nome:'',forma:x.f||'',cat:x.cat||'Outros',pes:x.id,ret:x.ret||''})}return}
   for(const c of CL){
     const P=(c.honorarios&&c.honorarios.pagamentos)||[];let pago=0;
     for(const x of P){const v=Number(x.v)||0;pago+=v;if(!/^\d{4}-\d{2}-\d{2}$/.test(x.d||'')||!v)continue;
@@ -195,9 +210,16 @@ async function carrega(){
       if(saldo>0.004)AR.push({k:'r:'+c.id,t:'ar',d:'',v:saldo,titulo:'Honorários a receber',sub:'combinado '+brl(tot)+' · recebido '+brl(pago),nome:c.nome||'(sem nome)',cid:c.id})}}
   for(const a of AV){const v=Number(a.v)||0;if(/^\d{4}-\d{2}-\d{2}$/.test(a.d||'')&&v)R.push({k:'a:'+a.id,t:'rec',d:a.d,v,titulo:a.o||'(avulso)',sub:'Entrada avulsa',nome:'',av:a.id,forma:''})}
   for(const x of DE){const v=Number(x.v)||0;if(!/^\d{4}-\d{2}-\d{2}$/.test(x.d||'')||!v)continue;
-    D.push({k:'d:'+x.id,t:'desp',d:x.d,v,titulo:x.o||'(despesa)',sub:x.cat||'Outras',nome:x.cid&&nm[x.cid]?nm[x.cid]:'',cid:x.cid||null,des:x.id,cat:x.cat||'Outras'})}
+    D.push({k:'d:'+x.id,t:'desp',d:x.d,v,titulo:x.o||'(despesa)',sub:x.cat||'Outras',nome:x.cid&&nm[x.cid]?nm[x.cid]:'',cid:x.cid||null,des:x.id,cat:x.cat||'Outras',ret:x.ret||''})}
+  /* retirada não é despesa do escritório: fica à parte e não derruba o resultado */
+  RT=D.filter(x=>x.ret);D=D.filter(x=>!x.ret);
+  /* resumo total: junta os dois lados; a retirada só troca de bolso, então fica fora da soma */
+  if(amb==='tot'){[...R,...D].forEach(x=>{x.lado='Escritório';x.org=x.t==='rec'?(x.cid?'Escritório: honorários':'Escritório: entradas avulsas'):x.cat;x.sub='Escritório · '+x.sub});
+    for(const x of PE){const v=Number(x.v)||0;if(x.ret||!v||!/^\d{4}-\d{2}-\d{2}$/.test(x.d||''))continue;const e=x.t==='e',c=x.cat||'Outros';
+      (e?R:D).push({k:'x:'+x.id,t:e?'rec':'desp',d:x.d,v,titulo:x.o||(e?'(entrada)':'(gasto)'),sub:'Pessoal · '+c,nome:'',forma:x.f||'',cat:c,org:'Pessoal: '+c.toLowerCase(),lado:'Pessoal'})}}
   AR.sort((a,b)=>b.v-a.v);
 }
+let ROD='';
 const soma=(l,f)=>l.reduce((a,x)=>a+(f?f(x):x.v),0);
 const emPer=l=>{const i=inicio(per);return l.filter(x=>x.d>=i)};
 function agrupa(l,chave){const m=new Map();for(const x of l){const k=chave(x);m.set(k,(m.get(k)||0)+x.v)}return[...m.entries()].filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1])}
@@ -216,35 +238,53 @@ function desenha(){
    '<button class="kpi" data-f="receber"><span class="l"><i>$</i>A receber</span><b>'+brlK(arT)+'</b><small>'+AR.length+(AR.length===1?' cliente com saldo em aberto':' clientes com saldo em aberto')+'</small></button>'+
    '<button class="kpi" data-f="despesa"><span class="l"><i>↘</i>Despesas do mês</span><b>'+brlK(desM)+'</b><small>'+nDM+(nDM===1?' lançamento':' lançamentos')+'</small></button>'+
    '<button class="kpi '+(res>=0?'ok':'neg')+'" data-f="tudo"><span class="l"><i>=</i>Resultado do mês</span><b>'+brlK(res)+'</b><small>recebido − despesas</small></button>';
+  const tot=amb==='tot',pf=amb==='pf',ld=(l,q)=>soma(l.filter(x=>x.lado===q)),rtM=soma((pf?R:RT).filter(x=>x.ret&&x.d.startsWith(mes)));
+  if(pf)$('#kpis').innerHTML=
+   '<button class="kpi esc" data-f="recebido"><span class="l"><i>↗</i>Entrou no mês</span><b>'+brlK(recM)+'</b><small>na sua conta pessoal</small></button>'+
+   '<button class="kpi" data-f="recebido"><span class="l"><i>⇄</i>Veio do escritório</span><b>'+brlK(rtM)+'</b><small>retiradas do mês</small></button>'+
+   '<button class="kpi" data-f="despesa"><span class="l"><i>↘</i>Gastos do mês</span><b>'+brlK(desM)+'</b><small>'+nDM+(nDM===1?' lançamento':' lançamentos')+'</small></button>'+
+   '<button class="kpi '+(res>=0?'ok':'neg')+'" data-f="tudo"><span class="l"><i>=</i>Sobrou no mês</span><b>'+brlK(res)+'</b><small>entrou − gastou</small></button>';
+  else if(tot){const m=l=>l.filter(x=>x.d.startsWith(mes)),k=$('#kpis').children,sm=l=>'escritório '+brlK(ld(m(l),'Escritório'))+' · pessoal '+brlK(ld(m(l),'Pessoal'));
+    k[0].querySelector('.l').lastChild.textContent='Entrou no mês';k[0].querySelector('small').textContent=sm(R);k[2].querySelector('.l').lastChild.textContent='Saiu no mês';k[2].querySelector('small').textContent=sm(D);k[3].querySelector('.l').lastChild.textContent='Sobrou no mês';k[3].querySelector('small').textContent='somando os dois lados';
+    const rr=emPer(R),dd=emPer(D),rt=soma(emPer(RT)),a=ld(rr,'Escritório'),b=ld(rr,'Pessoal'),c=ld(dd,'Escritório'),d=ld(dd,'Pessoal'),L=(n,x,y,z)=>'<tr><th>'+n+'</th><td>'+x+'</td><td>'+y+'</td><td>'+z+'</td></tr>';
+    $('#cdTot').innerHTML='<h2>Panorama do período</h2><table class="tot"><tr><th></th><th>Escritório</th><th>Pessoal</th><th>Total</th></tr>'+L('Entrou',brlK(a),brlK(b),brlK(a+b))+L('Saiu',brlK(c),brlK(d),brlK(c+d))+L('Retirada',rt?'− '+brlK(rt):'–',rt?'+ '+brlK(rt):'–','–')+L('Ficou',brlK(a-c-rt),brlK(b-d+rt),brlK(a+b-c-d))+'</table>'}
+  else if(rtM)$('#kpis').lastElementChild.querySelector('small').textContent='recebido − despesas · você retirou '+brl(rtM);
+  document.querySelectorAll('#amb button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===amb)));
+  document.querySelectorAll('#mNovo [data-so]').forEach(b=>b.hidden=b.dataset.so==='ret'?!opOn('finpf'):!tot&&b.dataset.so!==amb);
+  $('#amb').hidden=!opOn('finpf');$('#amb [data-m=tot]').hidden=!opOn('fintot');$('#cdTot').hidden=!tot;$('#cdFo').hidden=tot;
+  $('#vtab').hidden=pf||tot;$('#cdAr').hidden=pf;$('#cdAr').parentNode.style.gridTemplateColumns=(pf||tot)&&innerWidth>1000?'1fr 1fr':'';
+  $('#tRec').textContent=pf||tot?'Entradas por origem':'Recebido por cliente';$('#tDe').textContent=tot?'Para onde foi':pf?'Gastos por categoria':'Despesas por categoria';$('#tFo').textContent=pf?'Gastos por forma':'Recebido por forma';
+  $('#grLeg').innerHTML='<span><i style="background:var(--hdr)"></i>'+(pf||tot?'Entrou':'Recebido')+'</span><span><i style="background:var(--ouro)"></i>'+(tot?'Saiu':pf?'Gastou':'Despesas')+'</span>';
+  ROD=ROD||$('#rod').textContent;$('#rod').textContent=tot?'Junta o escritório e o pessoal. A retirada só passa de um bolso para o outro, então não entra na soma. Para corrigir ou apagar um lançamento, use as abas Escritório e Pessoal.':pf?'Só o seu dinheiro. Nada daqui entra nas contas do escritório nem no Painel. A retirada aparece nos dois lados: sai do escritório e entra aqui.':ROD+' As retiradas para o pessoal não contam como despesa.';
   /* gráfico: no mínimo 6 meses para a comparação fazer sentido */
   const n=Math.max(per,6),hoje=new Date(),ms=[];for(let i=n-1;i>=0;i--)ms.push(new Date(hoje.getFullYear(),hoje.getMonth()-i,1));
   const vr=ms.map(d=>soma(R.filter(x=>x.d.startsWith(chv(d))))),vd=ms.map(d=>soma(D.filter(x=>x.d.startsWith(chv(d))))),mx=Math.max(...vr,...vd,1);
   $('#chart').innerHTML=ms.map((d,i)=>'<div class="mes'+(chv(d)===mes?' on':'')+'"><div class="hs" title="'+esc(cap(d.toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))+' — recebido '+brl(vr[i])+' · despesas '+brl(vd[i]))+'"><div class="r" style="height:'+(vr[i]?Math.max(2,vr[i]/mx*100):0)+'%">'+(vr[i]&&n<=8?'<em>'+brlK(vr[i])+'</em>':'')+'</div><div class="d" style="height:'+(vd[i]?Math.max(2,vd[i]/mx*100):0)+'%"></div></div><label>'+d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+(n>6||d.getMonth()===0?'/'+String(d.getFullYear()).slice(2):'')+'</label></div>').join('');
   const Rp=emPer(R),Dp=emPer(D);
-  $('#rkRec').innerHTML=rank(agrupa(Rp,x=>x.nome||'Entradas avulsas'),'','Nenhum recebimento no período.');
+  $('#rkRec').innerHTML=rank(agrupa(Rp,x=>tot?x.org:pf?x.cat:x.nome||'Entradas avulsas'),'',pf?'Nenhuma entrada no período.':'Nenhum recebimento no período.');
   $('#rkAr').innerHTML=rank(AR.map(x=>[x.nome,x.v]),'red','Nada a receber. Tudo em dia.');
-  $('#rkDe').innerHTML=rank(agrupa(Dp,x=>x.cat),'am','Nenhuma despesa no período.');
-  $('#rkFo').innerHTML=rank(agrupa(Rp,formaDe),'','Nenhum recebimento no período.');
+  $('#rkDe').innerHTML=rank(agrupa(Dp,x=>tot?x.org:x.cat),'am',pf?'Nenhum gasto no período.':'Nenhuma despesa no período.');
+  $('#rkFo').innerHTML=rank(agrupa(pf?Dp:Rp,formaDe),'',pf?'Nenhum gasto no período.':'Nenhum recebimento no período.');
   lista()}
 const formaDe=x=>{const f=(x.forma||'').trim();if(!f)return 'Não informada';const k=FORMAS.find(F=>f.toLowerCase().startsWith(F.toLowerCase().slice(0,3)));return k||'Outro'};
 function movs(){
-  const i0=inicio(per),L=[...R.filter(x=>x.d>=i0),...D.filter(x=>x.d>=i0)].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(a.k<b.k?-1:1));
+  const i0=inicio(per),L=[...R.filter(x=>x.d>=i0),...D.filter(x=>x.d>=i0),...(amb==='pj'?RT.filter(x=>x.d>=i0):[])].sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:(a.k<b.k?-1:1));
   return [...L,...AR]}
-const passa=(m,f)=>f==='tudo'||(f==='receber'&&m.t==='ar')||(f==='recebido'&&m.t==='rec')||(f==='despesa'&&m.t==='desp');
+const passa=(m,f)=>f==='tudo'||(f==='receber'&&m.t==='ar')||(f==='recebido'&&m.t==='rec')||(f==='despesa'&&m.t==='desp'&&!m.ret)||(f==='retirada'&&!!m.ret);
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function visiveis(){const ts=norm(busca).split(/\s+/).filter(Boolean);return movs().filter(m=>passa(m,filtro)&&(!ts.length||ts.every(t=>norm(m.titulo+' '+m.sub+' '+m.nome).includes(t))))}
 function lista(){
   const all=movs(),cnt=f=>all.filter(m=>passa(m,f)).length;
-  $('#chips').innerHTML=[['tudo','Tudo'],['receber','A receber'],['recebido','Recebido'],['despesa','Despesas']].map(c=>'<button type="button" class="chip" data-f="'+c[0]+'" aria-pressed="'+(filtro===c[0])+'">'+c[1]+'<small>'+cnt(c[0])+'</small></button>').join('');
+  $('#chips').innerHTML=(amb==='tot'?[['tudo','Tudo'],['receber','A receber'],['recebido','Entradas'],['despesa','Saídas']]:amb==='pf'?[['tudo','Tudo'],['recebido','Entradas'],['despesa','Gastos'],['retirada','Retiradas']]:[['tudo','Tudo'],['receber','A receber'],['recebido','Recebido'],['despesa','Despesas'],['retirada','Retiradas']]).map(c=>'<button type="button" class="chip" data-f="'+c[0]+'" aria-pressed="'+(filtro===c[0])+'">'+c[1]+'<small>'+cnt(c[0])+'</small></button>').join('');
   const V=visiveis(),np=Math.max(1,Math.ceil(V.length/POR));if(pag>=np)pag=np-1;
   const P=V.slice(pag*POR,pag*POR+POR);
   $('#tab').innerHTML=P.length?'<thead><tr><th>Data</th><th>Lançamento</th><th>Cliente</th><th>Situação</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody>'+P.map(m=>{
-    const pl=m.t==='rec'?'<span class="pl ok">Recebido</span>':m.t==='ar'?'<span class="pl warn">A receber</span>':'<span class="pl red">Despesa</span>';
+    const pf=amb==='pf'||m.lado==='Pessoal',pl=m.ret?'<span class="pl ret">Retirada</span>':pf?(m.t==='rec'?'<span class="pl ok">Entrou</span>':'<span class="pl red">Gasto</span>'):m.t==='rec'?'<span class="pl ok">Recebido</span>':m.t==='ar'?'<span class="pl warn">A receber</span>':'<span class="pl red">Despesa</span>';
     const val=m.t==='rec'?'<td class="v p">+ '+brl(m.v)+'</td>':m.t==='desp'?'<td class="v n">− '+brl(m.v)+'</td>':'<td class="v">'+brl(m.v)+'</td>';
     let ac='';
     if(m.t==='ar')ac='<button class="btn mini" data-a="receber" data-c="'+esc(m.cid)+'">Receber</button>';
     else if(conf===m.k)ac='<span class="cf">Remover? <button class="btn mini" data-a="sim" data-k="'+esc(m.k)+'">Sim</button><button class="btn sec mini" data-a="nao">Não</button></span>';
-    else if(m.av||m.des)ac='<button class="x" data-a="rm" data-k="'+esc(m.k)+'" aria-label="Remover lançamento" title="Remover">×</button>';
+    else if(amb!=='tot'&&(m.av||m.des||m.pes))ac=(m.ret||m.cid||!opOn('finpf')?'':'<button class="lk" data-a="mv" data-k="'+esc(m.k)+'" style="font-size:12.5px;margin-right:8px">'+(pf?'É do escritório':'É pessoal')+'</button>')+'<button class="x" data-a="rm" data-k="'+esc(m.k)+'" aria-label="Remover lançamento" title="Remover">×</button>';
     else if(m.cid)ac='<button class="lk" data-a="abrir" data-c="'+esc(m.cid)+'">Abrir pasta</button>';
     return '<tr><td class="dt">'+dBR(m.d)+'</td><td class="nm"><b>'+esc(m.titulo)+'</b><small>'+esc(m.sub)+'</small></td><td>'+(m.nome?(m.cid?'<button class="lk" data-a="abrir" data-c="'+esc(m.cid)+'">'+esc(m.nome)+'</button>':esc(m.nome)):'<span style="color:var(--mut)">—</span>')+'</td><td>'+pl+'</td>'+val+'<td class="ac">'+ac+'</td></tr>'}).join('')+'</tbody>'
    :'<tbody><tr><td class="vz" style="text-align:center;padding:26px 10px">Nada aqui. Use “+ Novo” para lançar um recebimento, uma entrada avulsa ou uma despesa.</td></tr></tbody>';
@@ -262,7 +302,7 @@ function modal(titulo,sub,campos,ok,salvar){
     try{const msg=await salvar(f);fecha();await carrega();desenha();toast(msg)}catch(er){$('#me').textContent=er.message||'Não foi possível salvar.';b.disabled=false}};
   document.body.appendChild(ov);trazParaTela(ov.querySelector('form'));const p=ov.querySelector('input:not([type=date]),select');if(p)setTimeout(()=>p.focus({preventScroll:true}),30)}
 /* dentro do sistema (iframe de altura fixa), o formulário é centralizado no iframe, que começa abaixo do menu: rola a página-mãe até ele ficar inteiro na tela */
-function trazParaTela(el){try{const fe=window.frameElement;if(!fe||!el)return;const P=window.parent,pr=fe.getBoundingClientRect(),r=el.getBoundingClientRect(),top=pr.top+r.top,bot=pr.top+r.bottom,vh=P.innerHeight;let dy=0;if(bot>vh-16)dy=bot-vh+16;if(top-dy<16)dy=Math.max(0,top-16);if(dy)P.scrollBy({top:dy,behavior:'auto'})}catch(e){}}
+function trazParaTela(el){try{const fe=window.frameElement;if(!fe||!el)return;const P=window.parent,pr=fe.getBoundingClientRect(),r=el.getBoundingClientRect(),top=pr.top+r.top,bot=pr.top+r.bottom,db=P.document.getElementById('demoBar'),vh=P.innerHeight-(db&&P.document.documentElement.classList.contains('demo')?db.offsetHeight:0);let dy=0;if(bot>vh-16)dy=bot-vh+16;if(top-dy<16)dy=Math.max(0,top-16);if(dy)P.scrollBy({top:dy,behavior:'auto'})}catch(e){}}
 const optCli=(sel)=>'<option value="">Escolha o cliente…</option>'+CL.filter(c=>!c.excluido).map(c=>'<option value="'+esc(c.id)+'"'+(c.id===sel?' selected':'')+'>'+esc(c.nome||'(sem nome)')+'</option>').join('');
 const campoValor=()=>'<label for="fv">Valor (R$)</label><input id="fv" name="v" inputmode="decimal" placeholder="0,00" autocomplete="off">';
 const campoData=()=>'<label for="fd">Data</label><input id="fd" name="d" type="date" value="'+hojeISO()+'">';
@@ -285,29 +325,53 @@ function fDesp(){
    'Lançar despesa',async f=>{const o=f.o.value.trim(),v=numBR(f.v.value),d=f.d.value;exige(o,'Descreva a despesa.');exige(v>0,'Informe o valor.');exige(d,'Informe a data.');
      const x={id:COFRE.uid(),d,o,v,cat:f.k.value};if(f.c.value)x.cid=f.c.value;await COFRE.salvarDespesas([...await COFRE.despesas(),x]);return 'Despesa lançada.'})}
 
+/* ---- pessoal ---- */
+const opt=l=>l.map(c=>'<option>'+c+'</option>').join('');
+function fPes(t){const e=t==='e';
+  modal(e?'Entrada pessoal':'Gasto pessoal',e?'Dinheiro seu que não veio do escritório.':'Fica só na aba Pessoal; não entra nas contas do escritório.',
+   '<label for="fo">Descrição</label><input id="fo" name="o" placeholder="'+(e?'ex.: aluguel de sala':'ex.: mercado')+'" autocomplete="off"><div class="g2"><div>'+campoValor()+'</div><div>'+campoData()+'</div></div><label for="fk">Categoria</label><select id="fk" name="k">'+opt(e?CATE:CATP)+'</select><label for="ff">Forma</label><select id="ff" name="f">'+opt(FORMAS)+'</select>',
+   e?'Lançar entrada':'Lançar gasto',async f=>{const o=f.o.value.trim(),v=numBR(f.v.value),d=f.d.value;exige(o,'Escreva a descrição.');exige(v>0,'Informe o valor.');exige(d,'Informe a data.');
+     await COFRE.salvarPessoal([...await COFRE.pessoal(),{id:COFRE.uid(),t,d,o,v,cat:f.k.value,f:f.f.value}]);return e?'Entrada lançada.':'Gasto lançado.'})}
+function fRet(){
+  modal('Retirada','Sai do escritório e entra no seu pessoal, num lançamento só.',
+   '<div class="g2"><div>'+campoValor()+'</div><div>'+campoData()+'</div></div><label for="fo">Observação (opcional)</label><input id="fo" name="o" placeholder="ex.: pró-labore de dezembro" autocomplete="off">',
+   'Registrar retirada',async f=>{const v=numBR(f.v.value),d=f.d.value,o=f.o.value.trim(),ret=COFRE.uid();exige(v>0,'Informe o valor.');exige(d,'Informe a data.');
+     await COFRE.salvarDespesas([...await COFRE.despesas(),{id:COFRE.uid(),d,o:o||'Retirada para o pessoal',v,cat:'Retirada',ret}]);
+     await COFRE.salvarPessoal([...await COFRE.pessoal(),{id:COFRE.uid(),t:'e',d,o:o||'Retirada do escritório',v,cat:'Retirada do escritório',ret}]);return 'Retirada registrada nos dois lados.'})}
+/* lançamento que estava do lado errado: muda de lado sem digitar de novo */
+async function troca(k){const id=k.slice(2),t=k[0],av=await COFRE.avulsos(),de=await COFRE.despesas(),pe=await COFRE.pessoal();
+  if(t==='x'){const x=pe.find(y=>y.id===id);if(!x||x.ret)return;if(x.t==='e')await COFRE.salvarAvulsos([...av,{id:x.id,d:x.d,o:x.o,v:x.v}]);else await COFRE.salvarDespesas([...de,{id:x.id,d:x.d,o:x.o,v:x.v,cat:CATS.includes(x.cat)?x.cat:'Outras'}]);await COFRE.salvarPessoal(pe.filter(y=>y.id!==id));return 'Passou para o Escritório.'}
+  const l=t==='a'?av:de,x=l.find(y=>y.id===id);if(!x||x.ret)return;await COFRE.salvarPessoal([...pe,{id:x.id,t:t==='a'?'e':'s',d:x.d,o:x.o,v:x.v,cat:t==='a'?'Outras':'Outros'}]);
+  if(t==='a')await COFRE.salvarAvulsos(l.filter(y=>y.id!==id));else await COFRE.salvarDespesas(l.filter(y=>y.id!==id));return 'Passou para o Pessoal.'}
+async function mudaAmb(m){amb=valeAmb(m);try{sessionStorage.setItem('fin.amb',amb)}catch(e){}filtro='tudo';busca='';$('#q').value='';pag=0;conf=null;await carrega();desenha()}
+
 /* ---- eventos ---- */
 function csv(){
   const V=visiveis(),q=t=>'"'+String(t==null?'':t).replace(/"/g,'""')+'"',L=[['Data','Tipo','Lançamento','Detalhe','Cliente','Situação','Valor (R$)']];
   V.forEach(m=>L.push([dBR(m.d),m.t==='rec'?'Recebimento':m.t==='desp'?'Despesa':'A receber',m.titulo,m.sub,m.nome,m.t==='rec'?'Recebido':m.t==='desp'?'Despesa':'A receber',((m.t==='desp'?-1:1)*m.v).toFixed(2).replace('.',',')]));
-  const b=new Blob(['﻿'+L.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='financeiro-'+hojeISO()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Exportado: '+V.length+' linhas.')}
+  const b=new Blob(['﻿'+L.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='financeiro-'+({pf:'pessoal',tot:'total'}[amb]||'escritorio')+'-'+hojeISO()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Exportado: '+V.length+' linhas.')}
 function abrePasta(id){try{if(window.parent!==window&&window.parent.SHELLAPI){window.parent.SHELLAPI.ir('clientes');window.parent.CLI.abre(id);return}}catch(e){}location.href='index.html#clientes'}
 async function entra(){
   $('#trava').hidden=true;$('#barraCofre').hidden=false;$('#app').hidden=false;
   const ob=$('#bOlhoF');if(ob){const pinta=()=>{const on=window.OLHO&&OLHO.ligado();ob.textContent=on?'🙈':'👁';ob.title=on?'Dados ocultos — clique para mostrar':'Dados visíveis — clique para ocultar'};pinta();ob.onclick=()=>{if(window.OLHO)OLHO.toggle();pinta()};if(window.OLHO)OLHO.onChange(pinta)}
   $('#bLockF').onclick=()=>{COFRE.bloquear();location.reload()};
+  $('#amb').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===amb)return;if(b.dataset.m!=='pj')$('#vtab [data-a=geral]').click();mudaAmb(b.dataset.m)};
   $('#per').onclick=e=>{const b=e.target.closest('button');if(!b)return;per=Number(b.dataset.p);try{sessionStorage.setItem('fin.per',per)}catch(x){}pag=0;desenha()};
   $('#kpis').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;pag=0;lista();$('#tab').scrollIntoView({block:'nearest',behavior:'smooth'})}};
   $('#chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;pag=0;conf=null;lista()}};
   $('#q').oninput=e=>{busca=e.target.value;pag=0;lista()};
   $('#bCsv').onclick=csv;
   const nv=$('#mNovo'),fechaNv=()=>{nv.hidden=true;$('#bNovo').setAttribute('aria-expanded','false')};
-  $('#bNovo').onclick=e=>{e.stopPropagation();nv.hidden=!nv.hidden;$('#bNovo').setAttribute('aria-expanded',String(!nv.hidden));if(!nv.hidden)nv.querySelector('button').focus()};
-  nv.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;fechaNv();({rec:()=>fRec(),av:fAv,desp:fDesp})[b.dataset.n]()};
+  $('#bNovo').onclick=e=>{e.stopPropagation();nv.hidden=!nv.hidden;$('#bNovo').setAttribute('aria-expanded',String(!nv.hidden));if(!nv.hidden)nv.querySelector('button:not([hidden])').focus()};
+  nv.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;fechaNv();({rec:()=>fRec(),av:fAv,desp:fDesp,pe:()=>fPes('e'),ps:()=>fPes('s'),ret:fRet})[b.dataset.n]()};
   document.addEventListener('click',e=>{if(!nv.hidden&&!e.target.closest('.novo'))fechaNv()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nv.hidden){fechaNv();$('#bNovo').focus()}});
   const tabAct=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-    if(a==='receber')fRec(b.dataset.c);else if(a==='abrir')abrePasta(b.dataset.c);else if(a==='rm'){conf=b.dataset.k;lista()}else if(a==='nao'){conf=null;lista()}
+    if(a==='receber')fRec(b.dataset.c);else if(a==='abrir')abrePasta(b.dataset.c);else if(a==='mv'){const t=await troca(b.dataset.k);await carrega();desenha();if(t){toast(t);refrescaPai()}}else if(a==='rm'){conf=b.dataset.k;lista()}else if(a==='nao'){conf=null;lista()}
     else if(a==='sim'){const k=b.dataset.k;conf=null;
+      /* a retirada existe dos dois lados: apagar um apaga o outro */
+      const rt=[...RT,...R,...D].find(m=>m.k===k&&m.ret);
+      if(rt){await COFRE.salvarDespesas((await COFRE.despesas()).filter(x=>x.ret!==rt.ret));await COFRE.salvarPessoal((await COFRE.pessoal()).filter(x=>x.ret!==rt.ret))}else if(k.startsWith('x:'))await COFRE.salvarPessoal((await COFRE.pessoal()).filter(x=>x.id!==k.slice(2)));else
       if(k.startsWith('a:'))await COFRE.salvarAvulsos((await COFRE.avulsos()).filter(x=>x.id!==k.slice(2)));
       else if(k.startsWith('d:'))await COFRE.salvarDespesas((await COFRE.despesas()).filter(x=>x.id!==k.slice(2)));
       await carrega();desenha();toast('Lançamento removido.')}
@@ -328,7 +392,7 @@ async function entra(){
 (function(){const B=[].slice.call(document.querySelectorAll('#vtab button'));
  function aba(a){a=a==='cob'?'cob':'geral';B.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.a===a))});$('#vGeral').hidden=a!=='geral';$('#vCob').hidden=a!=='cob';$('#per').hidden=a!=='geral'}
  B.forEach(function(b){b.onclick=function(){aba(b.dataset.a)}});$('#cobVolta').onclick=function(){aba('geral')};
- window.addEventListener('message',function(e){if(e.data&&e.data.loc==='fin.aba')aba(e.data.a)});
- try{const a=sessionStorage.getItem('fin.aba');if(a){sessionStorage.removeItem('fin.aba');aba(a)}}catch(e){}})();
+ window.addEventListener('message',function(e){if(e.data&&e.data.loc==='fin.aba'){if(amb!=='pj')mudaAmb('pj');aba(e.data.a)}if(e.data&&e.data.loc==='sis.op'&&COFRE.aberto())mudaAmb(amb)});
+ try{const a=sessionStorage.getItem('fin.aba');if(a){sessionStorage.removeItem('fin.aba');amb='pj';aba(a)}}catch(e){}})();
 </script>
 </body></html>
