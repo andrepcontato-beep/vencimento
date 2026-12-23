@@ -214,10 +214,10 @@ function procSug(){
   const N=window.NUCLEO,r={sug:[],venc:[],semPrazo:0,novas:0};if(!N||!N.D)return r;const hj=isoD(new Date());
   Object.values(N.D.pubs).forEach(b=>{
     if(b.status!=='pendente')return;r.novas++;
-    const s=b.sug;if(!s||!(s.dias>0))return;
-    if(s.semPrazo||/prazo geral/i.test(s.origem||'')){r.semPrazo++;return}
-    let f='';try{f=N.calcula(b.pub||b.disp,s.dias,s.uteis).fatal}catch(e){return}
-    (f<hj?r.venc:r.sug).push({k:'sug',d:f,t:'Prazo sugerido: '+s.ato,cnj:b.cnj,cli:procCli(b.cnj,b),sit:'sug',pubId:b.id})});
+    let L;try{L=N.leitura(b)}catch(e){return}if(!L.dias)return;
+    if(!L.firme){r.semPrazo++;return}
+    const f=L.fatal;
+    (f<hj?r.venc:r.sug).push({k:'sug',d:f,t:'Prazo sugerido: '+L.acao,cnj:b.cnj,cli:procCli(b.cnj,b),sit:'sug',pubId:b.id})});
   r.sug.sort((a,b)=>a.d.localeCompare(b.d));return r}
 /* prazos e audiências do módulo Processos (NUCLEO) para o Painel e o calendário; op.sug inclui os prazos sugeridos pelo DJEN */
 function procAgenda(op){
