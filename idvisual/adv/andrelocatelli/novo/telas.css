@@ -1,0 +1,16 @@
+/* Telas embutidas na versão nova: cantos, espaços e leitura. Nenhuma função muda. O Financeiro fica como sempre foi. */
+html[data-ver=nova].emb main{max-width:1500px;padding:2px 2px 24px}
+html[data-ver=nova] body{background:transparent}
+html[data-ver=nova] .card{border-radius:20px;border-color:transparent;box-shadow:none}
+html[data-ver=nova] :is(input[type=text],input[type=search],input[type=date],select,textarea){border-radius:12px;min-height:42px}
+/* Processos */
+html[data-ver=nova].t-proc .rod{display:none}
+html[data-ver=nova].t-proc #abas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:2px;background:color-mix(in srgb,var(--mut) 17%,var(--bg));border-radius:16px;padding:3px}
+html[data-ver=nova].t-proc #abas button{border:0;background:none;color:var(--mut);height:42px;border-radius:13px;flex:1 0 auto;padding:0 13px;font-size:14px}html[data-ver=nova].t-proc #abas button.on{background:var(--card);color:var(--tx)}html[data-ver=nova].t-proc #abas .on .n{background:var(--red);color:#fff}
+html[data-ver=nova].t-proc #abas [data-a=hoje]{display:none}html[data-ver=nova].t-proc #abas [data-a=pubs]{order:1}html[data-ver=nova].t-proc #abas [data-a=prazos]{order:2}html[data-ver=nova].t-proc #abas [data-a=procs]{order:3}html[data-ver=nova].t-proc #abas [data-a=cart]{order:4}html[data-ver=nova].t-proc #abas [data-a=rel]{order:5}
+html[data-ver=nova].t-proc #oabDica{display:none}html[data-ver=nova].t-proc #oabBar{background:none;padding:0;margin-bottom:10px}html[data-ver=nova].t-proc #oabChips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}html[data-ver=nova].t-proc #oabChips button{flex:none}
+html[data-ver=nova].t-proc .qd .qi{width:auto;height:42px;padding:0 14px;border-radius:21px;border:0;font-weight:650;font-size:14px;background:var(--ouro);color:var(--on)}html[data-ver=nova].t-proc .qd .qi.x{background:color-mix(in srgb,var(--ouro) 17%,var(--card));color:var(--tx)}html[data-ver=nova].t-proc .qd .qi svg{display:none}html[data-ver=nova].t-proc .qd .qi::after{content:"Marcar"}html[data-ver=nova].t-proc .qd .qi.x::after{content:"Descartar"}html[data-ver=nova].t-proc .qd th.c{font-size:0}
+html[data-ver=nova].t-proc .qd .lim{font-size:18px}
+@media(max-width:760px){html[data-ver=nova].t-proc main{padding-bottom:16px}html[data-ver=nova].t-proc .qd .lim{font-size:25px;letter-spacing:-.02em}html[data-ver=nova].t-proc .qd td.d4{grid-row:1}html[data-ver=nova].t-proc .qd td.d4,html[data-ver=nova].t-proc .qd td.d1{grid-column:1/-1}html[data-ver=nova].t-proc .qd td.d5{grid-column:1;justify-self:stretch;margin-top:8px}html[data-ver=nova].t-proc .qd td.d6{grid-column:2/-1;margin-top:8px}html[data-ver=nova].t-proc .qd td.d5 .qi{width:100%;height:46px}html[data-ver=nova].t-proc .qd td.d6 .qi{height:46px}html[data-ver=nova].t-proc .qd tr.l{padding:15px}html[data-ver=nova].t-proc #a-pubs>.card:first-child select{flex:1}}
+/* Escritório */
+html[data-ver=nova].t-esc main{padding-top:0}

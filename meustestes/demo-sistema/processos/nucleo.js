@@ -66,7 +66,12 @@ let D=ler(KD,vazio), C=ler(KC,cfgPadrao);
 const completa=()=>{const p=cfgPadrao();for(const k in p)if(C[k]===undefined)C[k]=p[k];for(const k in BOT_PADRAO)if(C.bot[k]===undefined)C.bot[k]=BOT_PADRAO[k];for(const k in AVISOS_PADRAO)if(C.avisos[k]===undefined)C.avisos[k]=AVISOS_PADRAO[k]};completa();
 const ouvintes=[];
 let COF=false,tCof=null;
-async function gravaCofre(){try{await window.COFRE.salvarProcessos({D,C})}catch(e){console.warn('Processos: não gravou no cofre',e)}}
+const EU=uid();let canal=null;try{canal=new BroadcastChannel('loc.processos'+(DEMO?'.demo':''))}catch(e){}
+if(canal)canal.onmessage=async e=>{if(!COF||!e.data||e.data.de===EU||tCof)return;
+  /* não redesenha enquanto a pessoa digita */
+  const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.nodeName)&&a.type!=='checkbox'){a.addEventListener('blur',()=>setTimeout(()=>{if(!tCof)recarrega()},50),{once:true});return}
+  await recarrega()};
+async function gravaCofre(){tCof=null;try{await window.COFRE.salvarProcessos({D,C});if(canal)canal.postMessage({de:EU})}catch(e){console.warn('Processos: não gravou no cofre',e)}}
 function grava(){
   if(COF){clearTimeout(tCof);tCof=setTimeout(gravaCofre,600)}
   else{try{localStorage.setItem(KD,JSON.stringify(D));localStorage.setItem(KC,JSON.stringify(C))}catch(e){alert('Não consegui salvar: '+e.message)}}

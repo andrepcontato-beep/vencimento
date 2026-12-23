@@ -4,6 +4,10 @@ window.MARCAS={
   "nome": "Gestante",
   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"24\" fill=\"#F4A6C0\"/><circle cx=\"21\" cy=\"10.5\" r=\"4.3\" fill=\"#fff\"/><path fill=\"#fff\" d=\"M16.2 18.2c.5-1.7 2-2.7 3.8-2.7h3.2c2 0 3.4 1.1 4 2.8 3.2 1 5.3 3.6 5.3 7 0 2.6-1.3 4.7-3.3 5.8V33h-3.5l-.4 8.5h-4l.4-8.5h-3.7l.9-8.2c-1.6-1.6-2.9-3.8-2.7-6.6z\"/></svg>"
  },
+ "gestante_rural": {
+  "nome": "Maternidade rural",
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"24\" fill=\"#F4A6C0\"/><path fill=\"#fff\" d=\"M16.72 11.1h8.56a4.3 4.3 0 1 1-8.56 0z\"/><path fill=\"#fff\" d=\"M17 6.7c.3-2.9 1.6-4.3 2.7-4.3.6 0 .9.3 1.3.3s.7-.3 1.3-.3c1.100 0 2.400 1.400 2.700 4.300 2.500.3 4.500.9 4.500 1.700 0 .9-3.800 1.600-8.500 1.600s-8.500-.7-8.500-1.600c0-.8 2-1.400 4.500-1.700z\"/><path fill=\"none\" stroke=\"#F4A6C0\" stroke-width=\".9\" d=\"M17.200 6.500c2.300.7 5.300.7 7.600 0\"/><path fill=\"#fff\" d=\"M16.2 18.2c.5-1.7 2-2.7 3.8-2.7h3.2c2 0 3.4 1.1 4 2.8 3.2 1 5.3 3.6 5.3 7 0 2.6-1.3 4.7-3.3 5.8V33h-3.500l-.4 8.500h-4l.4-8.500h-3.700l.9-8.200c-1.600-1.600-2.900-3.800-2.700-6.600z\"/></svg>"
+ },
  "idoso": {
   "nome": "Idoso",
   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"24\" fill=\"#0EA5E9\"/><circle cx=\"26\" cy=\"10.5\" r=\"4.3\" fill=\"#fff\"/><g fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"3.8\"><path d=\"M24 19l-5.5 5.5\"/><path d=\"M24 19l2 9.5\"/><path d=\"M26 28.5l-2.5 11.5\"/><path d=\"M26 28.5l4 11.5\"/><path d=\"M19 24.5l11 3.5\"/></g><path fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" d=\"M34 27v13.5\"/><path fill=\"none\" stroke=\"#fff\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2.2\" d=\"M30 27.5h4\"/></svg>"
@@ -39,6 +43,18 @@ window.MARCAS={
  "divorciado": {
   "nome": "Divórcio",
   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"23\" fill=\"#fff\" stroke=\"#D94452\" stroke-width=\"2\"/><image x=\"8\" y=\"8\" width=\"32\" height=\"32\" href=\"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAABIFBMVEUAAADYQ1ECAADlR1YAAAAAAAAAAAAAAAAAAAAAAAC1OEQoDA+MLDVvIio3ERTFPUpIFhtYGyGbMDqkMz5hHiQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABY0jPKAAAAYHRSTlMA//v/jtGwcVAu//////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA7jZiKAAACMElEQVR42u1X2ZKEIAxULkVGnVH//1vXBAWExKPmabc2D05ZSbfQOWCq6t/+nrVKayGEVi3t0ab0RLNKJKYs62HwjcgsBKrc01B4Ax7XT904dnM/wJvGRVideKbewZsp8RDlXrWUsq7h2SHFymDhd5i9Bx4TUGgK39cA3kzKl48DfC9TT92XDLD+VxKEhksFz5R5kPuwi5bAS9gDKlswe4Y0n+vrJ8cvIIHF9deFyQ+wHxJIfaMB5oHA+/01qYK8ACQcPxB0tFQYEiiWAANsLLRcgVrOWIqa3QKooGIOCaEh2S0not+DiRJ0ZZB882kEdxdFWGNGZpcadRwphjEmklEKvuFlcJyKFyvY6o2osmwFtAZBhpau5kQDU7bLbg6ioBqKL6RZWAMWJtm8DGkdtJxMpzKk/cjl+qQnkLlKhiazBGxb2xL16A7TmSvY2NRvWRZ6NtFnSWtocF5mjimf7UaQtcBkEYmzqSoIBqwjW9YR4kV+rJUMvqFLATzeVlcMXBEx+I0hbdzQzYeFsficgZknEppQMEc8yOU2hjjRltv4jWE7IFGAdQPuiHdn+J0BbQAFsgKT9QU+YcC1Fl10ifcMQ1Kth7PtBt63xRBkPJyuA3e54RjC+e4H3k28Z3gfh8n4BL8xyHA+gq4S66q5e90MDLGaPk/w/mKIDKGeT+6XLAPOYbd31DN8ZMBMQE+rp9duYFh26a1pnl/c1dm9+JaZL/GeQX3198N8if+3X2M/7gcXEf4q2dwAAAAASUVORK5CYII=\"/></svg>"
+ },
+ "trabalho": {
+  "nome": "Trabalhista",
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"24\" fill=\"#475E8A\"/><path d=\"M19 17v-2.500a2.500 2.500 0 0 1 2.500-2.500h5a2.500 2.500 0 0 1 2.500 2.500V17\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\"/><rect x=\"10\" y=\"17\" width=\"28\" height=\"19\" rx=\"3.500\" fill=\"#fff\"/><path d=\"M10 26h10M28 26h10\" stroke=\"#475E8A\" stroke-width=\"2.600\"/><rect x=\"21\" y=\"23.500\" width=\"6\" height=\"5.500\" rx=\"1.500\" fill=\"#475E8A\"/></svg>"
+ },
+ "consumidor": {
+  "nome": "Consumidor",
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"24\" fill=\"#DD6B20\"/><path d=\"M13 18h22l-1.800 17.500a2.500 2.500 0 0 1-2.500 2.300H17.300a2.500 2.500 0 0 1-2.500-2.300z\" fill=\"#fff\"/><path d=\"M18.500 22v-6a5.500 5.500 0 0 1 11 0v6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3\" stroke-linecap=\"round\"/><path d=\"M18.500 22v-3.500M29.500 22v-3.500\" stroke=\"#DD6B20\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>"
+ },
+ "imovel": {
+  "nome": "Imobiliário",
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\"><circle cx=\"24\" cy=\"24\" r=\"24\" fill=\"#6B4FA0\"/><path d=\"M10.500 24L24 12l13.500 12\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.600\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14.500 24.500L24 16l9.500 8.500V36h-6.800v-7h-5.400v7h-6.800z\" fill=\"#fff\"/></svg>"
  }
 };
 /* O mesmo marcador aparece várias vezes na página (lista, cabeçalho do cliente, filtro, menu).

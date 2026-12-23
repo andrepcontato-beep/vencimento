@@ -30,4 +30,7 @@
     const a=app();if(a)new MutationObserver(()=>{if(!fone()){a.classList.remove('fdet','fvolta');const b=p.querySelector('.cl-voltar');if(b)b.remove()}}).observe(a,{attributes:true,attributeFilter:['hidden']});
     addEventListener('resize',()=>{if(!fone()){const a2=app();if(a2)a2.classList.remove('fdet','fvolta');const b=p.querySelector('.cl-voltar');if(b)b.remove()}})}
   liga();
+  /* aberto pela busca, pelo Painel ou por um aviso: no celular também desliza para a ficha */
+  window.CLSLIDE={abre,volta,fone};
+  if(window.CLI&&CLI.abre){const o=CLI.abre;CLI.abre=id=>{o(id);const a=app();if(a&&fone()&&!a.classList.contains('fdet'))abre()}}
 })();

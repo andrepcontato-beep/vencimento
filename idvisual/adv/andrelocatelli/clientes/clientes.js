@@ -118,7 +118,11 @@ const zapDe=c=>{let d=String((c.repr&&c.rep?c.rep.tel:c.tel)||'').replace(/\D/g,
 const IDOSO_ANOS=65;
 const idadeDe=c=>{const t=String(c.nasc||'').trim();let a,m,d,x;if(x=/^(\d{4})-(\d{2})-(\d{2})/.exec(t)){a=+x[1];m=+x[2];d=+x[3]}else if(x=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t)){d=+x[1];m=+x[2];a=+x[3]}else return null;const h=new Date();let i=h.getFullYear()-a;if(h.getMonth()+1<m||(h.getMonth()+1===m&&h.getDate()<d))i--;return i>=0&&i<130?i:null};
 const idosoAuto=c=>{const i=idadeDe(c);return i!==null&&i>=IDOSO_ANOS};
-const mkDe=c=>{const l=(c.marcas||[]).filter(k=>window.MARCAS&&MARCAS[k]);if(window.MARCAS&&MARCAS.idoso&&!l.includes('idoso')&&idosoAuto(c))l.push('idoso');return l};
+const mkDe=c=>{const l=(c.marcas||[]).filter(k=>window.MARCAS&&MARCAS[k]);if(window.MARCAS&&MARCAS.idoso&&!l.includes('idoso')&&idosoAuto(c))l.push('idoso');
+  /* salário-maternidade rural tem ícone próprio (grávida de chapéu): entra sozinho e substitui a dupla Gestante + Rural */
+  const mr=x=>/maternidade\s+rural/i.test(x),b=c.beneficios||[];
+  if(window.MARCAS&&MARCAS.gestante_rural&&b.some(mr)){const r=l.filter(k=>k!=='gestante'&&k!=='gestante_rural'&&!(k==='rural'&&!b.some(x=>/rural/i.test(x)&&!mr(x))));return ['gestante_rural',...r]}
+  return l};
 const mkTit=(c,k)=>k==='idoso'&&idosoAuto(c)&&!(c.marcas||[]).includes('idoso')?'Idoso — '+idadeDe(c)+' anos (automático, pela data de nascimento)':MARCAS[k].nome;
 const ZAP_SVG='<svg viewBox="0 0 24 24" width="14" height="14"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.5 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.3.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.8-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>';
 /* lista sem abas: 1º andamento (todo Protocolo junto), 2º ícone (tipo), 3º nome */
@@ -377,6 +381,7 @@ async function homeRender(){
   const linhaPz=x=>{const n=diasAte(x.d);return `<div class="hrow"${x.k==='sug'?' data-hproc="1" style="cursor:pointer" title="Revisar e lançar em Processos"':''}><span class="dot ${x.d<hj||n<=2?'d-r':'d-w'}"></span><div class="t"><b>${procTxt(x)}</b><small>${brDia(x.d)}${x.h?' '+x.h:''} · ${x.d<hj?'VENCIDO há '+(-n)+' dia(s)':n===0?'HOJE':'em '+n+' dia(s)'}${x.k==='prazo'&&!x.apr?' · a aprovar':''}${x.k==='sug'?' · sugerido pelo DJEN, ainda não lançado':''}</small></div></div>`};
   if($('#hPrazos'))$('#hPrazos').innerHTML=((PV.length||PP.length||PG.length)?[...PV,...PP,...PG].slice(0,15).map(linhaPz).join(''):(PS.novas&&!nota?'':'<div class="vazio" style="padding:10px">Nenhum prazo nos próximos 30 dias.'+(PS.novas?' Há '+PS.novas+' publicação(ões) do DJEN esperando revisão em Processos.':'')+'</div>'))+nota+((!PV.length&&!PP.length&&!PG.length&&!nota&&PS.novas)?'<div class="vazio" style="padding:10px">Há '+PS.novas+' publicação(ões) do DJEN esperando revisão em Processos.</div>':'');
   try{kpisRender()}catch(e){console.warn('kpis',e)}
+  try{window.dispatchEvent(new Event('cli:mudou'))}catch(e){}
   document.querySelectorAll('[data-hproc],#hPrzTodos').forEach(a=>a.onclick=()=>{if(window.SHELLAPI)SHELLAPI.ir('proc')});
   document.querySelectorAll('[data-hc]').forEach(a=>a.onclick=()=>window.CLI.abre(a.dataset.hc));
 }
@@ -867,7 +872,7 @@ $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();els
 
 /* ---- ligação com a casca (index.html) ---- */
 const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.ir('clientes')}catch(e){}};
-window.CLI={atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+window.CLI={atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,base:()=>({V:visiveis(),sel,zapDe,mkDe,matsDe,MAT_NOME,atualDe,honTotal,procAgenda,procSug,procParados,procCli,lembAtivos,notasAg,dppLista,agendaPassada,avisosDpp,estLemb,ehEvento,diasAte,somaDias,FINAIS,fmtCpf,primeiroNome,zapAgenda,brDia,isoD,isoDe,inad:inadimplentes(visiveis())}),lembResp,dppResp,novo:()=>novoFluxo(),entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();
