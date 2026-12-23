@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612230153"><script src="shell-pal.js?v=202612230153"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612230213"><script src="shell-pal.js?v=202612230213"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Processos & DJEN · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612230153">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612230153"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'};document.documentElement.classList.add('t-proc')</script><link rel="stylesheet" href="novo/telas.css?v=202612230153"></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612230213">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612230213"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'};document.documentElement.classList.add('t-proc')</script><link rel="stylesheet" href="novo/telas.css?v=202612230213"></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Processos & DJEN</h1><small>André Locatelli — Advocacia</small></div>
@@ -83,9 +83,9 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612230153"></script>
-<script src="processos/nucleo.js?v=202612230153"></script>
-<script src="processos/leitor.js?v=202612230153"></script>
+<script src="cofre/cofre.js?v=202612230213"></script>
+<script src="processos/nucleo.js?v=202612230213"></script>
+<script src="processos/leitor.js?v=202612230213"></script>
 <script>
 const N=NUCLEO;let CLIS=[];
 const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2800)};
@@ -345,7 +345,7 @@ window.addEventListener('message',e=>{if(e.data&&e.data.loc==='proc.aba'){try{se
 (async()=>{
   try{if(await COFRE.retomar())CLIS=(await COFRE.listar()).filter(c=>!c.excluido)}catch(e){}
   desenha();N.avisosDoDia();
-  if(document.documentElement.dataset.ver==='nova'&&document.documentElement.classList.contains('emb')){const b=$('#abas [data-a=pubs]');if(b)b.firstChild.textContent='Intimações ';aba('pubs')}
+  if(document.documentElement.dataset.ver==='nova'&&document.documentElement.classList.contains('emb')){const b=$('#abas [data-a=pubs]');if(b)b.firstChild.textContent='Intimações '}
   try{const a=sessionStorage.getItem('proc.aba');if(a){sessionStorage.removeItem('proc.aba');if(['hoje','pubs','cart','procs','prazos','rel'].includes(a))aba(a)}}catch(e){}
   /* dentro do sistema quem captura sozinho é a casca (index.html); aberta avulsa, a própria página captura */
   if(window===window.top){const r=await N.autoCaptura();if(r){if(r.novas)toast(r.novas+' publicação(ões) nova(s) no DJEN');desenha()}
@@ -357,6 +357,6 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
   if(!confirm('Enviar pelo WhatsApp do escritório?\n\n'+txt))return;
   try{await N.zapEnviar(tel,txt);toast('Mensagem enviada')}catch(x){toast('Não enviou: '+x.message)}});
 </script>
-<script src="processos/radar.js?v=202612230153"></script>
-<script src="processos/quadro.js?v=202612230153"></script>
+<script src="processos/radar.js?v=202612230213"></script>
+<script src="processos/quadro.js?v=202612230213"></script>
 </body></html>
