@@ -285,7 +285,9 @@ async function zapEnviar(tel,txt){const ph=soNum(tel);if(!ph)throw new Error('Cl
 
 /* Demonstração: publicações, processos e prazos FICTÍCIOS (a demo não consulta o DJEN) */
 async function semeiaDemo(clientes){
-  if(!DEMO||D.demoSemeado||Object.keys(D.pubs).length||D.prazos.length)return false;
+  /* exemplos novos: quem já tinha aberto a demonstração recebe os dados atualizados */
+  const VD=3;if(!DEMO||D.demoV===VD||(!D.demoSemeado&&(Object.keys(D.pubs).length||D.prazos.length)))return false;
+  if(D.demoSemeado)D=vazio();
   const h=new Date(),dia=n=>iso(mais(h,n)),cl=clientes||[],cid=i=>cl[i]?cl[i].id:null,nm=i=>cl[i]?cl[i].nome:'Parte autora';
   const P=[
    {n:'5001234-56.2026.8.09.0123',t:'TJGO',cls:'Procedimento Do Juizado Especial Cível',org:'1ª Vara Cível de Piracanjuba',d:-1,txt:'Vistos. Julgo procedente o pedido formulado na inicial para condenar a requerida ao pagamento de indenização. Intimem-se as partes da sentença.',i:0,tc:'Intimação'},
@@ -293,10 +295,15 @@ async function semeiaDemo(clientes){
    {n:'5003456-78.2026.8.09.0123',t:'TJGO',cls:'Cumprimento De Sentença',org:'Vara de Família e Sucessões de Piracanjuba',d:-2,txt:'Designo audiência de conciliação para o dia '+dia(6).split('-').reverse().join('/')+', às 14:30 horas. Intimem-se.',i:2,tc:'Intimação'},
    {n:'5004567-89.2026.8.09.0123',t:'TJGO',cls:'Mandado De Segurança Cível',org:'Vara da Fazenda Pública de Piracanjuba',d:0,txt:'Intime-se o impetrante para manifestar-se sobre as informações prestadas pela autoridade coatora.',i:3,tc:'Intimação'},
    {n:'5006789-01.2026.8.09.0123',t:'TJGO',cls:'Procedimento Comum Cível',org:'2ª Vara Cível de Piracanjuba',d:-4,txt:'ATO ORDINATÓRIO. Nos termos do art. 203, § 4º, do CPC, intime-se a parte autora para dar andamento ao feito.',i:0,tc:'Intimação'},
-   {n:'5007890-12.2026.8.09.0123',t:'TJGO',cls:'Procedimento Comum Cível',org:'1ª Vara Cível de Piracanjuba',d:-4,txt:'ATO ORDINATÓRIO. Certifico que a contestação é tempestiva. Fica a parte autora intimada para se manifestar sobre a contestação e documentos.',i:1,tc:'Intimação'}];
+   {n:'5007890-12.2026.8.09.0123',t:'TJGO',cls:'Procedimento Comum Cível',org:'1ª Vara Cível de Piracanjuba',d:-4,txt:'ATO ORDINATÓRIO. Certifico que a contestação é tempestiva. Fica a parte autora intimada para se manifestar sobre a contestação e documentos.',i:1,tc:'Intimação'},
+   {n:'5008901-23.2026.4.01.3500',t:'TRF1',cls:'Procedimento Comum Cível',org:'2ª Vara Federal Cível da SJGO',d:-1,txt:'Laudo pericial juntado. Intime-se a parte autora para se manifestar sobre o laudo em 15 (quinze) dias e, sucessivamente, a parte ré para se manifestar em 5 (cinco) dias.',i:3,tc:'Intimação'},
+   {n:'5010112-34.2026.8.09.0123',t:'TJGO',cls:'Procedimento Comum Cível',org:'2ª Vara Cível de Piracanjuba',d:0,txt:'SENTENÇA. O contrato previa os juros de forma clara e a taxa está próxima da média do mercado. Ante o exposto, julgo improcedente o pedido de revisão do contrato bancário. Condeno a parte autora ao pagamento das custas, suspensa a cobrança pela gratuidade. Intimem-se.',i:4,tc:'Intimação'},
+   {n:'5011223-45.2026.8.09.0123',t:'TJGO',cls:'Procedimento Comum Cível',org:'1ª Vara Cível de Piracanjuba',d:0,txt:'Extingo a controvérsia sobre a gratuidade e defiro o benefício. Quanto à tutela de urgência para suspender a cobrança, indefiro, por ora, porque não há prova do perigo de dano. Intimem-se.',i:5,tc:'Intimação'},
+   {n:'5012334-56.2026.8.09.0123',t:'TJGO',cls:'Procedimento Comum Cível',org:'2ª Vara Cível de Piracanjuba',d:-1,txt:'Recebo a inicial da ação de rescisão de compra e venda de imóvel. Cite-se a parte requerida para apresentar contestação no prazo de 15 (quinze) dias.',i:6,tc:'Intimação'},
+   {n:'0010456-78.2026.5.18.0128',t:'TRT18',cls:'Recurso Ordinário Trabalhista',org:'1ª Turma',d:-1,txt:'ACORDAM os magistrados da 1ª Turma, por unanimidade, em conhecer do recurso ordinário do reclamante e dar-lhe parcial provimento para deferir as horas extras, mantida a sentença quanto ao dano moral.',i:7,tc:'Intimação'}];
   /* a demo tem duas OAB fictícias para mostrar a visão "Ver por OAB" (a 2ª publicação consta nas duas) */
   if(!C.oabs.some(o=>o.num==='99999'))C.oabs.push({num:'99999',uf:'GO',nome:'Colega Exemplo'});
-  const OABD=[['73211/GO'],['73211/GO','99999/GO'],['99999/GO'],['99999/GO'],['73211/GO'],['73211/GO']],NOMES={'73211/GO':'André Locatelli','99999/GO':'Colega Exemplo'};
+  const OABD=[['73211/GO'],['73211/GO','99999/GO'],['99999/GO'],['99999/GO'],['73211/GO'],['73211/GO'],['73211/GO'],['73211/GO'],['73211/GO'],['73211/GO'],['73211/GO']],NOMES={'73211/GO':'André Locatelli','99999/GO':'Colega Exemplo'};
   P.forEach((x,k)=>{const id='demo'+k,disp=dia(x.d),sg=sugere(x.txt,x.t);
     D.pubs[id]={id,disp,pub:publicacaoDe(disp),tribunal:x.t,tipoCom:x.tc,orgao:x.org,classe:x.cls,cnj:x.n,tipoDoc:'Intimação',link:'',texto:x.txt,dest:[{nome:nm(x.i),polo:'A'}],advs:OABD[k].map(o=>({nome:NOMES[o],oab:o})),oab:OABD[k][0],status:'pendente',sug:sg,chegou:new Date().toISOString()};
     D.procs[x.n]={cnj:x.n,tribunal:x.t,classe:x.cls,orgao:x.org,status:'carteira',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:cid(x.i),obs:'',ultimaPub:disp}});
@@ -315,7 +322,7 @@ async function semeiaDemo(clientes){
    {id:'wa2',de:'64999990002',nome:nm(P[1].i),txt:'Bom dia, doutor! Saiu alguma novidade do meu processo?',em:ha(130),respondida:false},
    {id:'wa3',de:'64999990004',nome:nm(P[3].i),txt:'Posso mandar por aqui os documentos que faltam?',em:ha(60*20),respondida:false},
    {id:'wa4',de:'64999990001',nome:nm(P[0].i),txt:'Obrigada, doutor! Recebi o documento.',em:ha(60*30),respondida:true}];
-  D.ultimaCaptura=new Date().toISOString();D.demoSemeado=true;grava();return true}
+  D.ultimaCaptura=new Date().toISOString();D.demoSemeado=true;D.demoV=VD;if(window.LEITOR&&LEITOR.demoLidas)LEITOR.demoLidas();grava();return true}
 if(!COF)try{corrigeEntidades();reclassifica()}catch(e){}
 window.NUCLEO={sugere,classificaAto,reclassifica,decodifica,corrigeEntidades,get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
   calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,

@@ -327,7 +327,7 @@ $('#bOlho').addEventListener('click',()=>setTimeout(avisaOlho,0));
 $$('iframe').forEach(f=>f.addEventListener('load',avisaOlho));
 
 function gerador(u){ir('modelos');$('#mdMenu').hidden=true;$('#mdFrWrap').hidden=false;$('#fr-md').src=u}
-$('#demoReset').onclick=async()=>{if(!confirm('Reiniciar a demonstração? Os dados voltam ao estado inicial.'))return;try{COFRE.bloquear();sessionStorage.removeItem('loc.entrou')}catch(e){}
+$('#demoReset').onclick=async()=>{const br=$('#demoReset');if(!br.dataset.ok){br.dataset.ok='1';const t0=br.textContent;br.textContent='Toque de novo para confirmar';setTimeout(()=>{delete br.dataset.ok;br.textContent=t0},4000);return}try{COFRE.bloquear();sessionStorage.removeItem('loc.entrou')}catch(e){}
   await new Promise(r=>{const q=indexedDB.deleteDatabase('locatelli-demo');q.onsuccess=q.onerror=q.onblocked=()=>r()});location.reload()};
 /* ---------- Processos & DJEN: contador no menu ---------- */
 function procBadge(n){try{if(n==null&&window.NUCLEO){const D=NUCLEO.D;n=Object.values(D.pubs).filter(p=>p.status==='pendente').length+D.prazos.filter(p=>p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(NUCLEO.situacao(p)))).length}

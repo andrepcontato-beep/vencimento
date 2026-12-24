@@ -117,3 +117,32 @@ button.ntk,button.ntk:hover{all:unset;box-sizing:border-box;flex:none;cursor:poi
 /* abas por matéria */
 .nmt{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--bd)}.nmt button{flex:none;min-height:44px;padding:0 12px!important;font-size:14.5px;font-weight:600;color:var(--mut);white-space:nowrap;border-bottom:3px solid transparent!important}.nmt em{font-style:normal;font-size:12.5px;margin-left:5px;opacity:.8}.nmt .on{color:var(--tx);border-bottom-color:var(--ouro)!important}.nmt button:hover{color:var(--tx)}
 .nnt textarea{display:block}
+
+/* olho no topo e, no celular, tudo em tamanho de dedo */
+#nvOlho[aria-pressed=true]{color:#f0d08a}
+#nvPc{position:fixed;left:3%;right:3%;bottom:3%;z-index:99990;border:0;border-radius:40px;background:var(--ouro);color:var(--on);font:800 42px/1.25 system-ui,sans-serif;padding:44px 30px;text-align:center;box-shadow:0 20px 60px #0008}
+@media(max-width:860px){
+ html[data-ver=nova]{--nvh:78px}
+ html[data-ver=nova] :is(#xia,#xhelp){display:none!important}
+ html[data-ver=nova] .top{padding-block:6px}html[data-ver=nova] .top .in{min-height:50px}html[data-ver=nova] .top .mark{width:44px;height:46px}html[data-ver=nova] .top .mark img{height:40px}html[data-ver=nova] .top h1{font-size:15.5px;letter-spacing:-.01em}
+ html[data-ver=nova] .xhr :is(.xhb,.xsrch){width:44px;height:48px;min-width:0;flex:none}html[data-ver=nova] .xhr :is(.xhb,.xsrch) svg{width:28px;height:28px}
+ #nvN button{font-size:13.5px;gap:3px}#nvN svg{width:32px;height:32px;stroke-width:1.9}#nvN .ma i{width:56px;height:56px;border-radius:19px}#nvN .ma svg{width:32px;height:32px}#nvN em{min-width:22px;height:22px;line-height:22px;font-size:13px;border-radius:11px;top:4px;left:calc(50% + 8px)}
+ .nbt,.nbt.p,#pnN .nwl .nbt.p,.nwk .nbt{min-height:50px!important;font-size:16px!important}.nbt.p,#pnN .nwl .nbt.p{border-radius:25px!important;padding:0 17px!important}
+ .nph h1{font-size:29px}.nph p{font-size:15.5px}
+ .nwgs{grid-auto-rows:92px}.nwk .q{font-size:15px}.nwk h4{font-size:22px}.nwk p{font-size:15px}.nwh{min-height:30px}.nwh b{font-size:16.5px}.nwh small{font-size:14.5px}.nwt{min-height:46px;margin:-12px 0 -6px!important}#pnN .nwt svg{width:24px;height:24px}.nmv button{width:46px;height:46px;margin-block:-8px}.nmv svg{width:26px!important;height:26px!important}.nmv b{font-size:15px}
+ .ncl span{font-size:15px}.ndy b{font-size:18px}.ncl:not(.m6) .ndy b{font-size:23px}.ndy i{height:7px}.ndy u{width:7px;height:7px}
+ .nwl,.nwg:not(.G) .nwl{min-height:62px}.nwa b{font-size:16px}.nwa small{font-size:14.5px}.ndt{font-size:17px}.nwn>span:not(.nan){font-size:15.5px}.nwn>b{font-size:28px}.nwn>small{font-size:14px}.nat button{font-size:16px}
+ #pnN :is(.nwx,.nwz){width:42px;height:42px}#pnN :is(.nwx,.nwz) svg{width:22px;height:22px}.nch button{min-height:48px;font-size:16px;border-radius:24px}
+ .nig i,.ngi.t i{width:64px;height:64px}.nfi i{width:68px;height:68px}.nfi button{width:92px}.nfi span,.nig span{font-size:14.5px}:is(.nig,.nfi) em{min-width:25px;height:25px;line-height:25px;font-size:14px;border-radius:13px;left:calc(50% + 15px)}.ngi i{width:78px;height:78px}.ngi b{font-size:15.5px}.ngi small{font-size:14px}.ngi.t{grid-template-columns:repeat(3,1fr)}
+ #cliN .nse,#pnN .nse{width:54px;font-size:32px}
+ .nik{width:60px;height:60px}.nik>b{font-size:19px}.nik.g{width:76px;height:76px}.ncli{min-height:84px;gap:14px}.ncli>span b{font-size:17px}.ncli small{font-size:14.5px}
+ .nsg button{height:50px;font-size:16px}.nvi{font-size:15.5px}.nvi button{height:46px;font-size:15px}.nmt button{min-height:52px;font-size:16.5px}.nmt em{font-size:14px}.nbq{height:54px!important;font-size:17px!important}
+ .nro{min-height:70px}.nro b{font-size:17px}.nro small,.nro small.tx{font-size:15px}.ntz button{min-height:48px;font-size:15px}.npa button{min-height:72px;font-size:17px}.nfo label{font-size:15px}.nfo :is(input,select){height:52px!important}:is(#v-docs,#v-conv,#v-mais,.nab) h3{font-size:17px}
+ #nvT{font-size:16px}#nvT button{height:50px;line-height:50px;font-size:16px}
+ .nzp{width:56px;height:56px}#painel .nzp svg,.nzp svg{width:30px!important;height:30px!important}html[data-ver=nova] .fnome{font-size:23px}.ncp{min-height:46px;font-size:16.5px}.ncp svg{width:22px;height:22px}html[data-ver=nova] .fsv2{font-size:15px}.nag .q{font-size:15px}.nag h4{font-size:22px}.nag .nac button:not(.nbt){min-height:50px;font-size:15.5px}
+ html[data-ver=nova] .fh .tabs button{height:54px;min-width:46px;padding:0 2px;font-size:16px}html[data-ver=nova] .fh .tabs button.on{padding:0 12px}.fh .tabs svg{width:28px!important;height:28px!important}
+ html[data-ver=nova] .cl-voltar{font-size:17px;min-height:50px}html[data-ver=nova] #painel .card{font-size:15.5px}html[data-ver=nova] #painel .card h2{font-size:17px}
+ html[data-ver=nova] #painel :is(button:not(.ntk,.nzp,.nbt),.btn){min-height:48px;font-size:15.5px}html[data-ver=nova] #painel button.mini{min-height:48px;min-width:48px;font-size:15.5px;padding-inline:15px}html[data-ver=nova] #painel .x{width:46px;height:46px;font-size:22px}html[data-ver=nova] #painel summary{padding-block:13px;font-size:16px}
+ html[data-ver=nova] #painel :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea){min-height:50px}html[data-ver=nova] #painel [type=checkbox]{width:24px;height:24px}
+ html[data-ver=nova] .xseg button{padding:14px 4px;font-size:15px}html[data-ver=nova] .xrow{min-height:56px}html[data-ver=nova] .xrow b{font-size:16px}html[data-ver=nova] .xops small{font-size:14px}html[data-ver=nova] .xpop h4{font-size:13.5px}.xsw{width:52px;height:31px;border-radius:16px}.xsw::after{width:25px;height:25px}[aria-checked=true]>.xsw::after{transform:translateX(21px)}
+}

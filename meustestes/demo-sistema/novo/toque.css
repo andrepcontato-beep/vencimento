@@ -1,0 +1,38 @@
+/* Versão nova no celular: tudo que se toca tem tamanho de dedo (46 px ou mais) e tabela vira cartão. No computador nada muda. */
+@media(max-width:860px){
+html[data-ver=nova] body{font-size:16px}
+html[data-ver=nova] :is(button,a.btn,.btn,.chip):not(.lk,.np,.x,.dots,.mais,.menu button,.sw){min-height:46px!important;font-size:15px;box-sizing:border-box}
+html[data-ver=nova] :is(.mini,.btn,.chip,a.btn):not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 15px;border-radius:14px;text-decoration:none}
+html[data-ver=nova] :is(.seg,.abas,.abmod,#per,#vis,#vtab,#stVe,#stAbas) button{min-height:46px!important;padding-inline:14px;align-items:center}
+html[data-ver=nova] :is(.seg,#vtab):not(.amb){max-width:100%;overflow-x:auto;scrollbar-width:none;box-sizing:border-box}html[data-ver=nova] .seg button{display:inline-flex;justify-content:center;flex:1 0 auto}
+html[data-ver=nova] .menu button{min-height:56px}html[data-ver=nova] .menu b{font-size:16px}html[data-ver=nova] .menu small{font-size:14px}
+html[data-ver=nova] :is(.x,.dots,.mais):is(button){width:46px;height:46px;display:inline-grid;place-items:center;font-size:22px;border-radius:14px}
+html[data-ver=nova] :is(.lk,.np):is(button){min-height:46px;display:inline-flex;align-items:center;font-size:15.5px;text-align:left}
+html[data-ver=nova] :is(input:not([type=checkbox],[type=radio],[type=file],[type=color],[type=range]),select){min-height:48px;font-size:16px;box-sizing:border-box}html[data-ver=nova] textarea{font-size:16px}
+html[data-ver=nova] :is([type=checkbox],[type=radio]){width:24px!important;height:24px!important;flex:none}html[data-ver=nova] label:has(>:is([type=checkbox],[type=radio])){min-height:46px;display:flex;align-items:center;gap:10px;font-size:15px}
+html[data-ver=nova] summary{padding-block:13px;font-size:15.5px}html[data-ver=nova] .sw:is(button){width:50px;height:50px}html[data-ver=nova] [type=color]{width:54px;height:48px}
+html[data-ver=nova] :is(small,.pill,.pl){font-size:13.5px}
+/* tabelas viram cartões, sem rolar de lado */
+html[data-ver=nova] .tw{overflow:visible}
+html[data-ver=nova] :is(table.t,table.l):not(.fixa),html[data-ver=nova] :is(table.t,table.l):not(.fixa) tbody{display:block;min-width:0!important;width:100%}
+html[data-ver=nova] :is(table.t,table.l):not(.fixa) :is(thead,tr:has(>th)){display:none}
+html[data-ver=nova] :is(table.t,table.l):not(.fixa) tr:not(:has(>th)){display:block;border-top:1px solid var(--bd);padding:14px 0}html[data-ver=nova] :is(table.t,table.l):not(.fixa) tbody>tr:not(:has(>th)):first-child{border-top:0}
+html[data-ver=nova] :is(table.t,table.l):not(.fixa) td{display:block;border:0;padding:3px 0;text-align:left;width:auto;white-space:normal!important;font-size:15px;overflow-wrap:anywhere}html[data-ver=nova] :is(table.t,table.l):not(.fixa) td:empty{display:none}
+html[data-ver=nova] :is(table.t,table.l):not(.fixa) td:has(button,a.btn){display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:4px}
+/* Processos */
+html[data-ver=nova].t-proc #abas button{height:50px;font-size:15.5px;padding:0 15px}html[data-ver=nova].t-proc #oabChips button{height:46px}
+html[data-ver=nova].t-proc .rd-a{gap:8px;flex-wrap:wrap}html[data-ver=nova].t-proc .rd-ch{padding-inline:15px;font-size:15px}html[data-ver=nova].t-proc #a-prazos table.t td:first-child b{font-size:23px;letter-spacing:-.02em}
+html[data-ver=nova].t-proc :is(#a-prazos,#a-cart) table.t td:last-child button{flex:1 0 auto}
+/* Financeiro */
+html[data-ver=nova] .amb button{padding:4px 3px;white-space:normal;line-height:1.15;text-align:center}
+html[data-ver=nova] #tab.l .v{font-size:20px;font-weight:800}
+/* Casos */
+html[data-ver=nova] .cc .t1{font-size:14px}html[data-ver=nova] .cc h4{font-size:16.5px}
+html[data-ver=nova] :is(.kpi .l,.kpi small){font-size:14.5px}
+html[data-ver=nova] :is(table.t,table.l):not(.fixa) tr:has(>th)+tr{border-top:0}
+html[data-ver=nova] :is(#vis,#per) button{padding-inline:6px;font-size:14px;flex:1 1 auto}html[data-ver=nova] :is(#vis,#per){display:flex;width:100%}
+/* Escritório: chave Texto/Minimalista e abas em ícone */
+html[data-ver=nova].t-esc #abmS{min-height:0!important;width:46px;height:26px;padding:0;margin-block:10px}html[data-ver=nova].t-esc #abmS::before{content:"";position:absolute;inset:-12px}html[data-ver=nova] :is(select,input){min-width:0;max-width:100%}html[data-ver=nova] div:has(>select,>label>select,>label+select){min-width:0}
+html[data-ver=nova] .flt{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}html[data-ver=nova] .flt>:first-child{grid-column:1/-1}
+html[data-ver=nova].t-esc .abas:not(.modo-tx) button{width:54px;height:54px}html[data-ver=nova].t-esc .abas:not(.modo-tx) button svg{width:29px!important;height:29px!important}
+}

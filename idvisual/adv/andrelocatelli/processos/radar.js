@@ -40,7 +40,7 @@ function itens(){const out=[],h=hoje();
       if(fut&&dif(h,s.audiencia.data)<=3)urg=Math.max(urg,3);
       out.push({id:'pb:'+p.id,tipo:'pub',urg,titulo:fut?(s.tipo==='Audiência'?'Audiência ':(s.tipo||'Publicação')+' · audiência ')+N.br(s.audiencia.data)+(s.audiencia.hora?' às '+s.audiencia.hora:''):(s.tipo||'Publicação'),cnj:p.cnj,quem:nomeDe(p.cnj)||((p.dest||[])[0]||{}).nome||'',
         motivo:'Publicação '+idadeTx(p.disp)+(id>=5?' — ainda sem revisão':''),sug:L.dias?L.acao+': '+L.dias+(L.uteis?' dias úteis':' dias corridos')+' → possível data limite '+N.br(L.fatal)+(L.firme?'':' (presumida, confira'+(L.minData?'; se for 5 dias, '+N.br(L.minData):'')+')'):L.acao,
-        resumo:(typeof resumoPub==='function'&&resumoPub(p.texto))||cutT(p.texto,200),dia:fut?s.audiencia.data:'',ord:p.disp,pub:p})}
+        resumo:(p.ia&&p.ia.v===2&&p.ia.resumo)||(typeof resumoPub==='function'&&resumoPub(p.texto))||cutT(p.texto,200),dia:fut?s.audiencia.data:'',ord:p.disp,pub:p})}
     else if(fut){const da=dif(h,s.audiencia.data);if(da<=14)out.push({id:'au:'+p.id,tipo:'aud',urg:da<=3?3:2,titulo:'Audiência '+N.br(s.audiencia.data)+(s.audiencia.hora?' às '+s.audiencia.hora:''),cnj:p.cnj,quem:nomeDe(p.cnj),
       motivo:da===0?'É HOJE':da===1?'Amanhã':'Em '+da+' dias',nota:p.orgao||'',dia:s.audiencia.data,ord:s.audiencia.data,pub:p})}});
   if(N.zapConectado())N.zapSemResposta().forEach(m=>{const hh=(Date.now()-new Date(m.em))/36e5;
