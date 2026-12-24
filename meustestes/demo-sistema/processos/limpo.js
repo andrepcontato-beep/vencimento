@@ -23,7 +23,7 @@ const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','de
 const vazioTx=p=>/arquivos digitais indispon/i.test(p.texto||'')||!(p.texto||'').trim();
 const nomeP=p=>{const c=cliSugerido(p.dest)||QUADRO.cliP(p);return c?c.nome:(p.dest||[]).map(d=>d.nome).join(', ')};
 const FON={escrito:'prazo escrito no ato',lei:'prazo da lei',ia:'lido pela IA, confira',diverge:'data mais segura, até você escolher',escolhido:'conferido por você',presumido:'prazo presumido, confira',audiencia:'audiência'};
-function dados(p){const L=N.leitura(p),pz=p.prazoId&&N.D.prazos.find(x=>x.id===p.prazoId),alheio=L.outra&&!pz,data=pz?pz.fatal:alheio?'':L.fatal||'',du=data?N.diasUteisAte(data):99;
+function dados(p){const L=N.leitura(p),pz=p.prazoId&&N.D.prazos.find(x=>x.id===p.prazoId&&x.status!=='rejeitado'),alheio=L.outra&&!pz,data=pz?pz.fatal:alheio?'':L.fatal||'',du=data?N.diasUteisAte(data):99;
   const g=p.status!=='pendente'||pz?3:L.div||L.tdiv||L.outra&&!L.outraRegra||vazioTx(p)||du<=3||['Sentença','Acórdão'].includes(L.tipo)?0:data?1:2;
   const fr=vazioTx(p)?'O Diário avisou, mas não trouxe o texto. Abra o processo no tribunal.':(p.ia&&p.ia.v===2&&p.ia.resumo)||corta(resumoPub(p.texto)||p.texto||'',190);
   return{p,L,pz,alheio,data,du,g,fr,tit:pz?pz.ato:vazioTx(p)?'Ver no tribunal o que saiu':L.acao}}

@@ -69,7 +69,7 @@ function conta(p,L){const o=[];
   if(L.minData)o.push('<p style="color:var(--red)"><b>Atenção:</b> o ato não diz o prazo. Se for o geral de 5 dias (CPC, art. 218, § 3º), vence em <b>'+N.br(L.minData)+'</b>.</p>');
   if(L.tambem)o.push('<p>'+esc(L.tambem.acao)+' ('+L.tambem.dias+' dias): até <b>'+N.br(L.tambem.fatal)+'</b>.</p>');
   if(!L.concorda&&!L.div)L.notas.forEach(n=>o.push('<p style="color:var(--red)">'+esc(n)+'</p>'));return o.join('')}
-function linha(p){const L=N.leitura(p),cli=cliSugerido(p.dest),pz=p.prazoId&&N.D.prazos.find(x=>x.id===p.prazoId),f=pz?pz.fatal:L.fatal,pt=(p.dest||[]).map(d=>d.nome).join(', '),du=f?N.diasUteisAte(f):99,ab=aberta===p.id,i=esc(p.id);
+function linha(p){const L=N.leitura(p),cli=cliSugerido(p.dest),pz=p.prazoId&&N.D.prazos.find(x=>x.id===p.prazoId&&x.status!=='rejeitado'),f=pz?pz.fatal:L.fatal,pt=(p.dest||[]).map(d=>d.nome).join(', '),du=f?N.diasUteisAte(f):99,ab=aberta===p.id,i=esc(p.id);
   return `<tr class="l${ab?' ab':''}" data-q="${i}"><td class="d1"><button type="button" class="np" aria-expanded="${ab}">${esc(p.cnj)}</button><small>${cli?'Cliente: '+esc(cli.nome):esc(pt||p.tribunal)}</small></td>
   <td class="d2"><span class="fz">${esc(L.tipo)}: ${esc(L.acao)}</span>${p.ia&&p.ia.v===2&&p.ia.resumo?`<small class="ir">${esc(p.ia.resumo)}</small>`:''}<small>${esc(p.tribunal)} · ${esc(p.orgao)} · no Diário em ${N.br(p.disp)}</small></td>
   <td class="d3">${N.br(p.pub)}</td>

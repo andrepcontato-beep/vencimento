@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612242042"><script src="shell-pal.js?v=202612242042"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><meta name="robots" content="noindex, nofollow"><script>/*demo: guarda as preferências com prefixo, sem tocar nas do sistema real*/(function(){try{var L=window.localStorage,P="demo:";var w={getItem:function(k){return L.getItem(P+k)},setItem:function(k,v){L.setItem(P+k,v)},removeItem:function(k){L.removeItem(P+k)},clear:function(){},key:function(){return null},length:0};Object.defineProperty(window,"localStorage",{value:w,configurable:true})}catch(e){}})();</script><link rel="stylesheet" href="shell-pal.css?v=202612242049"><script src="shell-pal.js?v=202612242049"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Escritório · Configurações · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612242042">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style><script src="olho.js?v=202612242042"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'};document.documentElement.classList.add('t-esc')</script><link rel="stylesheet" href="novo/telas.css?v=202612242042"><link rel="stylesheet" href="novo/toque.css?v=202612242042"></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612242049">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}</style><script src="olho.js?v=202612242049"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'};document.documentElement.classList.add('t-esc')</script><link rel="stylesheet" href="novo/telas.css?v=202612242049"><link rel="stylesheet" href="novo/toque.css?v=202612242049"></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Escritório — Configurações</h1><small>André Locatelli — Advocacia</small></div>
@@ -140,8 +140,8 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612242042"></script>
-<script src="processos/nucleo.js?v=202612242042"></script>
+<script src="cofre/cofre.js?v=202612242049"></script>
+<script src="processos/nucleo.js?v=202612242049"></script>
 <script>
 const N=NUCLEO,C=()=>N.C;let CLIS=[];
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)};
@@ -296,6 +296,6 @@ function desenha(){const a=($('#abas .on')||{}).dataset.a;({oab:desOab,regras:de
 function abaEsc(a){const b=document.querySelector('#abas button[data-a="'+a+'"]');if(b)b.click()}
 window.addEventListener('message',m=>{if(m.data&&m.data.loc==='esc.aba')abaEsc(m.data.a)});
 </script>
-<script src="processos/escritorio-mais.js?v=202612242042"></script>
-<script src="processos/ponte.js?v=202612242042"></script>
+<script src="processos/escritorio-mais.js?v=202612242049"></script>
+<script src="processos/ponte.js?v=202612242049"></script>
 </body></html>
