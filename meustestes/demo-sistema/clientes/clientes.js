@@ -561,10 +561,11 @@ function campo(k,r,c,pre){pre=pre||'';const dk=pre+k;
 }
 const TESTE=document.documentElement.classList.contains('alltabs');
 /* ---------- agente de IA (conversa por cliente; histórico criptografado em 'sys-chat-<id>') ---------- */
+let chApagada=null;   /* última mensagem apagada, para o Desfazer */
 const chFull=new Set();   /* clientes com "incluir dados do cliente" marcado (vale só enquanto a tela está aberta) */
 const chFmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^(\s*)[-*] /gm,'$1• ').replace(/\n/g,'<br>');
 const chQuando=t=>{try{return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
-const chBolhas=m=>m.map(x=>`<div class="chb ${x.r==='u'?'u':'a'}">${x.r==='u'?esc(x.t).replace(/\n/g,'<br>'):chFmt(x.t)}<small>${chQuando(x.d)}${x.r==='a'&&x.m?' · '+esc(String(x.m).split('/').pop()):''}</small></div>`).join('');
+const chBolhas=m=>m.map((x,i)=>`<div class="chb ${x.r==='u'?'u':'a'}"><button type="button" class="chx" data-chx="${i}" title="Apagar esta mensagem" aria-label="Apagar ${x.r==='u'?'esta pergunta':'esta resposta'}">×</button>${x.r==='u'?esc(x.t).replace(/\n/g,'<br>'):chFmt(x.t)}<small>${chQuando(x.d)}${x.r==='a'&&x.m?' · '+esc(String(x.m).split('/').pop()):''}</small></div>`).join('');
 /* O que sai do navegador: por padrão SÓ serviço, andamentos e datas (sem nome, CPF, RG, endereço, telefone). Com a caixa marcada, entram também dados pessoais e as anotações — mas nunca CPF, RG, endereço ou telefone. */
 function ctxIa(c,full){
   const L=[],dt=t=>new Date(t).toLocaleDateString('pt-BR');
@@ -758,6 +759,10 @@ async function painel(){
   $('#tlTxt').onkeydown=e=>{if(e.key==='Enter')$('#bTlAdd').click()};
   P.querySelectorAll('[data-tlx]').forEach(b=>b.onclick=async()=>{dados();c.tlNotas=(c.tlNotas||[]).filter(n=>n.id!==b.dataset.tlx);await salvaCl()});
   {const box=$('#chMsgs');if(box)box.scrollTop=box.scrollHeight;
+   if(box)box.onclick=async e=>{const b=e.target.closest('[data-chx],[data-chd]');if(!b||$('#chPens'))return;const cid=c.id,y=box.scrollTop,l=await COFRE.chat(cid);
+     const mostra=(m,av)=>{const b2=$('#chMsgs');if(sel!==cid||!b2)return;b2.innerHTML=(m.length?chBolhas(m):'<div class="vazio" style="padding:14px 6px">Conversa vazia.</div>')+(av?'<div class="chd" role="status">'+av+' <button type="button" class="sec mini" data-chd="1">Desfazer</button></div>':'');b2.scrollTop=y;const lp=$('#chLimpa');if(lp)lp.hidden=!m.length};
+     if(b.dataset.chd){if(!chApagada||chApagada.cid!==cid)return;const m=[...l];m.splice(Math.min(chApagada.i,m.length),0,chApagada.x);chApagada=null;await COFRE.salvarChat(cid,m);return mostra(m)}
+     const i=+b.dataset.chx,x=l[i];if(!x)return;chApagada={cid,i,x};const m=l.filter((_,k)=>k!==i);if(m.length)await COFRE.salvarChat(cid,m);else await COFRE.limparChat(cid);mostra(m,x.r==='u'?'Pergunta apagada.':'Resposta apagada.')};
    const lim=$('#chLimpa');if(lim)lim.onclick=async()=>{if(!confirm('Apagar toda a conversa deste cliente com o agente de IA?'))return;await COFRE.limparChat(c.id);painel()};
    const bEnv=$('#chEnv'),tx=$('#chTxt');
    const bTr=$('#chTroca');if(bTr)bTr.onclick=()=>IAX.abrir();

@@ -111,13 +111,25 @@ const PECAS={Sentença:[['Apelação','CPC, arts. 1.009 e 1.003, § 5º — 15 d
  'Ato ordinatório':[['Manifestação nos autos','Cumprir o que o ato determina, no prazo nele fixado; na dúvida, 5 dias úteis (CPC, art. 218, § 3º)']],
  Despacho:[['Manifestação nos autos','Prazo fixado no próprio ato; na dúvida, 5 dias úteis (CPC, art. 218, § 3º)']],
  Ato:[['Manifestação nos autos','Prazo fixado no próprio ato; na dúvida, 5 dias úteis (CPC, art. 218, § 3º)']]};
+/* Juizado: decisão no meio do processo não tem agravo na Lei 9.099; sentença tem recurso inominado */
+const PECASJ={Sentença:[['Recurso inominado','Lei 9.099/95, arts. 41 e 42 — 10 dias'],['Embargos de declaração','Lei 9.099/95, arts. 48 e 49 — 5 dias']],
+ Decisão:[['Embargos de declaração','Lei 9.099/95, arts. 48 e 49 — 5 dias, só se houver omissão, contradição ou erro'],['Novo pedido de tutela','Com documento ou fato novo (CPC, art. 296)'],['Aditamento do pedido','Até a audiência de instrução ou a fase de provas (Enunciado 157 do FONAJE)']]};
+const ehJef=p=>/juizado/i.test((p.classe||'')+' '+(p.orgao||''));
+const pecasDe=(p,c)=>(ehJef(p)&&PECASJ[c.tipoUlt])||PECAS[c.tipoUlt]||PECAS.Ato;
+/* texto para o cliente: segue o que o ato decidiu; audiência só quando há data ou designação no texto */
+function paraCli(tipo,ult){const R=ult?N.resultadoAto(ult.texto):{};let s='';
+  if(R.liminar){s=R.liminar==='negada'?'o juiz não concedeu, por enquanto, o pedido de urgência. Isso não encerra o caso: o processo continua':R.liminar==='concedida'?'o juiz concedeu o pedido de urgência. Estamos acompanhando o cumprimento':'o juiz concedeu parte do pedido de urgência. Estamos acompanhando o cumprimento';
+    return s+(R.cita?', e a outra parte foi chamada para apresentar a defesa dela.':'.')}
+  if(tipo==='Audiência'&&!(ult&&(ult.sug&&ult.sug.audiencia||/\b(?:re)?designo\b|designada|pauta de audi/i.test(ult.texto||''))))tipo='Ato';
+  return PARACLI[tipo]||PARACLI.Ato}
+Object.assign(N,{paraCli});
 function ctxProc(p){const h=hoje(),ps=Object.values(N.D.pubs).filter(x=>x.cnj===p.cnj).sort((a,b)=>b.disp.localeCompare(a.disp)),ult=ps[0],
   pz=N.D.prazos.filter(x=>x.cnj===p.cnj&&['a aprovar','aprovado'].includes(x.status)).sort((a,b)=>a.fatal.localeCompare(b.fatal)),
   pend=ps.filter(x=>x.status==='pendente'),du=ult?dif(ult.disp,h):(p.ultimaPub?dif(p.ultimaPub,h):null),aud=ps.filter(x=>x.sug&&x.sug.audiencia&&x.sug.audiencia.data>=h).sort((a,b)=>a.sug.audiencia.data.localeCompare(b.sug.audiencia.data))[0];
   const tipoUlt=((ult&&ult.sug)||{tipo:'Ato'}).tipo;return{ps,ult,pz,pend,du,aud,tipoUlt:tipoUlt==='Ato'&&(ult&&ult.tipoCom==='Citação'||ult&&/\bcite-?se\b|\bcita[çc][ãa]o\b/i.test(ult.texto||''))?'Citação':tipoUlt}}
 function resumoTx(p,c){const l=[`Processo ${p.cnj}${p.classe?' ('+p.classe+')':''}${p.orgao?', '+p.orgao:''}.`,`Fase: ${p.fase||'—'}.`];
   if(c.du!=null)l.push(`Última movimentação em ${N.br(c.ult?c.ult.disp:p.ultimaPub)} (${c.du<=0?'hoje':c.du===1?'ontem':'há '+c.du+' dias'}).`);
-  if(c.ult)l.push(`Último ato: ${c.ult.sug.tipo} — ${(typeof resumoPub==='function'&&resumoPub(c.ult.texto))||cutT(c.ult.texto,160)}`);
+  const Rz=c.ult?N.resultadoAto(c.ult.texto):{};if(c.ult)l.push(`Último ato: ${c.ult.sug.tipo}${Rz.liminar?' (liminar '+(Rz.liminar==='parcial'?'concedida em parte':Rz.liminar)+')':''} — ${(typeof resumoPub==='function'&&resumoPub(c.ult.texto))||cutT(c.ult.texto,160)}`);
   if(c.pend.length)l.push(`Pede atenção: ${plural(c.pend.length,'publicação sem revisão','publicações sem revisão')}.`);
   if(c.pz.length)l.push('Prazos abertos: '+c.pz.map(z=>z.ato+' até '+N.br(z.fatal)).join('; ')+'.');
   if(c.aud)l.push(`Audiência em ${N.br(c.aud.sug.audiencia.data)}${c.aud.sug.audiencia.hora?' às '+c.aud.sug.audiencia.hora:''}.`);return l.join('\n')}
@@ -126,8 +138,9 @@ function painelProc(p){const c=ctxProc(p),h=hoje(),cli=cliDe(p.clienteId),atenca
   c.pend.forEach(x=>{const L=N.leitura(x);atencao.push(`<div class="rd-at"><div><b>${esc(x.sug.tipo)} de ${N.br(x.disp)} sem prazo lançado</b><small>${esc(L.acao)}${L.dias?' → possível data limite '+N.br(L.fatal)+(L.firme?'':' (presumida, confira)'):''}</small></div><div class="linha"><button type="button" class="mini" data-pp="lancar" data-id="${esc(x.id)}">Lançar prazo</button><button type="button" class="sec mini" data-pp="semprazo" data-id="${esc(x.id)}">Sem prazo</button></div></div>`)});
   c.pz.forEach(z=>{const s=N.situacao(z);if(['vencido','hoje','urgente'].includes(s))atencao.push(`<div class="rd-at"><div><b>${esc(z.ato)} — ${s==='vencido'?'vencido há '+plural(dif(z.fatal,h),'dia','dias'):s==='hoje'?'vence HOJE':''+venceEm(dif(h,z.fatal),N.diasUteisAte(z.fatal),z.fatal).replace(/ · .*$/,'').toLowerCase()}</b><small>Data fatal ${N.br(z.fatal)} ${sitPill(z.status)}</small></div></div>`)});
   if(c.du!=null&&c.du>=60&&!c.pz.length)atencao.push(`<div class="rd-at"><div><b>Sem movimentação há ${c.du} dias</b><small>Vale conferir o andamento direto no tribunal.</small></div></div>`);
-  const pecas=(PECAS[c.tipoUlt]||PECAS.Ato).map(([n,b],i)=>`<div class="rd-pc"><div><b>${esc(n)}</b><small>${esc(b)}</small></div><div class="linha"><button type="button" class="sec mini" data-pc="copia" data-i="${i}">Copiar pedido para a IA</button>${iaOk()?`<button type="button" class="mini" data-pc="ia" data-i="${i}">Rascunho com a IA</button>`:''}</div><div class="rd-ia" id="rdIa${i}"></div></div>`).join('');
-  const msg=PARACLI[c.tipoUlt]||PARACLI.Ato,nome=cli?String(cli.nome||'').split(' ')[0]:'';
+  const pecas=pecasDe(p,c).map(([n,b],i)=>`<div class="rd-pc"><div><b>${esc(n)}</b><small>${esc(b)}</small></div><div class="linha"><button type="button" class="sec mini" data-pc="copia" data-i="${i}">Copiar pedido para a IA</button>${iaOk()?`<button type="button" class="mini" data-pc="ia" data-i="${i}">Rascunho com a IA</button>`:''}</div><div class="rd-ia" id="rdIa${i}"></div></div>`).join('');
+  const LU=c.ult?N.leitura(c.ult):null;if(LU&&LU.tambem&&LU.tambem.fatal>=h&&LU.res&&LU.res.liminar)atencao.push(`<div class="rd-at"><div><b>${LU.res.liminar==='negada'?'Liminar negada':LU.res.liminar==='concedida'?'Liminar concedida':'Liminar concedida em parte'}</b><small>Se quiser embargar (omissão, contradição ou erro): até ${N.br(LU.tambem.fatal)}. Confira no tribunal.${LU.outraRegra?' O prazo de '+LU.dias+' dias do ato é da outra parte.':''}</small></div></div>`);
+  const msg=paraCli(c.tipoUlt,c.ult),nome=cli?String(cli.nome||'').split(' ')[0]:'';
   const pcli=`Olá${nome?', '+nome:''}! Sobre o seu processo ${p.cnj}: ${msg}`;
   return `<div class="card rd-proc" id="rdProc"><h2>Situação do processo</h2>
    <div class="rd-fatos"><div><small>Fase</small><b>${esc(p.fase||'—')}</b></div><div><small>Última movimentação</small><b>${c.du==null?'—':N.br(c.ult?c.ult.disp:p.ultimaPub)+' · '+(c.du<=0?'hoje':'há '+c.du+' d')}</b></div><div><small>Prazos abertos</small><b>${c.pz.length}${c.pz[0]?' · próximo '+N.br(c.pz[0].fatal):''}</b></div><div><small>Audiência</small><b>${c.aud?N.br(c.aud.sug.audiencia.data)+(c.aud.sug.audiencia.hora?' '+c.aud.sug.audiencia.hora:''):'—'}</b></div></div>
@@ -142,7 +155,7 @@ function ligaProc(p){const root=$('#dProc'),c=ctxProc(p);
   root.querySelectorAll('[data-pp]').forEach(b=>b.onclick=()=>{const a=b.dataset.pp;
     if(a==='lancar')return acaoPub('prazo',b.dataset.id,b);if(a==='semprazo')return acaoPub('feito',b.dataset.id,b);
     if(a==='copiaRes')return copia($('#rdRes').textContent);if(a==='copiaCli')return copia(root.querySelector('.rd-cli').textContent)});
-  root.querySelectorAll('[data-pc]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.i,[nome,base]=(PECAS[c.tipoUlt]||PECAS.Ato)[i],txt=briefing(p,c,nome,base);
+  root.querySelectorAll('[data-pc]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.i,[nome,base]=pecasDe(p,c)[i],txt=briefing(p,c,nome,base);
     if(b.dataset.pc==='copia')return copia(txt);
     const area=$('#rdIa'+i),I=iaX();if(!I)return;b.disabled=true;const rot=(I.rotulo&&I.rotulo())||'IA';area.innerHTML=`<small style="color:var(--mut)">Gerando com ${esc(rot)}…${I.ehGratis&&I.ehGratis()?' (IA gratuita: a NVIDIA registra o que recebe)':''}</small>`;
     try{const r=await I.conversar({mensagens:[{r:'u',t:txt}],contexto:''});area.innerHTML=`<textarea readonly style="min-height:180px">${esc(r.resposta)}</textarea><div class="linha" style="margin-top:6px"><button type="button" class="sec mini" id="rdCp${i}">Copiar minuta</button><small style="color:var(--mut)">Rascunho — confira tudo antes de usar.</small></div>`;$('#rdCp'+i).onclick=()=>copia(r.resposta)}

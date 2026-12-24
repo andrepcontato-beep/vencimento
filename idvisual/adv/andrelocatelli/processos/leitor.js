@@ -70,12 +70,16 @@ function leitura(p){
   if(!L.fonte&&ia){if(ia.acao)L.acao=ia.acao;if(ia.trecho)L.trecho=ia.trecho;if(ia.dias>0&&ia.conferido)Object.assign(L,{dias:ia.dias,uteis:ia.uteis!==false,fonte:'ia',fund:'prazo lido pela IA no texto'})}
   if(!L.fonte){const go=/^TJGO/i.test(p.tribunal||'')&&!jef;Object.assign(L,{dias:go?15:5,uteis:true,fonte:'presumido',fund:go?'presumido: 15 dias, como o Projudi sugere':'CPC, art. 218, § 3º (ato sem prazo fixado)'});if(!L.acao)L.acao=prov?prov[1]:'Conferir se há providência';if(go)L.min=5}
   if(ia)L.ia=ia;
-  if(julga||L.tipo==='Acórdão')L.tambem={acao:'Embargos de declaração',dias:5};
+  const R=N.resultadoAto(txt),autor=(p.dest||[]).length>0&&p.dest.every(d=>/^A/i.test(d.polo||''));L.res=R;
+  /* citação para contestar numa intimação do autor: o prazo escrito é da outra parte, não do cliente */
+  if(L.acao==='Contestação'&&R.cita&&autor&&p.iaEsc!=='regra'){L.outra=true;L.outraRegra=true;L.acao=(R.liminar==='negada'?'Liminar negada. ':R.liminar==='concedida'?'Liminar concedida. ':R.liminar==='parcial'?'Liminar concedida em parte. ':'')+'Aguardar a contestação da outra parte'}
+  if(julga||L.tipo==='Acórdão'||L.tipo==='Decisão'&&(L.outra||R.liminar))L.tambem={acao:'Embargos de declaração',dias:5};
+  if(R.semAudiencia)notas.push('O juiz dispensou a audiência por enquanto. Ela pode ser marcada se uma das partes pedir.');
   if(/cite-se\s+(?:o|a|os|as)?\s*(?:inss|r[ée]u?s?\b|requerid|demandad|executad|part?e requerida)/.test(t))notas.push('O ato manda citar a outra parte: o prazo pode não ser seu.');
   if(L.dias){const c=seguro(p.pub,L.dias,L.uteis);L.fatal=c.fatal;L.depois=c.depois;L.motivo=c.motivo;
     if(L.min)L.minData=seguro(p.pub,L.min,true).fatal;if(L.tambem)L.tambem.fatal=seguro(p.pub,L.tambem.dias,true).fatal}
   else{L.fatal=(s.audiencia&&s.audiencia.data)||'';L.hora=(s.audiencia&&s.audiencia.hora)||''}
-  L.notas=notas;L.firme=['escrito','lei'].includes(L.fonte);
+  L.notas=notas;L.firme=['escrito','lei'].includes(L.fonte)&&!L.outra;
   /* segunda leitura: a IA confere o tipo, de quem é o prazo e os dias que já eram firmes */
   if(ia&&ia.v===2){L.para=ia.para;
     if(trocou)L.firme=true;

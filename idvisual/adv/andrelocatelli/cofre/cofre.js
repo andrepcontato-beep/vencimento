@@ -109,6 +109,9 @@ const COFRE={
   /* despesas do escritório (custas, cartório, deslocamento…): registro especial 'sys-despesas' (criptografado, sincroniza e entra no backup) */
   async despesas(){const x=await get('clientes','sys-despesas');if(!x||x.apagado)return[];try{return(await decifraJSON(x)).itens||[]}catch(e){return[]}},
   async salvarDespesas(itens){await put('clientes',{id:'sys-despesas',u:Date.now(),...await cifraJSON({id:'sys-despesas',itens})});avisa()},
+  /* lançamentos previstos (dinheiro certo que ainda vai entrar ou sair) e categorias pessoais criadas pelo usuário: 'sys-previstos' */
+  async previstos(){const x=await get('clientes','sys-previstos');if(!x||x.apagado)return{itens:[],cats:{e:[],s:[]}};try{const j=await decifraJSON(x);return{itens:j.itens||[],cats:Object.assign({e:[],s:[]},j.cats)}}catch(e){return{itens:[],cats:{e:[],s:[]}}}},
+  async salvarPrevistos(o){await put('clientes',{id:'sys-previstos',u:Date.now(),...await cifraJSON({id:'sys-previstos',itens:o.itens,cats:o.cats})});avisa()},
   /* financeiro pessoal do titular, separado do escritório: registro especial 'sys-pessoal' (criptografado, sincroniza e entra no backup). Item: {id,t:'e' entrada|'s' gasto,d,o,v,cat,f,ret} */
   async pessoal(){const x=await get('clientes','sys-pessoal');if(!x||x.apagado)return[];try{return(await decifraJSON(x)).itens||[]}catch(e){return[]}},
   async salvarPessoal(itens){await put('clientes',{id:'sys-pessoal',u:Date.now(),...await cifraJSON({id:'sys-pessoal',itens})});avisa()},

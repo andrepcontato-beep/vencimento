@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612241846"><script src="shell-pal.js?v=202612241846"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612242042"><script src="shell-pal.js?v=202612242042"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Processos & DJEN · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612241846">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612241846"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'};document.documentElement.classList.add('t-proc')</script><link rel="stylesheet" href="novo/telas.css?v=202612241846"><link rel="stylesheet" href="novo/toque.css?v=202612241846"></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612242042">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612242042"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'};document.documentElement.classList.add('t-proc')</script><link rel="stylesheet" href="novo/telas.css?v=202612242042"><link rel="stylesheet" href="novo/toque.css?v=202612242042"></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Processos & DJEN</h1><small>André Locatelli — Advocacia</small></div>
@@ -83,12 +83,12 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612241846"></script>
-<script src="processos/nucleo.js?v=202612241846"></script>
-<script src="processos/leitor.js?v=202612241846"></script>
+<script src="cofre/cofre.js?v=202612242042"></script>
+<script src="processos/nucleo.js?v=202612242042"></script>
+<script src="processos/leitor.js?v=202612242042"></script>
 <script>
 const N=NUCLEO;let CLIS=[];
-const toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2800)};
+let toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2800)};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
 const cliDe=id=>CLIS.find(c=>c.id===id);
 function cliSugerido(partes){for(const p of partes||[]){const n=norm(p.nome);const c=CLIS.find(c=>c.nome&&norm(c.nome)===n);if(c)return c}return null}
@@ -113,7 +113,7 @@ function memo(){if(MEMO)return MEMO;const mon=oabsMonit(),pub=new Map(),proc=new
   return MEMO={mon,extra,pubSet:p=>pub.get(p.id)||new Set(),procSet:p=>procSet(p.cnj),prazoSet}}
 const casa=s=>!oabSel||(oabSel===SEM?s.size===0:s.has(oabSel));
 const pubOk=p=>casa(memo().pubSet(p)),procOk=p=>casa(memo().procSet(p)),prazoOk=z=>casa(memo().prazoSet(z));
-const mostraOab=()=>!oabSel&&(oabsMonit().size+memo().extra.size)>1;
+const mostraOab=()=>!oabSel&&oabsMonit().size>1;
 const etqOab=set=>mostraOab()&&set.size?'<br><small style="color:var(--mut)">'+[...set].map(oRot).map(esc).join(' · ')+'</small>':'';
 const oabTxt=set=>[...set].join(', ');
 function itensAbertos(k){/* mesmos números dos selos das abas, para uma OAB (ou todas) */
@@ -122,7 +122,7 @@ function itensAbertos(k){/* mesmos números dos selos das abas, para uma OAB (ou
   const pz=N.D.prazos.filter(p=>(p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(N.situacao(p))))&&sel(m.prazoSet(p))).length;
   return pend+pz}
 function desBarraOab(){const m=memo(),mon=m.mon,bar=$('#oabBar');
-  const chaves=[...mon.keys(),...[...m.extra].filter(k=>!mon.has(k))];
+  const chaves=[...mon.keys()];   /* só as monitoradas: OAB removida em Escritório some daqui na hora */
   if(!chaves.length){bar.hidden=true;if(oabSel){oabSel='';try{localStorage.removeItem(OKEY)}catch(e){}}return}
   const temSem=Object.values(N.D.pubs).some(p=>!m.pubSet(p).size)||Object.values(N.D.procs).some(p=>!m.procSet(p).size)||N.D.prazos.some(p=>!m.prazoSet(p).size);
   if(oabSel&&oabSel!==SEM&&!chaves.includes(oabSel)||oabSel===SEM&&!temSem){oabSel='';try{localStorage.removeItem(OKEY)}catch(e){}}
@@ -175,7 +175,7 @@ function desPubs(){const f=$('#fPub').value,ft=$('#fTipo').value,q=norm($('#fBus
       pv.innerHTML=h};
     i.oninput=f;ut.onchange=f;fm.oninput=f;fm.onchange=f;f()})}
 function diasTribunal(id){const i=$(`#lPub [data-sp=dias][data-id="${CSS.escape(id)}"]`),u=$(`#lPub [data-sp=uteis][data-id="${CSS.escape(id)}"]`);if(!i)return null;const d=parseInt(i.value)||0,fm=$(`#lPub [data-sp=fim][data-id="${CSS.escape(id)}"]`);return {dias:d,uteis:u.value==='1',fim:fm?fm.value:''}}
-const QUADRO_ON=()=>{try{return (localStorage.getItem('djen.vista')||'quadro')==='quadro'&&$('#a-pubs').classList.contains('on')}catch(e){return true}};
+const QUADRO_ON=()=>{try{return QUADRO.modo()!=='cartoes'&&$('#a-pubs').classList.contains('on')}catch(e){return true}};
 function cardPub(p){const s=p.sug,cli=cliSugerido(p.dest),proc=N.D.procs[p.cnj],pz=p.prazoId&&N.D.prazos.find(x=>x.id===p.prazoId);
   const L=N.leitura(p);
   return `<div class="pub ${p.status==='processada'?'proc':''}" id="p-${esc(p.id)}">
@@ -265,12 +265,14 @@ const maiusc=x=>x.charAt(0).toUpperCase()+x.slice(1);
 const ehCab=x=>{const L=x.replace(/[^A-Za-zÀ-ÿ]/g,'');return !L||L.replace(/[^A-ZÀ-ÚÇ]/g,'').length/L.length>.6||/^(?:processo|protocolo|natureza|classe|requerente|requerido|autor|r[ée]u|polo|órg[ãa]o|assunto|valor|comarca|fórum|endereço|tribunal|poder judici)/i.test(x)};
 const RX_ROTULO=new RegExp('\\b(notifica[çc][ãa]o|intima[çc][ãa]o|cita[çc][ãa]o|despacho|decis[ãa]o|senten[çc]a|vistos|relat[óo]rio|dispositivo)\\s+(?='+V_ORDEM+'\\b)','gi');
 function resumoPub(t){let s=String(t||'').replace(/\s+/g,' ').trim();
-  s=s.replace(/\s+\S+(?:\s+\S+){0,2},\s*(?:datado|data da assinatura|assinado|documento assinado)[\s\S]*$/i,'');
+  s=s.replace(/\s+\S+(?:\s+\S+){0,2},\s*(?:datad[oa]\s+e|datad[oa]\s+(?:eletr|digital)|data da assinatura|assinado|documento assinado)[\s\S]*$/i,'');
   /* o DJEN costuma não pôr ponto entre o cabeçalho e a ordem: separa em "TÍTULO EM CAIXA ALTA Frase" e em "Despacho Intime-se" */
   s=s.replace(RX_ROTULO,'$1. ').replace(/([A-ZÀ-ÚÇ]{3,})\s+(?=[A-ZÀ-ÚÇ][a-zà-úç])/g,'$1. ');
   const fr=s.split(/(?<=[.!?])\s+(?=[A-ZÀ-ÚÇ“"(])/).map(x=>x.trim()).filter(Boolean);
   const lim=fr.map(x=>maiusc(x.replace(/^(?:processo|protocolo)\s*(?:n[ºo.°]*)?\s*:?\s*[\d.\-\/]+\s*/i,'').replace(RX_ABRE,'').trim())).filter(x=>x.length>=18&&!RX_FORMULA.test(x));
-  let esc=lim.filter(x=>RX_INI.test(x));
+  /* a conclusão do juiz vem antes de qualquer frase da fundamentação */
+  const RX_CONC=/\b(?:INDEFIRO|DEFIRO|JULGO|CONCEDO|HOMOLOGO|REJEITO|ACOLHO)\b/;
+  let esc=lim.filter(x=>RX_CONC.test(x)&&!ehCab(x)).map(x=>maiusc(x.slice(x.search(RX_CONC)).toLowerCase().slice(0,12))+x.slice(x.search(RX_CONC)+12));if(!esc.length)esc=lim.filter(x=>RX_INI.test(x));
   if(!esc.length)esc=lim.filter(x=>RX_ANY.test(x)&&!ehCab(x));
   if(!esc.length)esc=lim.filter(x=>!ehCab(x)).slice(0,1);
   if(!esc.length)return '';
@@ -358,6 +360,8 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
   if(!confirm('Enviar pelo WhatsApp do escritório?\n\n'+txt))return;
   try{await N.zapEnviar(tel,txt);toast('Mensagem enviada')}catch(x){toast('Não enviou: '+x.message)}});
 </script>
-<script src="processos/radar.js?v=202612241846"></script>
-<script src="processos/quadro.js?v=202612241846"></script>
+<script src="processos/radar.js?v=202612242042"></script>
+<script src="processos/limpo.js?v=202612242042"></script>
+<script src="processos/quadro.js?v=202612242042"></script>
+<script src="processos/desfaz.js?v=202612242042"></script>
 </body></html>

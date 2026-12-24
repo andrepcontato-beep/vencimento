@@ -157,6 +157,8 @@ function classificaAto(t,tipoDoc){
   const td=String(tipoDoc||'').toLowerCase().trim();
   const DOC={'sentença':'Sentença','sentenca':'Sentença','acórdão':'Acórdão','acordao':'Acórdão','decisão':'Decisão','decisao':'Decisão','decisão interlocutória':'Decisão','despacho':'Despacho','ato ordinatório':'Ato ordinatório','ato ordinatorio':'Ato ordinatório','audiência':'Audiência'};
   if(DOC[td])return DOC[td];
+  /* o tribunal manda "Despacho / Decisão" junto: é decisão quando concede ou nega algo */
+  if(/despacho/.test(td)&&/decis/.test(td))return /\b(?:in)?defiro\b|\bdecido\b|\bconcedo\b|\brejeito\b|\bacolho\b|\bn[ãa]o conhe[çc]o\b|\bnego\b/.test(t)?'Decisão':'Despacho';
   if(/ac[óo]rd[ãa]o|\bacordam\b|negaram provimento|deram provimento/.test(t))return 'Acórdão';
   if(/\bjulgo\b[^.]{0,80}\b(?:im)?procedent|\bjulgo\b[^.]{0,40}\bparcialmente|\bjulgo\b[^.]{0,40}\bextint|\bdeclaro extint|\bextingo\b|\bhomologo\b[^.]{0,80}\b(?:acordo|transa[çc][ãa]o|desist[êe]ncia|reconhecimento)|^\s*senten[çc]a\b/.test(t))return 'Sentença';
   if(/\b(?:designo|redesigno)\b[^.]{0,40}audi[êe]ncia|audi[êe]ncia[^.]{0,60}\b(?:designada|marcada|redesignada)\b|pauta de audi[êe]ncia/.test(t))return 'Audiência';
@@ -165,13 +167,22 @@ function classificaAto(t,tipoDoc){
   if(/despacho|intime-se|intimem-se|cite-se|cumpra-se|vista (?:ao|à)|manifeste-se/.test(t))return 'Despacho';
   return 'Ato'}
 /* publicações já gravadas: refaz só o tipo/relevância com a regra atual (a antiga marcava "Sentença" por qualquer menção à palavra) */
-const SUGV=4;
+const SUGV=5;
 function reclassifica(){let n=0;for(const id in D.pubs){const p=D.pubs[id];if(!p||p.sugV===SUGV)continue;
   const sg=sugere(p.texto,p.tribunal,p.tipoDoc);if(!p.sug)p.sug=sg;else{p.sug.tipo=sg.tipo;p.sug.relevante=sg.relevante;p.sug.semPrazo=sg.semPrazo}
   /* prazo já lançado antes da correção, a partir de publicação sem prazo escrito (ex.: 5 dias de palpite): fica marcado como ESTIMADO até o usuário informar a data do tribunal */
   if(p.sug.semPrazo&&p.prazoId){const z=D.prazos.find(x=>x.id===p.prazoId);if(z&&!z.fatalManual&&['a aprovar','aprovado'].includes(z.status))z.estimado=true}
   p.sugV=SUGV;n++}
   if(n)grava();return n}
+/* o que o ato decidiu, lido do próprio texto (vale a última menção, que é a da conclusão) */
+function resultadoAto(texto){const t=String(texto||'').toLowerCase().replace(/\s+/g,' '),r={};
+  const u=rx=>{let m,x=-1;rx.lastIndex=0;while((m=rx.exec(t)))x=m.index;return x};
+  const ALVO='(?:tutela (?:provis[óo]ria|de urg[êe]ncia|antecipada|de evid[êe]ncia)|antecipa[çc][ãa]o d[ae] tutela|liminar)';
+  const n=u(new RegExp('\\b(?:indefiro|nego|denego)\\b(?:(?!\\bdefiro\\b|\\bconcedo\\b)[^.]){0,90}'+ALVO,'g')),s=u(new RegExp('\\b(?:defiro|concedo)\\b(?:(?!\\bindefiro\\b|\\bnego\\b)[^.]){0,90}'+ALVO,'g'));
+  if(/\bdefiro (?:em parte|parcialmente)[^.]{0,90}(?:tutela|liminar)/.test(t))r.liminar='parcial';else if(n>=0||s>=0)r.liminar=n>s?'negada':'concedida';
+  if(/\b(?:afasto|dispenso|deixo de designar|dispensada)\b[^.]{0,90}audi[êe]ncia/.test(t))r.semAudiencia=true;
+  if(/(?:cita[çc][ãa]o|cite-se|citem-se)[^.]{0,140}contest/.test(t))r.cita=true;
+  return r}
 function sugere(texto,tribunal,tipoDoc){
   const t=(texto||'').toLowerCase(),trt=/^TRT/i.test(tribunal||'');
   const m=t.match(/prazo\s+(?:comum\s+|sucessivo\s+)?de\s+(\d{1,3})\s*(?:\([^)]{1,30}\)\s*)?dias?(\s*(?:úteis|uteis|corridos))?/);
@@ -327,7 +338,7 @@ if(!COF)try{corrigeEntidades();reclassifica()}catch(e){}
 window.NUCLEO={sugere,classificaAto,reclassifica,decodifica,corrigeEntidades,get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
   calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,
   capturar,limpaOabsRemovidas,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,zapConectado,zapSemResposta,zapRecebe,zapRespondida,
-  cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
+  resultadoAto,cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
   apagarTudo(){D=vazio();grava()},
   substituir(d,c){D=Object.assign(vazio(),d);C=Object.assign(cfgPadrao(),c);limpaCache();grava()}};
 })();

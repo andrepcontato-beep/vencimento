@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612241846"><script src="shell-pal.js?v=202612241846"></script><script src="hscroll.js?v=202612241846" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612242042"><script src="shell-pal.js?v=202612242042"></script><script src="hscroll.js?v=202612242042" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Financeiro · André Locatelli</title>
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e;--ok:#2e7d32;--on:#fff;--hdr:#1f1d16;--hdrtx:#e8e3d3;--tint:rgba(198,162,83,.14);--sh:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);--c-red:#b3261e;--c-redbg:#fdecea;--c-ok:#2e7d32;--c-okbg:#e8f4e5;--c-warn:#8a6b22;--c-warnbg:#f8efd2}
@@ -24,6 +24,7 @@ button{font:inherit;cursor:pointer}
 .seg button{all:unset;cursor:pointer;padding:7px 13px;border-radius:9px;font-size:13px;font-weight:700;color:var(--mut);white-space:nowrap}@media (max-width:480px){.seg button{padding:7px 9px;font-size:12.5px}}
 .seg button:hover{color:var(--tx)}.seg button[aria-pressed="true"]{background:var(--hdr);color:var(--hdrtx)}
 .seg button:focus-visible{outline:2px solid var(--ouro);outline-offset:1px}
+.lkp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:14px}.lkp .kpi{cursor:default}.lm{display:flex;align-items:baseline;gap:10px;margin:18px 0 4px;font-weight:700}.lm:first-of-type{margin-top:4px}.lm small{margin-left:auto;font-weight:500;color:var(--mut)}.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--bd)}.li .q{flex:none;width:44px;text-align:center;font-weight:700;font-size:20px;line-height:1.05}.li .q small{display:block;font-size:11px;font-weight:500;color:var(--mut)}.li .o{flex:1;min-width:0}.li .o b,.li .o small{display:block;overflow-wrap:anywhere}.li .o small{color:var(--mut)}.li .vl{font-weight:700;white-space:nowrap}.li .vl.e{color:var(--ok)}.li .vl.s{color:var(--red)}.li .bt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.li.atr .q,.li.atr .o small{color:var(--red)}.cts{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}.cts span{display:inline-flex;align-items:center;border:1px solid var(--bd);border-radius:99px;background:var(--up)}.cts button{border:0;background:none;color:inherit;font:inherit;font-size:13px;padding:6px 11px;cursor:pointer;border-radius:99px;min-height:32px}.cts button.on{background:var(--sel);font-weight:600}.cts button.rx{padding:6px 10px 6px 2px;color:var(--mut);font-size:16px;line-height:1}.cts button.rx:hover{color:var(--red)}@media(max-width:560px){.vtab{display:flex}.vtab button{flex:1;justify-content:center;padding-left:6px!important;padding-right:6px!important}.vtab svg{display:none}.lkp{gap:8px}.lkp .kpi{padding:12px 10px}.lkp .kpi b{font-size:17px!important}.lkp .kpi small{font-size:11px}.li{flex-wrap:wrap}.li .bt{width:100%}.li .bt .btn{min-height:42px;padding:0 16px}.cts{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.cts span{flex:none;white-space:nowrap}.cts button{min-height:40px}.cts button.rx{padding-right:13px}}
 .vtab{display:inline-flex;margin-bottom:14px}.vtab button{display:inline-flex;align-items:center;gap:7px}.vtab svg{flex:none}
 .cobr{max-width:760px;margin:6px auto 0;padding:26px;text-align:left}.cobr .ci{width:46px;height:46px;border-radius:14px;background:var(--sel);color:var(--ouro);display:grid;place-items:center;margin-bottom:12px}.cobr .ci svg{width:26px;height:26px}
 .cobr h2{margin:0 0 6px;font-size:21px;text-transform:none;letter-spacing:-.01em}.cobr p{margin:0 0 10px;color:var(--mut);font-size:14px;line-height:1.5}
@@ -100,8 +101,8 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 .me{color:var(--c-red);font-size:13px;min-height:18px;margin-top:8px}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60}.toast.on{opacity:1}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g21,.g3{grid-template-columns:1fr}}
-@media(max-width:560px){.kpis{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.ph h1{font-size:22px}.ph .sub{display:block;margin:4px 0 0}.tb input[type=search]{margin-left:0;width:100%}}
-</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612241846"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612241846"></head>
+@media(max-width:560px){.kpis{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.mdl .g2{grid-template-columns:1fr 1fr}.mdl .g2>div{min-width:0}.mdl .g2 input,.mdl .g2 select{min-width:0;width:100%}.ph h1{font-size:22px}.ph .sub{display:block;margin:4px 0 0}.tb input[type=search]{margin-left:0;width:100%}}
+</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612242042"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612242042"></head>
 <body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
@@ -135,7 +136,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
    </div></div>
  </div>
 
- <div class="seg vtab" id="vtab" role="group" aria-label="Visões do financeiro"><button type="button" data-a="geral" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg> Visão geral</button><button type="button" data-a="cob" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg> Cobranças</button></div>
+ <div class="seg vtab" id="vtab" role="group" aria-label="Visões do financeiro"><button type="button" data-a="geral" aria-pressed="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg> Visão geral</button><button type="button" data-a="lan" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M12 13v5M9.5 15.5h5"/></svg> Lançamentos</button><button type="button" data-a="cob" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg> Cobranças</button></div>
  <div id="vGeral">
  <div class="kpis" id="kpis"></div>
 
@@ -151,13 +152,14 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
  </div>
 
  <div class="card">
-  <h2>Lançamentos<span class="esp"></span><button class="btn sec mini" id="bCsv" title="Baixar a lista filtrada em CSV (Excel)">⬇ Exportar</button></h2>
+  <h2>Movimentações<span class="esp"></span><button class="btn sec mini" id="bCsv" title="Baixar a lista filtrada em CSV (Excel)">⬇ Exportar</button></h2>
   <div class="tb"><span id="chips" role="group" aria-label="Filtro" style="display:flex;gap:6px;flex-wrap:wrap"></span><input type="search" id="q" placeholder="Descrição ou cliente" aria-label="Buscar lançamentos"></div>
   <div class="tw"><table class="l" id="tab"></table></div>
   <div class="pg" id="pg"></div>
  </div>
  <p class="rod" id="rod">Recebido = pagamentos registrados em cada cliente (card “Honorários”) + entradas avulsas. A receber = honorários combinados − recebido (o mesmo cálculo do Painel). As despesas são lançadas aqui em “+ Novo”.</p>
  </div>
+ <section id="vLan" hidden></section>
  <section id="vCob" hidden>
   <div class="card cobr">
    <div class="ci"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg></div>
@@ -171,7 +173,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612241846"></script>
+<script src="cofre/cofre.js?v=202612242042"></script>
 <script>
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const brlK=v=>{v=Number(v||0);const a=Math.abs(v);if(a<1000)return brl(v);const k=a/1000,t=(k>=100?Math.round(k):Math.round(k*10)/10).toString().replace('.',',');return (v<0?'-':'')+'R$ '+t+' mil'};
@@ -185,7 +187,7 @@ const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearT
 const hon=c=>{try{return window.parent.CLI.honTotal(c)}catch(e){return Number((c.honorarios||{}).valor)||0}};
 let RT=[],CL=[],R=[],D=[],AR=[],AV=[],DE=[];
 const CATP=['Moradia','Mercado e casa','Família e escola','Saúde','Transporte','Lazer','Impostos e taxas','Assinaturas','Outros'],CATE=['Aluguel recebido','Outro trabalho','Venda','Presente ou ajuda','Rendimento','Outras'];
-let PE=[],amb='pj';try{amb=sessionStorage.getItem('fin.amb')||'pj'}catch(e){}
+let PE=[],PV={itens:[],cats:{e:[],s:[]}},vis='geral',lconf=null,amb='pj';try{amb=sessionStorage.getItem('fin.amb')||'pj'}catch(e){}
 /* opções de ⚙ → O que aparece */
 const opOn=k=>{try{return !((JSON.parse(localStorage.getItem('sis.op')||'{}').off)||[]).includes(k)}catch(e){return true}};
 const valeAmb=m=>!opOn('finpf')?'pj':m==='pf'?'pf':m==='tot'&&opOn('fintot')?'tot':'pj';amb=valeAmb(amb);
@@ -197,7 +199,7 @@ const hojeISO=()=>iso(new Date());
 const inicio=n=>{const d=new Date();return iso(new Date(d.getFullYear(),d.getMonth()-(n-1),1))};
 
 async function carrega(){
-  CL=await COFRE.listar();AV=await COFRE.avulsos();DE=await COFRE.despesas();PE=await COFRE.pessoal();
+  CL=await COFRE.listar();AV=await COFRE.avulsos();DE=await COFRE.despesas();PE=await COFRE.pessoal();PV=await COFRE.previstos();
   const nm=Object.fromEntries(CL.map(c=>[c.id,c.nome||'(sem nome)']));
   R=[];D=[];AR=[];
   if(amb==='pf'){for(const x of PE){const v=Number(x.v)||0;if(!/^\d{4}-\d{2}-\d{2}$/.test(x.d||'')||!v)continue;const e=x.t==='e';
@@ -252,7 +254,7 @@ function desenha(){
   document.querySelectorAll('#amb button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===amb)));
   document.querySelectorAll('#mNovo [data-so]').forEach(b=>b.hidden=b.dataset.so==='ret'?!opOn('finpf'):!tot&&b.dataset.so!==amb);
   $('#amb').hidden=!opOn('finpf');$('#amb [data-m=tot]').hidden=!opOn('fintot');$('#cdTot').hidden=!tot;$('#cdFo').hidden=tot;
-  $('#vtab').hidden=pf||tot;$('#cdAr').hidden=pf;$('#cdAr').parentNode.style.gridTemplateColumns=(pf||tot)&&innerWidth>1000?'1fr 1fr':'';
+  $('#vtab [data-a=cob]').hidden=pf||tot;desLan();$('#cdAr').hidden=pf;$('#cdAr').parentNode.style.gridTemplateColumns=(pf||tot)&&innerWidth>1000?'1fr 1fr':'';
   $('#tRec').textContent=pf||tot?'Entradas por origem':'Recebido por cliente';$('#tDe').textContent=tot?'Para onde foi':pf?'Gastos por categoria':'Despesas por categoria';$('#tFo').textContent=pf?'Gastos por forma':'Recebido por forma';
   $('#grLeg').innerHTML='<span><i style="background:var(--hdr)"></i>'+(pf||tot?'Entrou':'Recebido')+'</span><span><i style="background:var(--ouro)"></i>'+(tot?'Saiu':pf?'Gastou':'Despesas')+'</span>';
   ROD=ROD||$('#rod').textContent;$('#rod').textContent=tot?'Junta o escritório e o pessoal. A retirada só passa de um bolso para o outro, então não entra na soma. Para corrigir ou apagar um lançamento, use as abas Escritório e Pessoal.':pf?'Só o seu dinheiro. Nada daqui entra nas contas do escritório nem no Painel. A retirada aparece nos dois lados: sai do escritório e entra aqui.':ROD+' As retiradas para o pessoal não contam como despesa.';
@@ -300,7 +302,7 @@ function modal(titulo,sub,campos,ok,salvar){
   ov.querySelector('[data-x]').onclick=fecha;
   ov.querySelector('form').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('[type=submit]');$('#me').textContent='';b.disabled=true;
     try{const msg=await salvar(f);fecha();await carrega();desenha();toast(msg)}catch(er){$('#me').textContent=er.message||'Não foi possível salvar.';b.disabled=false}};
-  document.body.appendChild(ov);trazParaTela(ov.querySelector('form'));const p=ov.querySelector('input:not([type=date]),select');if(p)setTimeout(()=>p.focus({preventScroll:true}),30)}
+  document.body.appendChild(ov);trazParaTela(ov.querySelector('form'));const p=ov.querySelector('input:not([type=date]),select');if(p)setTimeout(()=>{if(!ov.contains(document.activeElement))p.focus({preventScroll:true})},30)}
 /* dentro do sistema (iframe de altura fixa), o formulário é centralizado no iframe, que começa abaixo do menu: rola a página-mãe até ele ficar inteiro na tela */
 function trazParaTela(el){try{const fe=window.frameElement;if(!fe||!el)return;const P=window.parent,pr=fe.getBoundingClientRect(),r=el.getBoundingClientRect(),top=pr.top+r.top,bot=pr.top+r.bottom,db=P.document.getElementById('demoBar'),vh=P.innerHeight-(db&&P.document.documentElement.classList.contains('demo')?db.offsetHeight:0);let dy=0;if(bot>vh-16)dy=bot-vh+16;if(top-dy<16)dy=Math.max(0,top-16);if(dy)P.scrollBy({top:dy,behavior:'auto'})}catch(e){}}
 const optCli=(sel)=>'<option value="">Escolha o cliente…</option>'+CL.filter(c=>!c.excluido).map(c=>'<option value="'+esc(c.id)+'"'+(c.id===sel?' selected':'')+'>'+esc(c.nome||'(sem nome)')+'</option>').join('');
@@ -326,12 +328,45 @@ function fDesp(){
      const x={id:COFRE.uid(),d,o,v,cat:f.k.value};if(f.c.value)x.cid=f.c.value;await COFRE.salvarDespesas([...await COFRE.despesas(),x]);return 'Despesa lançada.'})}
 
 /* ---- pessoal ---- */
+/* categoria: escreve o que quiser; a nova fica guardada para as próximas vezes e pode ser removida no × */
+const PADR=t=>t==='e'?CATE:CATP,igual=(a,b)=>norm(a.trim())===norm(b.trim());
+const campoCat=t=>'<label for="fk">Categoria</label><input id="fk" name="k" maxlength="40" autocomplete="off" placeholder="escreva ou toque numa abaixo"><div class="cts" id="cts"></div>';
+function ligaCat(t){const i=$('#fk'),b=$('#cts');if(!i||!b)return;
+  const des=()=>{const q=norm(i.value.trim()),meu=PV.cats[t]||[],ch=(c,m)=>'<span><button type="button" data-ct="'+esc(c)+'" class="'+(q&&igual(c,i.value)?'on':'')+'">'+esc(c)+'</button>'+(m?'<button type="button" class="rx" data-cx="'+esc(c)+'" title="Remover esta categoria" aria-label="Remover a categoria '+esc(c)+'">×</button>':'')+'</span>';b.innerHTML=meu.map(c=>ch(c,1)).join('')+PADR(t).map(c=>ch(c,0)).join('')};
+  i.oninput=des;b.onclick=async e=>{const x=e.target.closest('[data-cx]'),c=e.target.closest('[data-ct]');
+    if(x){const o=await COFRE.previstos();o.cats[t]=(o.cats[t]||[]).filter(y=>y!==x.dataset.cx);await COFRE.salvarPrevistos(o);PV=o;if(igual(i.value,x.dataset.cx))i.value='';des();toast('Categoria removida. Os lançamentos antigos continuam com ela.');return}
+    if(c){i.value=c.dataset.ct;des()}};des()}
+async function guardaCat(t,txt){const s=String(txt||'').replace(/\s+/g,' ').trim();if(!s)return t==='e'?'Outras':'Outros';
+  const o=await COFRE.previstos(),ja=[...PADR(t),...(o.cats[t]||[])].find(c=>igual(c,s));if(ja)return ja;
+  o.cats[t]=[s,...(o.cats[t]||[])];await COFRE.salvarPrevistos(o);return s}
+/* ---- lançamentos previstos: só entram nas contas quando você confirma ---- */
+const LADO={pj:'Escritório',pf:'Pessoal'};
+function desLan(){const h=hojeISO(),l=PV.itens.filter(x=>amb==='tot'||x.lado===amb).sort((a,b)=>a.d.localeCompare(b.d)),nm=Object.fromEntries(CL.map(c=>[c.id,c.nome||''])),e=soma(l.filter(x=>x.t==='e')),s=soma(l.filter(x=>x.t!=='e')),ms=[...new Set(l.map(x=>x.d.slice(0,7)))];
+  const li=x=>{const at=x.d<h,k=esc(x.id),ct=x.cid&&nm[x.cid]?nm[x.cid]:x.cat||'';return '<div class="li'+(at?' atr':'')+'"><div class="q">'+x.d.slice(8)+'<small>'+new Date(x.d+'T12:00').toLocaleDateString('pt-BR',{month:'short'}).replace('.','')+'</small></div><div class="o"><b>'+esc(x.o)+'</b><small>'+esc([at?'já passou da data':'',amb==='tot'?LADO[x.lado]:'',ct].filter(Boolean).join(' · '))+'</small></div><div class="vl '+x.t+'">'+(x.t==='e'?'+ ':'− ')+brl(x.v)+'</div><div class="bt">'+(lconf===x.id?'<span class="cf">Remover? <button class="btn mini" data-l="sim" data-id="'+k+'">Sim</button> <button class="btn sec mini" data-l="nao">Não</button></span>':'<button class="btn mini" data-l="ok" data-id="'+k+'">'+(x.t==='e'?'Caiu':'Paguei')+'</button><button class="btn sec mini" data-l="ed" data-id="'+k+'">Editar</button><button class="x" data-l="rm" data-id="'+k+'" title="Remover" aria-label="Remover lançamento previsto">×</button>')+'</div></div>'};
+  const kp=(c,t,v,n)=>'<div class="kpi '+c+'"><span class="l">'+t+'</span><b>'+brlK(v)+'</b><small>'+n+'</small></div>',q=t=>{const n=l.filter(x=>x.t===t).length;return n+(n===1?' previsto':' previstos')};
+  $('#vLan').innerHTML='<div class="lkp">'+kp('esc','Vai entrar',e,q('e'))+kp('','Vai sair',s,q('s'))+kp(e-s>=0?'ok':'neg','Diferença',e-s,'entradas − saídas')+'</div><div class="card"><h2>Lançamentos futuros<span class="esp"></span><button class="btn mini" data-l="novo">+ Lançar</button></h2>'+(l.length?ms.map(m=>{const g=l.filter(x=>x.d.startsWith(m)),sd=soma(g,x=>x.t==='e'?x.v:-x.v);return '<div class="lm">'+cap(new Date(m+'-15T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}))+'<small>'+(sd<0?'− ':'+ ')+brl(Math.abs(sd))+'</small></div>'+g.map(li).join('')}).join(''):'<div class="vz">Nada previsto. Anote aqui o que você já sabe que vai entrar ou sair.</div>')+'</div><p style="color:var(--mut);font-size:13px">Só entra nas contas quando você tocar em Caiu ou Paguei.</p>'}
+function fLan(x){const ed=!!x,cli=l=>CL.filter(c=>!c.excluido).map(c=>'<option value="'+esc(c.id)+'"'+(x&&x.cid===c.id?' selected':'')+'>'+esc(c.nome||'(sem nome)')+'</option>').join(''),L0=x?x.lado:amb==='pf'?'pf':'pj',T0=x?x.t:'e',am=new Date();am.setMonth(am.getMonth()+1,1);
+  modal(ed?'Editar lançamento':'Lançamento futuro','Fica guardado até você confirmar que caiu.',
+   '<div class="g2"><div><label for="lt">Tipo</label><select id="lt" name="t"><option value="e">Vai entrar</option><option value="s"'+(T0==='s'?' selected':'')+'>Vai sair</option></select></div><div><label for="ll">De quem</label><select id="ll" name="l"><option value="pj">Escritório</option><option value="pf"'+(L0==='pf'?' selected':'')+'>Pessoal</option></select></div></div><label for="fo">Descrição</label><input id="fo" name="o" autocomplete="off" placeholder="ex.: parcela do acordo"><div class="g2"><div>'+campoValor()+'</div><div>'+campoData()+'</div></div><div id="lCli"><label for="fc">Cliente (opcional)</label><select id="fc" name="c"><option value="">Sem cliente</option>'+cli()+'</select></div><div id="lCat"></div>',
+   ed?'Salvar':'Lançar',async f=>{const o=f.o.value.trim(),v=numBR(f.v.value),d=f.d.value,t=f.t.value,lado=opOn('finpf')?f.l.value:'pj';exige(o,'Escreva a descrição.');exige(v>0,'Informe o valor.');exige(d,'Informe a data.');
+     const cat=lado==='pf'?await guardaCat(t,f.k.value):t==='s'?f.k.value:'',n={id:ed?x.id:COFRE.uid(),lado,t,d,o,v,cat};if(lado==='pj'&&f.c.value)n.cid=f.c.value;const p=await COFRE.previstos();p.itens=[...p.itens.filter(y=>y.id!==n.id),n];await COFRE.salvarPrevistos(p);if(amb!=='tot'&&lado!==amb)setTimeout(()=>mudaAmb(lado),0);return ed?'Lançamento salvo.':'Guardado em Lançamentos.'});
+  const f=$('.mdl'),aj=()=>{const pf=f.l.value==='pf',t=f.t.value;$('#lCli').hidden=pf;$('#lCat').innerHTML=pf?campoCat(t):t==='s'?'<label for="fk">Categoria</label><select id="fk" name="k">'+opt(CATS)+'</select>':'';if(pf)ligaCat(t);if(x&&x.cat&&f.k&&x.t===t&&x.lado===f.l.value){f.k.value=x.cat;if(pf)f.k.oninput()}};
+  f.l.closest('div').hidden=!opOn('finpf');f.t.onchange=f.l.onchange=aj;f.d.value=x?x.d:iso(am);if(x){f.o.value=x.o;f.v.value=String(x.v.toFixed(2)).replace('.',',')}aj()}
+function fCaiu(x){const e=x.t==='e',h=hojeISO();
+  modal(e?'Caiu na conta':'Pago',x.o+' · '+LADO[x.lado],'<div class="g2"><div>'+campoValor()+'</div><div>'+campoData()+'</div></div>','Confirmar',async f=>{const v=numBR(f.v.value),d=f.d.value;exige(v>0,'Informe o valor.');exige(d,'Informe a data.');exige(d<=hojeISO(),'A data não pode ser futura. Enquanto não cair, deixe em Lançamentos.');
+    const p=await COFRE.previstos();exige(p.itens.some(y=>y.id===x.id),'Este lançamento já foi confirmado.');
+    if(x.lado==='pf')await COFRE.salvarPessoal([...await COFRE.pessoal(),{id:x.id,t:x.t,d,o:x.o,v,cat:x.cat,f:''}]);
+    else if(!e){const y={id:x.id,d,o:x.o,v,cat:x.cat||'Outras'};if(x.cid)y.cid=x.cid;await COFRE.salvarDespesas([...await COFRE.despesas(),y])}
+    else{const c=x.cid&&await COFRE.obter(x.cid);if(c&&!c.excluido){c.honorarios=c.honorarios||{};(c.honorarios.pagamentos=c.honorarios.pagamentos||[]).push({id:x.id,v,d,o:x.o});await COFRE.salvar(c)}else await COFRE.salvarAvulsos([...await COFRE.avulsos(),{id:x.id,d,o:x.o,v}])}
+    p.itens=p.itens.filter(y=>y.id!==x.id);await COFRE.salvarPrevistos(p);await refrescaPai();return e?'Entrou nas contas.':'Saída registrada.'});
+  const f=$('.mdl');f.v.value=String(x.v.toFixed(2)).replace('.',',');f.d.value=x.d<h?x.d:h;f.d.max=h}
 const opt=l=>l.map(c=>'<option>'+c+'</option>').join('');
 function fPes(t){const e=t==='e';
   modal(e?'Entrada pessoal':'Gasto pessoal',e?'Dinheiro seu que não veio do escritório.':'Fica só na aba Pessoal; não entra nas contas do escritório.',
-   '<label for="fo">Descrição</label><input id="fo" name="o" placeholder="'+(e?'ex.: aluguel de sala':'ex.: mercado')+'" autocomplete="off"><div class="g2"><div>'+campoValor()+'</div><div>'+campoData()+'</div></div><label for="fk">Categoria</label><select id="fk" name="k">'+opt(e?CATE:CATP)+'</select><label for="ff">Forma</label><select id="ff" name="f">'+opt(FORMAS)+'</select>',
+   '<label for="fo">Descrição</label><input id="fo" name="o" placeholder="'+(e?'ex.: aluguel de sala':'ex.: mercado')+'" autocomplete="off"><div class="g2"><div>'+campoValor()+'</div><div>'+campoData()+'</div></div>'+campoCat(t)+'<label for="ff">Forma</label><select id="ff" name="f">'+opt(FORMAS)+'</select>',
    e?'Lançar entrada':'Lançar gasto',async f=>{const o=f.o.value.trim(),v=numBR(f.v.value),d=f.d.value;exige(o,'Escreva a descrição.');exige(v>0,'Informe o valor.');exige(d,'Informe a data.');
-     await COFRE.salvarPessoal([...await COFRE.pessoal(),{id:COFRE.uid(),t,d,o,v,cat:f.k.value,f:f.f.value}]);return e?'Entrada lançada.':'Gasto lançado.'})}
+     const cat=await guardaCat(t,f.k.value);
+     await COFRE.salvarPessoal([...await COFRE.pessoal(),{id:COFRE.uid(),t,d,o,v,cat,f:f.f.value}]);return e?'Entrada lançada.':'Gasto lançado.'});ligaCat(t)}
 function fRet(){
   modal('Retirada','Sai do escritório e entra no seu pessoal, num lançamento só.',
    '<div class="g2"><div>'+campoValor()+'</div><div>'+campoData()+'</div></div><label for="fo">Observação (opcional)</label><input id="fo" name="o" placeholder="ex.: pró-labore de dezembro" autocomplete="off">',
@@ -355,11 +390,14 @@ async function entra(){
   $('#trava').hidden=true;$('#barraCofre').hidden=false;$('#app').hidden=false;
   const ob=$('#bOlhoF');if(ob){const pinta=()=>{const on=window.OLHO&&OLHO.ligado();ob.textContent=on?'🙈':'👁';ob.title=on?'Dados ocultos — clique para mostrar':'Dados visíveis — clique para ocultar'};pinta();ob.onclick=()=>{if(window.OLHO)OLHO.toggle();pinta()};if(window.OLHO)OLHO.onChange(pinta)}
   $('#bLockF').onclick=()=>{COFRE.bloquear();location.reload()};
-  $('#amb').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===amb)return;if(b.dataset.m!=='pj')$('#vtab [data-a=geral]').click();mudaAmb(b.dataset.m)};
+  $('#amb').onclick=e=>{const b=e.target.closest('button');if(!b||b.dataset.m===amb)return;if(b.dataset.m!=='pj'&&vis==='cob')$('#vtab [data-a=geral]').click();mudaAmb(b.dataset.m)};
   $('#per').onclick=e=>{const b=e.target.closest('button');if(!b)return;per=Number(b.dataset.p);try{sessionStorage.setItem('fin.per',per)}catch(x){}pag=0;desenha()};
   $('#kpis').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;pag=0;lista();$('#tab').scrollIntoView({block:'nearest',behavior:'smooth'})}};
   $('#chips').onclick=e=>{const b=e.target.closest('[data-f]');if(b){filtro=b.dataset.f;pag=0;conf=null;lista()}};
   $('#q').oninput=e=>{busca=e.target.value;pag=0;lista()};
+  $('#vLan').onclick=async e=>{const b=e.target.closest('[data-l]');if(!b)return;const a=b.dataset.l,x=PV.itens.find(y=>y.id===b.dataset.id);
+    if(a==='novo')fLan();else if(a==='nao'){lconf=null;desLan()}else if(!x)return;else if(a==='ok')fCaiu(x);else if(a==='ed')fLan(x);else if(a==='rm'){lconf=x.id;desLan()}
+    else if(a==='sim'){lconf=null;const p=await COFRE.previstos();p.itens=p.itens.filter(y=>y.id!==x.id);await COFRE.salvarPrevistos(p);PV=p;desLan();toast('Lançamento removido.')}};
   $('#bCsv').onclick=csv;
   const nv=$('#mNovo'),fechaNv=()=>{nv.hidden=true;$('#bNovo').setAttribute('aria-expanded','false')};
   $('#bNovo').onclick=e=>{e.stopPropagation();nv.hidden=!nv.hidden;$('#bNovo').setAttribute('aria-expanded',String(!nv.hidden));if(!nv.hidden)nv.querySelector('button:not([hidden])').focus()};
@@ -390,7 +428,7 @@ async function entra(){
 <script>
 /* visões do financeiro: Visão geral | Cobranças (atalho do Painel: sessionStorage 'fin.aba' ou mensagem {loc:'fin.aba',a}) */
 (function(){const B=[].slice.call(document.querySelectorAll('#vtab button'));
- function aba(a){a=a==='cob'?'cob':'geral';B.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.a===a))});$('#vGeral').hidden=a!=='geral';$('#vCob').hidden=a!=='cob';$('#per').hidden=a!=='geral'}
+ function aba(a){a=a==='cob'||a==='lan'?a:'geral';vis=a;$('#vLan').hidden=a!=='lan';$('#faixa').hidden=a==='lan';B.forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.a===a))});$('#vGeral').hidden=a!=='geral';$('#vCob').hidden=a!=='cob';$('#per').hidden=a!=='geral'}
  B.forEach(function(b){b.onclick=function(){aba(b.dataset.a)}});$('#cobVolta').onclick=function(){aba('geral')};
  window.addEventListener('message',function(e){if(e.data&&e.data.loc==='fin.aba'){if(amb!=='pj')mudaAmb('pj');aba(e.data.a)}if(e.data&&e.data.loc==='sis.op'&&COFRE.aberto())mudaAmb(amb)});
  try{const a=sessionStorage.getItem('fin.aba');if(a){sessionStorage.removeItem('fin.aba');amb='pj';aba(a)}}catch(e){}})();
