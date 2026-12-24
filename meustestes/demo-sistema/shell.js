@@ -78,7 +78,9 @@ const frames={fin:'#fr-fin',changelog:'#fr-cl',proc:'#fr-proc',casos:'#fr-casos'
 function ir(v){
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('.topo button.m').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-  const f=frames[v]&&$(frames[v]);if(f&&!f.getAttribute('src'))f.src=f.dataset.src;
+  const f=frames[v]&&$(frames[v]);if(f&&!f.getAttribute('src')){
+    /* leva o carimbo da versão: sem isso a tela interna ficava até 10 minutos na versão antiga, mesmo com Ctrl+F5 */
+    const m=((document.querySelector('script[src*="shell.js?v="]')||{}).src||'').match(/v=(\d+)/);f.src=f.dataset.src+(m?'&v='+m[1]:'')}
   if(v==='whats'){zapInfo();zapBadge()}
   try{history.replaceState(null,'','#'+v)}catch(e){}window.scrollTo(0,0);
 }
