@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612242055"><script src="shell-pal.js?v=202612242055"></script><script src="hscroll.js?v=202612242055" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612270337"><script src="shell-pal.js?v=202612270337"></script><script src="hscroll.js?v=202612270337" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meus casos · André Locatelli</title>
 <style>
 <style>
@@ -86,7 +86,8 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 .fm input,.fm select,#s0{width:100%;padding:8px 10px;border:1px solid var(--bd);border-radius:9px;background:var(--card);color:var(--tx);font:inherit}
 .ov{position:fixed;inset:0;z-index:50;background:rgba(10,10,20,.5);display:grid;place-items:center;padding:16px}
 .mdl{width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:18px 18px 16px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
-.mdl h3{margin:0 0 2px;font-size:17px}.mdl p{margin:0;color:var(--mut);font-size:13px}
+.xf{position:sticky;top:0;height:0;z-index:3;display:flex;justify-content:flex-end}.xf button{all:unset;box-sizing:border-box;flex:none;width:44px;height:44px;margin:-8px -8px 0 0;display:grid;place-items:center;border-radius:50%;background:var(--card);color:var(--mut);font-size:26px;line-height:1;cursor:pointer}.xf button{font-size:26px!important}.mdl .xf~p{padding-right:36px}.xf button:hover{color:var(--red)}.xf button:focus-visible{outline:3px solid var(--ouro);outline-offset:-2px}
+.mdl h3{margin:0 0 2px;font-size:17px;padding-right:44px}.mdl p{margin:0;color:var(--mut);font-size:13px}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .mdl .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
 .me{color:var(--c-red);font-size:13px;min-height:18px;margin-top:8px}
@@ -148,7 +149,7 @@ table.l .cod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fo
 @media(max-width:1180px){.flt{grid-template-columns:repeat(3,minmax(0,1fr))}.flt .bs{grid-column:1/-1}.kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.an{grid-template-columns:1fr}.g3f{grid-template-columns:1fr 1fr}.ps{grid-template-columns:22px minmax(0,1fr) 28px}.ps input[type=date]{grid-column:2}.imp .r{grid-template-columns:24px 1fr}.imp .r>*:nth-child(n+3){grid-column:2}}
 @media(max-width:560px){.flt{grid-template-columns:1fr 1fr}.kpis.k6{grid-template-columns:repeat(2,minmax(0,1fr))}.board{grid-template-columns:minmax(0,1fr)}.tl .e{grid-template-columns:1fr}}
-</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612242055"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612242055"></head>
+</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612270337"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612270337"></head>
 <body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
@@ -199,8 +200,8 @@ table.l .cod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fo
 <div class="toast" id="toast" role="status"></div>
 <datalist id="dlCli"></datalist><datalist id="dlArea"></datalist><datalist id="dlTipo"></datalist>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612242055"></script>
-<script src="casos/casos.js?v=202612242055"></script>
+<script src="cofre/cofre.js?v=202612270337"></script>
+<script src="casos/casos.js?v=202612270337"></script>
 <script>
 const A=window.CASOS,brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const br=d=>d?String(d).split('-').reverse().join('/'):'';
@@ -325,7 +326,7 @@ function menuCartao(btn,id){const c=A.obter(id);if(!c)return;
   abrePop(btn,`<button data-p="abrir" data-id="${id}">Abrir / editar</button><small>Mover para</small>${fs.map(f=>`<button data-p="mover" data-id="${id}" data-f="${f.id}">${esc(f.n)}</button>`).join('')}<hr>${c.fase==='enc'?`<button data-p="reabrir" data-id="${id}">Reabrir caso</button>`:`<button data-p="enc" data-id="${id}">Encerrar…</button>`}`)}
 
 /* ---------- janelas ---------- */
-function abreMod(html,cls){try{if(window.parent!==window)window.parent.postMessage({loc:'casos.modal'},'*')}catch(e){}const m=$('#mod');m.innerHTML=`<div class="ov" data-ov="1"><div class="mdl ${cls||''}" role="dialog" aria-modal="true">${html}</div></div>`;m.hidden=false;const f=m.querySelector('input:not([type=checkbox]):not([type=hidden]),select,textarea,button.btn');if(f&&!f.matches('[type=date]'))try{f.focus()}catch(e){}}
+function abreMod(html,cls){try{if(window.parent!==window)window.parent.postMessage({loc:'casos.modal'},'*')}catch(e){}const m=$('#mod');m.innerHTML=`<div class="ov" data-ov="1"><div class="mdl ${cls||''}" role="dialog" aria-modal="true"><div class="xf"><button type="button" class="xfx" aria-label="Fechar" title="Fechar">×</button></div>${html}</div></div>`;m.hidden=false;m.querySelector('.xfx').onclick=fechaMod;const f=m.querySelector('input:not([type=checkbox]):not([type=hidden]),select,textarea,button.btn');if(f&&!f.matches('[type=date]'))try{f.focus()}catch(e){}}
 function fechaMod(){const m=$('#mod');m.hidden=true;m.innerHTML='';W=null;conf=null}
 const optSel=(L,v,vz)=>(vz!=null?`<option value="">${esc(vz)}</option>`:'')+L.map(x=>{const id=x.id!=null?x.id:x,n=x.n!=null?x.n:x;return `<option value="${esc(id)}"${String(id)===String(v)?' selected':''}>${esc(n)}</option>`}).join('');
 

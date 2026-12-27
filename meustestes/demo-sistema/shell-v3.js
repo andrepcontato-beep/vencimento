@@ -56,7 +56,7 @@ const ACOES=[
  ...(DEMO?[]:[
  {t:'Sincronizar com a nuvem',s:'enviar e baixar agora',ic:'sync',k:'nuvem backup supabase',run:()=>click('#bNuvem')},
  {t:'Senha, backup e inteligência artificial',s:'configurações do cofre',ic:'gear',k:'configuracoes seguranca ia',run:()=>click('#bCfg')}]),
- {t:'Trocar a paleta de cores',s:'dourado ou índigo',ic:'paleta',k:'tema cores aparencia',run:()=>UI_TEMA.set(proxPal())},
+ {t:'Trocar a paleta de cores',s:'padrão ou índigo',ic:'paleta',k:'tema cores aparencia',run:()=>UI_TEMA.set(proxPal())},
  {t:'Sair',s:'bloquear o sistema',ic:'sair',k:'fechar bloquear cofre',run:()=>click('#bLock')}
 ];
 const TELAS=VIEWS.map(m=>({t:m.n,s:m.d,ic:m.ic,k:m.t,run:()=>go(m.v)}));
@@ -131,7 +131,7 @@ const AJUDA=[
  ['Painel','Mostra a agenda do dia, os prazos judiciais, as audiências e os casos parados há mais de 30 dias. O cadeado organiza os blocos: mova, oculte e restaure o padrão.'],
  ['Meus clientes','A pasta de cada cliente. Escolha a matéria pelas abas de ícones (o nome aparece ao passar o mouse) e use a busca por nome ou CPF.'],
  ['Olho (ocultar dados)','O olho, ao lado dos ícones do menu, borra só os 8 últimos dígitos do CPF, os valores em R$ e os telefones, para atender com outras pessoas por perto. Nomes e o resto continuam visíveis. Clique de novo para mostrar.'],
- ['Cores e ícones','Na engrenagem você troca as cores (Dourado, Índigo ou as suas, com o seletor), o modo claro/escuro e o estilo dos ícones do menu: Visual (os do sistema) ou Minimalista (traço fino).'],
+ ['Cores e ícones','Na engrenagem você troca as cores (Padrão, com a cor que você escolher nas bolinhas, Índigo ou Personalizada), o modo claro/escuro e o estilo dos ícones do menu: Visual (os do sistema) ou Minimalista (traço fino).'],
  ['Processos e DJEN','Publicações capturadas, prazos e audiências. O número no ícone de Processos mostra o que pede a sua atenção; os prazos urgentes também aparecem no sino.'],
  ['Segurança e backup','Os dados ficam criptografados com a sua senha mestra. Sem ela não há como recuperar, então baixe um backup de vez em quando (engrenagem › Senha, backup e IA).'],
  ['Atalhos do teclado','<span class="xkb2">'+KK+'</span> busca rápida de clientes, processos, telas e ações &nbsp; <span class="xkb2">Esc</span> fecha painéis']];
@@ -149,7 +149,7 @@ const BUILD={
  help:()=>'<div class="xph"><h3>Central de ajuda</h3></div><div class="xbody"><input class="xhq" id="xhq" type="search" placeholder="Como podemos ajudar?" aria-label="Pesquisar na central de ajuda" autocomplete="off"><div style="display:grid;gap:8px">'+
   AJUDA.map(a=>'<details class="xdet" data-t="'+esc(norm(a[0]+' '+a[1].replace(/<[^>]+>/g,' ')))+'"><summary>'+a[0]+'</summary>'+(a[1].charAt(0)=='<'?'<div>'+a[1]+'</div>':'<p>'+a[1]+'</p>')+'</details>').join('')+
   '<div class="xno" id="xhn" hidden>Nenhum tópico encontrado.</div></div></div>'+(DEMO?'':'<div class="xpl"><button type="button" data-a="changelog">Ver o changelog do sistema ›</button></div>'),
- cfg:()=>{const m=UI_TEMA.modo(),p=UI_TEMA.pal(),ci=UI_TEMA.icones(),pm=UI_TEMA.menu(),cc=p==='custom'?UI_TEMA.cores():(UI_TEMA.padrao[p]||UI_TEMA.padrao.ouro);
+ cfg:()=>{const m=UI_TEMA.modo(),p=UI_TEMA.pal(),ci=UI_TEMA.icones(),pm=UI_TEMA.menu(),cc=UI_TEMA.cores();
   /* cores atuais dos botões do menu (as que aparecem na tela, personalizadas ou não), para os seletores já começarem nelas */
   const aHex=c=>{const m=/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/.exec(c||'');return m?'#'+[m[1],m[2],m[3]].map(v=>(+v).toString(16).padStart(2,'0')).join(''):null};
   /* o que vale hoje: a cor guardada pelo usuário; se não há, a do tema (lida num elemento de teste sem transição, para não pegar cor "no meio" da animação do botão) */
@@ -159,11 +159,12 @@ const BUILD={
   return '<div class="xph"><h3>Configurações</h3></div><div class="xbody">'+
   '<div class="xver"><h4>Versão do sistema</h4><div class="xseg dois" role="group" aria-label="Versão do sistema">'+seg('ver',[['nova','Nova'],['classica','Clássica']],NV?'nova':'classica')+'</div><p>Troca só o layout. Os dados são os mesmos nas duas.</p></div>'+
   '<div><h4>Aparência</h4><div class="xseg" role="group" aria-label="Modo">'+seg('modo',[['auto','Automático'],['claro','Claro'],['escuro','Escuro']],m)+'</div></div>'+
-  '<div><h4>Cores</h4><div class="xseg" role="group" aria-label="Paleta">'+seg('pal',[['ouro','Dourado'],['indigo','Índigo'],['custom','Personalizada']],p)+'</div>'+
-  '<div class="xcor"><label>Cor principal<span class="xc"><input type="color" id="xc1" value="'+cc[0]+'" aria-label="Cor principal"><input type="text" id="xt1" maxlength="7" value="'+cc[0]+'" aria-label="Cor principal em hexadecimal" spellcheck="false"></span></label>'+
-  '<label>Cabeçalho<span class="xc"><input type="color" id="xc2" value="'+cc[1]+'" aria-label="Cor do cabeçalho"><input type="text" id="xt2" maxlength="7" value="'+cc[1]+'" aria-label="Cor do cabeçalho em hexadecimal" spellcheck="false"></span></label></div>'+
+  '<div><h4>Cores</h4><div class="xseg" role="group" aria-label="Paleta">'+seg('pal',[['ouro','Padrão'],['indigo','Índigo'],['custom','Personalizada']],p)+'</div>'+
+  (p==='ouro'?'<div class="xbolas" role="group" aria-label="Cor padrão">'+UI_TEMA.bolas.map(b=>{const on=b[0].toUpperCase()===UI_TEMA.pad();return '<button type="button" data-bola="'+b[0]+'" title="'+b[1]+'" aria-label="'+b[1]+'" aria-pressed="'+on+'" style="background:'+b[0]+'">'+(on?'✓':'')+'</button>'}).join('')+'</div>':'')+
+  (p==='custom'?'<div class="xcor"><label>Cor principal<span class="xc"><input type="color" id="xc1" value="'+cc[0]+'" aria-label="Cor principal"><input type="text" id="xt1" maxlength="7" value="'+cc[0]+'" aria-label="Cor principal em hexadecimal" spellcheck="false"></span></label>'+
+  '<label>Cabeçalho<span class="xc"><input type="color" id="xc2" value="'+cc[1]+'" aria-label="Cor do cabeçalho"><input type="text" id="xt2" maxlength="7" value="'+cc[1]+'" aria-label="Cor do cabeçalho em hexadecimal" spellcheck="false"></span></label></div>':'')+
   (p==='custom'?(()=>{const j=UI_TEMA.ajustes();return j.claro||j.escuro?'<p class="xdica" id="xajt">Para o texto continuar legível, o sistema ajustou um pouco essas cores '+(j.claro&&j.escuro?'nos modos claro e escuro':j.claro?'no modo claro':'no modo escuro')+'.</p>':''})():'')+
-  '<button type="button" class="xmini" data-a="coresPadrao">Voltar ao dourado</button></div>'+
+  (p==='ouro'?'':'<button type="button" class="xmini" data-a="coresPadrao">Voltar ao padrão</button>')+'</div>'+
   (NV?'<div><h4>Ícones do menu</h4><div class="xseg dois" role="group" aria-label="Ícones do menu">'+seg('ico',[['visual','Coloridos'],['min','Minimalista']],ci)+'</div></div>':'<div><h4>Ícones do menu</h4><div class="xseg dois" role="group" aria-label="Ícones do menu">'+seg('ico',[['visual','Visual'],['min','Minimalista']],ci)+'</div>'+(ci==='min'?
    '<div class="xcor ic2"><label>Cor do ícone<span class="xc"><input type="color" id="xi1" value="'+icf+'" aria-label="Cor do ícone dos botões minimalistas"><input type="text" id="xit1" maxlength="7" value="'+icf+'" aria-label="Cor do ícone em hexadecimal" spellcheck="false"></span></label>'+
    '<label>Fundo do botão<span class="xc"><input type="color" id="xi2" value="'+icb+'" aria-label="Cor de fundo dos botões minimalistas"><input type="text" id="xit2" maxlength="7" value="'+icb+'" aria-label="Cor de fundo em hexadecimal" spellcheck="false"></span></label></div>'+
@@ -212,7 +213,8 @@ $('#xpop').addEventListener('click',e=>{
   const n=Q('[data-n]');if(n){const x=AV[+n.dataset.n];if(x){marca([x.k]);bdSync();closePop(false);if(x.v==='@sinc'){if(window.abreSinc)abreSinc()}else if(x.v==='@casos')SHELLAPI.casos({sit:'atraso'});else if(x.v==='@zap')SHELLAPI.esc('wa');else if(/^@cli:/.test(x.v)){const id=x.v.slice(5);go('clientes');setTimeout(()=>{try{CLI.abre(id)}catch(e){}},60)}else go(x.v)}return}
   if(Q('#xall')){marca(AV.map(x=>x.k));bdSync();$('#xpop').innerHTML=BUILD.bell();return}
   const mo=Q('[data-modo]');if(mo){UI_TEMA.set(null,mo.dataset.modo);$('#xpop').innerHTML=BUILD.cfg();return}
-  const pl=Q('[data-pal]');if(pl){if(pl.dataset.pal==='custom'){const c=UI_TEMA.pal()==='custom'?UI_TEMA.cores():(UI_TEMA.padrao[UI_TEMA.pal()]||UI_TEMA.padrao.ouro);UI_TEMA.setCores(c[0],c[1])}else UI_TEMA.set(pl.dataset.pal);$('#xpop').innerHTML=BUILD.cfg();return}
+  const bo=Q('[data-bola]');if(bo){const v=bo.dataset.bola;UI_TEMA.setPad(v);$('#xpop').innerHTML=BUILD.cfg();const nb=$('#xpop [data-bola="'+v+'"]');if(nb)nb.focus({preventScroll:true});return}
+  const pl=Q('[data-pal]');if(pl){if(pl.dataset.pal==='custom'){const c=UI_TEMA.pal()==='custom'?UI_TEMA.cores():UI_TEMA.padCores();   /* começa da cor escolhida como padrão */UI_TEMA.setCores(c[0],c[1])}else UI_TEMA.set(pl.dataset.pal);$('#xpop').innerHTML=BUILD.cfg();return}
   const ib=Q('[data-ico]');if(ib){UI_TEMA.setIcones(ib.dataset.ico);$('#xpop').innerHTML=BUILD.cfg();menuMed();return}
   const vr=Q('[data-ver]');if(vr){if(vr.dataset.ver===document.documentElement.dataset.ver)return;const sv=$('#bSalvar');if(sv&&!sv.disabled&&!confirm('Há alterações não salvas no cliente aberto. Trocar mesmo assim?'))return;try{localStorage.setItem('ui.versao',vr.dataset.ver)}catch(x){}location.reload();return}
   const op=Q('[data-op]');if(op){SISOP.troca(op.dataset.op);const k=op.dataset.op,sc=$('#xpop .xbody'),y=sc?sc.scrollTop:0;$('#xpop').innerHTML=BUILD.cfg();const s2=$('#xpop .xbody');if(s2)s2.scrollTop=y;const nb=$('#xpop [data-op='+k+']');if(nb)nb.focus({preventScroll:true});return}

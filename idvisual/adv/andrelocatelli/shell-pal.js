@@ -15,6 +15,10 @@ function melhor(bg,esc,cla){var a=cr(bg,esc),b=cr(bg,cla);if(Math.max(a,b)>=4.5)
 var AJ=false;
 function garante(c,fundo,min,alvo){if(cr(c,fundo)>=min)return c;AJ=true;for(var t=.04;t<=1.001;t+=.04){var x=mix(c,alvo,t);if(cr(x,fundo)>=min)return x}return alvo}
 var PADRAO={ouro:['#C6A253','#1f1d16'],indigo:['#424096','#1a1957']};
+/* "Padrão" = a cor escolhida nas bolinhas (as mesmas da aba Site), guardada em ui.pad; sem escolha, dourado */
+var BOLAS=[['#C6A253','Dourado'],['#1F3A5F','Azul-marinho'],['#1E6B52','Verde'],['#7A1F3D','Vinho'],['#333B45','Grafite'],['#5B3F8C','Roxo'],['#B5532F','Terracota'],['#0F6E7A','Petróleo']];
+function pad(){var v=String(g('ui.pad')||'').toUpperCase();return BOLAS.some(function(b){return b[0].toUpperCase()===v})?v:PADRAO.ouro[0]}
+function padCores(){var v=pad();return v===PADRAO.ouro[0]?PADRAO.ouro:[v,mix(v,'#101014',.72)]}
 function cores(){var a=g('ui.cor1'),b=g('ui.cor2');return[HEX.test(a||'')?a:PADRAO.ouro[0],HEX.test(b||'')?b:PADRAO.ouro[1]]}
 var FIXO_L={card:'#ffffff',tx:'#1b1b22',mut:'#5d5d6b',okbg:'#eaf5ea',warn:'#fff3cd',warnbd:'#e6c55a',red:'#b3261e',ok:'#2e7d32',cred:'#b3261e',credbg:'#fdecea',cok:'#2e7d32',cokbg:'#e8f4e5',cblue:'#2f5d8a',cbluebg:'#e9f1f9',cai:'#7a4fa3',caibg:'#f3eafb',cwarn:'#8a6b22',cwarnbg:'#f8efd2'};
 var FIXO_D={tx:'#ece9f2',mut:'#a8a3b8',okbg:'#14261a',warn:'#33290f',warnbd:'#8a7424',red:'#ff8a80',ok:'#7fd18a',cred:'#ff8a80',credbg:'#341a1a',cok:'#7fd18a',cokbg:'#14261a',cblue:'#8fbbe6',cbluebg:'#16222e',cai:'#c795ef',caibg:'#251b30',cwarn:'#f1b65e',cwarnbg:'#33290f'};
@@ -48,8 +52,10 @@ function regraOn(c1,c2){var AU=':not([data-modo="claro"]):not([data-modo="escuro
   if(oc!=='#ffffff')R+=baixa('[data-pal="custom"][data-modo="claro"]')+'@media (prefers-color-scheme:light){'+baixa('[data-pal="custom"]'+AU)+'}';
   if(oe!=='#ffffff')R+=baixa('[data-pal="custom"][data-modo="escuro"]')+'@media (prefers-color-scheme:dark){'+baixa('[data-pal="custom"]'+AU)+'}';
   return R}
+var LOG=DEF;
 function ap(){var p=g('ui.pal')||DEF,m=g('ui.modo')||'auto',i=g('ui.icones')||DEFI;
   if(p!=='ouro'&&p!=='indigo'&&p!=='custom')p=DEF;
+  LOG=p;var proprio=p==='ouro'&&pad()!==PADRAO.ouro[0];if(proprio)p='custom';
   d.setAttribute('data-pal',p);if(m==='claro'||m==='escuro')d.setAttribute('data-modo',m);else d.removeAttribute('data-modo');
   d.setAttribute('data-icones',i==='visual'?'visual':'min');
   /* cores internas dos botões minimalistas do menu: traço do ícone (--ic-fg) e fundo do botão (--ic-bg); só valem no conjunto Minimalista */
@@ -63,14 +69,14 @@ function ap(){var p=g('ui.pal')||DEF,m=g('ui.modo')||'auto',i=g('ui.icones')||DE
   if(ko)d.style.setProperty('--ic-bg',k);else d.style.removeProperty('--ic-bg');
   var mn=g('ui.menu');d.setAttribute('data-menu',mn==='centro'||mn==='lat-esq'||mn==='lat-dir'?mn:'padrao');/* valores antigos (esq/dir = alinhamento no topo) viram Padrão */
   var st=document.getElementById('pal-custom');
-  if(p==='custom'){var c=cores();if(!st){st=document.createElement('style');st.id='pal-custom';(document.head||d).appendChild(st)}var t=css(c[0],c[1]);if(st.textContent!==t)st.textContent=t}
+  if(p==='custom'){var c=proprio?padCores():cores();if(!st){st=document.createElement('style');st.id='pal-custom';(document.head||d).appendChild(st)}var t=css(c[0],c[1]);if(st.textContent!==t)st.textContent=t}
   else if(st)st.remove()}
 ap();
 addEventListener('storage',function(e){if(!e.key||/^ui\./.test(e.key))ap()});
-addEventListener('message',function(e){var x=e.data;if(x&&x.loc==='tema'){['pal','modo','icones','cor1','cor2'].forEach(function(k){if(x[k])mem['ui.'+k]=x[k]});ap()}});
-function envia(){var m={loc:'tema',pal:g('ui.pal'),modo:g('ui.modo'),icones:g('ui.icones'),cor1:g('ui.cor1'),cor2:g('ui.cor2')};
+addEventListener('message',function(e){var x=e.data;if(x&&x.loc==='tema'){['pal','modo','icones','cor1','cor2','pad'].forEach(function(k){if(x[k])mem['ui.'+k]=x[k]});ap()}});
+function envia(){var m={loc:'tema',pal:g('ui.pal'),modo:g('ui.modo'),icones:g('ui.icones'),cor1:g('ui.cor1'),cor2:g('ui.cor2'),pad:g('ui.pad')};
   try{[].forEach.call(document.querySelectorAll('iframe'),function(f){try{f.contentWindow.postMessage(m,'*')}catch(e){}})}catch(e){}}
-window.UI_TEMA={pal:function(){return d.getAttribute('data-pal')},modo:function(){return d.getAttribute('data-modo')||'auto'},icones:function(){return d.getAttribute('data-icones')},menu:function(){return d.getAttribute('data-menu')||'padrao'},
+window.UI_TEMA={pal:function(){return LOG},bolas:BOLAS,pad:pad,padCores:padCores,setPad:function(v){s('ui.pad',v);s('ui.pal','ouro');ap();envia()},modo:function(){return d.getAttribute('data-modo')||'auto'},icones:function(){return d.getAttribute('data-icones')},menu:function(){return d.getAttribute('data-menu')||'padrao'},
  cores:function(){return cores()},padrao:PADRAO,ajustes:function(){var c=cores();return ajustes(c[0],c[1])},
  set:function(p,m){if(p)s('ui.pal',p);if(m)s('ui.modo',m);ap();envia()},
  setIcones:function(i){s('ui.icones',i);ap();envia()},

@@ -65,7 +65,7 @@ let D=ler(KD,vazio), C=ler(KC,cfgPadrao);
 /* completa chaves que faltarem em configurações antigas */
 const completa=()=>{const p=cfgPadrao();for(const k in p)if(C[k]===undefined)C[k]=p[k];for(const k in BOT_PADRAO)if(C.bot[k]===undefined)C.bot[k]=BOT_PADRAO[k];for(const k in AVISOS_PADRAO)if(C.avisos[k]===undefined)C.avisos[k]=AVISOS_PADRAO[k]};completa();
 const ouvintes=[];
-let COF=false,tCof=null;
+let COF=false,tCof=null,t0Cof=0;
 const EU=uid();let canal=null;try{canal=new BroadcastChannel('loc.processos'+(DEMO?'.demo':''))}catch(e){}
 if(canal)canal.onmessage=async e=>{if(!COF||!e.data||e.data.de===EU||tCof)return;
   /* não redesenha enquanto a pessoa digita */
@@ -73,7 +73,8 @@ if(canal)canal.onmessage=async e=>{if(!COF||!e.data||e.data.de===EU||tCof)return
   await recarrega()};
 async function gravaCofre(){tCof=null;try{await window.COFRE.salvarProcessos({D,C});if(canal)canal.postMessage({de:EU})}catch(e){console.warn('Processos: não gravou no cofre',e)}}
 function grava(){
-  if(COF){clearTimeout(tCof);tCof=setTimeout(gravaCofre,600)}
+  /* junta alterações seguidas, mas nunca espera mais de 2 s para gravar (a IA lendo várias em sequência adiava sem parar) */
+  if(COF){if(!tCof)t0Cof=Date.now();clearTimeout(tCof);tCof=setTimeout(gravaCofre,Math.max(0,Math.min(600,2000-(Date.now()-t0Cof))))}
   else{try{localStorage.setItem(KD,JSON.stringify(D));localStorage.setItem(KC,JSON.stringify(C))}catch(e){alert('Não consegui salvar: '+e.message)}}
   ouvintes.forEach(f=>{try{f()}catch(e){}})}
 /* chamado pelo shell depois de abrir o cofre: carrega do cofre; se não houver, migra o que estava no localStorage (protótipo) e apaga de lá */
@@ -82,7 +83,7 @@ async function iniciarCofre(){
   const r=await COFRE.processos();
   if(r&&r.D){D=Object.assign(vazio(),r.D);C=Object.assign(cfgPadrao(),r.C||{});completa();limpaCache()}
   else{const d0=ler(KD,()=>null),c0=ler(KC,()=>null);if(d0||c0){if(d0)D=Object.assign(vazio(),d0);if(c0)C=Object.assign(cfgPadrao(),c0);completa()}COF=true;await gravaCofre()}
-  COF=true;corrigeEntidades();reclassifica();
+  COF=true;corrigeEntidades();reclassifica();limpaOabsRemovidas();arquivaAntigas();
   try{localStorage.removeItem(KD);localStorage.removeItem(KC)}catch(e){}
   ouvintes.forEach(f=>{try{f()}catch(e){}});return true}
 /* recarrega do cofre (ex.: depois de baixar da nuvem) */
@@ -205,42 +206,58 @@ function sugere(texto,tribunal,tipoDoc){
   return{...s,tipo,relevante,audiencia,semPrazo}}
 /* OAB removida de Escritório → OAB monitoradas: as publicações já carregadas dela saíam só quando se apagava tudo. Agora a captura (ou o "Capturar agora") tira o que veio SÓ de OAB que não é mais monitorada — publicações, processos da carteira e prazos ainda "a aprovar". Fica o que já tem trabalho do usuário (cliente, processo assumido, observação, andamento manual, prazo aprovado/protocolado) e o que também aparece em outra OAB monitorada. Nada é apagado se não houver nenhuma OAB monitorada. */
 const okOab=(n,u)=>String(n||'').replace(/\D+/g,'').replace(/^0+/,'')+'/'+String(u||'').trim().toUpperCase();
-function limpaOabsRemovidas(){
-  const mon=new Set((C.oabs||[]).map(o=>okOab(o.num,o.uf)).filter(k=>k!=='/'));
-  if(!mon.size)return{pubs:0,procs:0,prazos:0,mantidos:0};
-  const ks=x=>{const a=String(x||'').split('/');return okOab(a[0],a[1])};
-  const orfa=p=>{if(!p.oab)return false;if(mon.has(ks(p.oab)))return false;return !(p.advs||[]).some(a=>mon.has(ks(a.oab)))};
-  const pubs=Object.values(D.pubs),porCnj=new Map();
-  pubs.forEach(p=>{if(p.cnj){(porCnj.get(p.cnj)||porCnj.set(p.cnj,[]).get(p.cnj)).push(p)}});
-  const tocado=pr=>pr.status&&pr.status!=='carteira'||pr.clienteId||pr.oabResp||pr.obs||(pr.eventos||[]).length||D.prazos.some(z=>z.cnj===pr.cnj&&z.status!=='a aprovar');
-  const rmProc=new Set();let mantidos=0;
-  porCnj.forEach((l,cnj)=>{if(!l.every(orfa))return;const pr=D.procs[cnj];if(!pr||!tocado(pr)){rmProc.add(cnj)}else mantidos+=l.length});
-  const rmPub=new Set();
-  pubs.forEach(p=>{if(!orfa(p))return;if(!p.cnj){rmPub.add(p.id);return}if(rmProc.has(p.cnj))rmPub.add(p.id)});
-  if(!rmPub.size&&!rmProc.size)return{pubs:0,procs:0,prazos:0,mantidos};
+/* publicação que só veio de OAB que não está mais na lista */
+function orfasOab(){const mon=new Set((C.oabs||[]).map(o=>okOab(o.num,o.uf)).filter(k=>k!=='/')),ks=x=>{const a=String(x||'').split('/');return okOab(a[0],a[1])};
+  return{mon,ks,l:Object.values(D.pubs).filter(p=>p.oab&&!mon.has(ks(p.oab))&&!(p.advs||[]).some(a=>mon.has(ks(a.oab))))}}
+/* op.vazio: pode limpar mesmo sem nenhuma OAB na lista (o usuário acabou de remover a última); op.tudo: tira também o que já tinha trabalho dele.
+   Rejeitar um prazo ou ignorar o processo não conta como trabalho. */
+function limpaOabsRemovidas(op={}){
+  const o=orfasOab(),nada=m=>({pubs:0,procs:0,prazos:0,mantidos:m||0});if(!o.mon.size&&!op.vazio)return nada();
+  const foraIds=new Set(o.l.map(p=>p.id)),porCnj=new Map();
+  Object.values(D.pubs).forEach(p=>{if(p.cnj)(porCnj.get(p.cnj)||porCnj.set(p.cnj,[]).get(p.cnj)).push(p)});
+  const vale=z=>z.status!=='a aprovar'&&z.status!=='rejeitado';
+  const tocado=pr=>pr.status==='assumido'||pr.clienteId||pr.obs||(pr.eventos||[]).length||pr.oabResp&&o.mon.has(pr.oabResp)||D.prazos.some(z=>z.cnj===pr.cnj&&vale(z));
+  const rmProc=new Set(),rmPub=new Set();let mantidos=0;
+  o.l.forEach(p=>{const pr=p.cnj&&D.procs[p.cnj],so=!p.cnj||porCnj.get(p.cnj).every(x=>foraIds.has(x.id)),pz=D.prazos.some(z=>z.pubId===p.id&&vale(z));
+    if(!op.tudo&&(pz||so&&pr&&tocado(pr))){mantidos++;return}
+    rmPub.add(p.id);if(so&&p.cnj)rmProc.add(p.cnj)});
+  if(!op.tudo)rmProc.forEach(c=>{if(porCnj.get(c).some(p=>!rmPub.has(p.id)))rmProc.delete(c)});
+  let mudou=rmPub.size>0;
+  /* "OAB responsável" escolhida à mão que já não existe mais */
+  if(o.mon.size||op.vazio)[...Object.values(D.procs),...D.prazos].forEach(x=>{if(x.oabResp&&!o.mon.has(x.oabResp)){x.oabResp=null;mudou=true}});
+  if(!mudou)return nada(mantidos);
   const antes=D.prazos.length;
-  D.prazos=D.prazos.filter(z=>!(z.status==='a aprovar'&&((z.pubId&&rmPub.has(z.pubId))||(z.cnj&&rmProc.has(z.cnj)))));
-  rmPub.forEach(id=>{delete D.pubs[id]});rmProc.forEach(c=>{delete D.procs[c]});
-  limpaCache();grava();
+  D.prazos=D.prazos.filter(z=>!((z.pubId&&rmPub.has(z.pubId)||z.cnj&&rmProc.has(z.cnj))&&(op.tudo||!vale(z))));
+  rmPub.forEach(id=>{const c=D.pubs[id].cnj;delete D.pubs[id];const pr=c&&!rmProc.has(c)&&D.procs[c];if(pr&&pr.ultimaPub){const r=porCnj.get(c).filter(x=>!rmPub.has(x.id)).map(x=>x.disp).sort().pop();if(r)pr.ultimaPub=r}});
+  rmProc.forEach(c=>{delete D.procs[c]});limpaCache();grava();
   return{pubs:rmPub.size,procs:rmProc.size,prazos:antes-D.prazos.length,mantidos}}
+/* o que ficou de OAB removida por já ter trabalho do usuário */
+function restoOabs(){const l=orfasOab().l;return{pubs:l.length,cnjs:[...new Set(l.map(p=>p.cnj).filter(Boolean))]}}
+/* só pede revisão do que saiu nos últimos 60 dias; o mais antigo vai direto para o histórico do processo.
+   Exceção: audiência que ainda vai acontecer ou prazo que ainda está correndo. "Voltar para revisar" (p.fixa) é respeitado. */
+const REVISA=60;
+function antiga(p){const h=iso(new Date());if(!p.disp||p.disp>=iso(mais(new Date(),-REVISA)))return false;
+  const s=p.sug||{};if(s.audiencia&&s.audiencia.data>=h)return false;
+  if(!s.semPrazo&&s.dias&&p.pub&&calcula(p.pub,s.dias,s.uteis).fatal>=h)return false;return true}
+function arquivaAntigas(){let n=0;for(const id in D.pubs){const p=D.pubs[id];if(p.status==='pendente'&&!p.fixa&&antiga(p)){p.status='processada';p.antiga=true;n++}}if(n)grava();return n}
 async function capturar(op={}){
   const lim=limpaOabsRemovidas();
   if(DEMO)throw new Error('Na demonstração a captura do DJEN fica desligada (os dados são fictícios).');
   const fim=iso(new Date());let ini;
   if(op.desde)ini=op.desde;else if(D.ultimaCaptura&&!op.completo)ini=iso(mais(dt(D.ultimaCaptura),-3));else ini=iso(mais(new Date(),-(C.captura.janelaDias||90)));
-  let novas=0,total=0;const erros=[];
+  let novas=0,total=0,antigas=0;const erros=[];
   for(const oab of C.oabs){
     try{const it=await buscaOab(oab,ini,fim,op.progresso);total+=it.length;
       for(const p of it){const id=String(p.id||p.hash);if(D.pubs[id])continue;
         const texto=limpaTexto(p.texto);const sg=sugere(texto,p.siglaTribunal,p.tipoDocumento);
         D.pubs[id]={sugV:SUGV,id,disp:p.data_disponibilizacao,pub:publicacaoDe(p.data_disponibilizacao),tribunal:p.siglaTribunal,tipoCom:p.tipoComunicacao,orgao:decodifica(p.nomeOrgao),classe:decodifica(p.nomeClasse||'').toLowerCase().replace(/(^|\s)\S/g,s=>s.toUpperCase()),cnj:p.numeroprocessocommascara||p.numero_processo,tipoDoc:p.tipoDocumento,link:p.link,texto,dest:(p.destinatarios||[]).map(d=>({nome:decodifica(d.nome),polo:d.polo})),advs:(p.destinatarioadvogados||[]).map(a=>a.advogado?{nome:decodifica(a.advogado.nome),oab:a.advogado.numero_oab+'/'+a.advogado.uf_oab}:null).filter(Boolean),oab:oab.num+'/'+oab.uf,status:'pendente',sug:sg,chegou:new Date().toISOString()};
-        novas++;
+        if(antiga(D.pubs[id])){D.pubs[id].status='processada';D.pubs[id].antiga=true;antigas++}else novas++;
         const cnj=D.pubs[id].cnj;if(cnj&&!D.procs[cnj])D.procs[cnj]={cnj,tribunal:p.siglaTribunal,classe:D.pubs[id].classe,orgao:decodifica(p.nomeOrgao),status:'carteira',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:null,obs:''};
         if(cnj&&D.procs[cnj]){const pr=D.procs[cnj];if(!pr.ultimaPub||pr.ultimaPub<p.data_disponibilizacao)pr.ultimaPub=p.data_disponibilizacao}
       }}catch(e){erros.push(oab.num+'/'+oab.uf+': '+e.message)}}
   D.ultimaCaptura=new Date().toISOString();D.log.unshift({em:D.ultimaCaptura,novas,total,de:ini,ate:fim,erros});D.log=D.log.slice(0,30);grava();
   if(novas&&C.avisos.navegador&&C.avisos.novaPub)notifica('DJEN: '+novas+' publicação(ões) nova(s)','Abra Processos para revisar e lançar os prazos.');
-  return{novas,total,erros,ini,fim,limpou:lim}}
+  arquivaAntigas();return{novas,antigas,total,erros,ini,fim,limpou:lim}}
 function precisaCapturar(){
   if(DEMO)return false;
   if(!C.captura.auto||!C.oabs.length)return false;if(!D.ultimaCaptura)return true;
@@ -337,7 +354,7 @@ async function semeiaDemo(clientes){
 if(!COF)try{corrigeEntidades();reclassifica()}catch(e){}
 window.NUCLEO={sugere,classificaAto,reclassifica,decodifica,corrigeEntidades,get D(){return D},get C(){return C},grava,iniciarCofre,recarrega,semeiaDemo,get noCofre(){return COF},ouvir:f=>ouvintes.push(f),uid,iso,dt,br,mais,sem,
   calcula,publicacaoDe,util,feriado,feriadosAno,limpaCache,motivo,recesso,proxUtil,diasUteisAte,
-  capturar,limpaOabsRemovidas,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,zapConectado,zapSemResposta,zapRecebe,zapRespondida,
+  capturar,limpaOabsRemovidas,restoOabs,arquivaAntigas,autoCaptura,precisaCapturar,sugere,criaPrazo,situacao,notifica,avisosDoDia,preenche,linkZap,zapPronto,zapStatus,zapEnviar,zapConectado,zapSemResposta,zapRecebe,zapRespondida,
   resultadoAto,cfgPadrao,REGRAS_PADRAO,BOT_PADRAO,MODELOS_PADRAO,
   apagarTudo(){D=vazio();grava()},
   substituir(d,c){D=Object.assign(vazio(),d);C=Object.assign(cfgPadrao(),c);limpaCache();grava()}};

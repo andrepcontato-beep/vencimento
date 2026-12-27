@@ -3,7 +3,9 @@
 (()=>{
 const css=document.createElement('style');css.textContent=`
 html.limpo main:has(#a-pubs.on):not(.lpf)>.card:first-child,html.limpo main:has(#a-pubs.on):not(.lpf)>#oabBar,html.limpo main:not(.lpf) #a-pubs>.card{display:none!important}
-.lp{--r:20px}.lp button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}.lp button:focus-visible,.lp summary:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
+.lp{--r:20px}.lp button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}/* todo botão de escolha tem cara de botão, inclusive dentro do painel */
+.lp button.mini,.lp a.btn.mini{display:inline-flex;align-items:center;justify-content:center;min-height:42px!important;height:auto;padding:8px 18px!important;border-radius:13px;font-weight:650;font-size:14.5px!important;line-height:1.2;background:var(--ouro);color:var(--on);border:1px solid transparent;text-decoration:none;box-sizing:border-box}.lp button.sec.mini,.lp a.btn.sec.mini{background:var(--card);color:var(--tx);border-color:color-mix(in srgb,var(--mut) 45%,var(--bd));box-shadow:0 1px 2px #0000000f}.lp button.mini:hover{filter:brightness(.96)}.lp button.sec.mini:hover{background:var(--sel);border-color:var(--ouro)}.lp .qdv .op button.mini{width:100%;margin-top:10px}
+.lp button:focus-visible,.lp summary:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
 .lpt{display:flex;align-items:center;gap:10px;margin:4px 0 16px;flex-wrap:wrap}.lpt h2{all:unset;font-size:22px;font-weight:700;letter-spacing:-.02em;margin-right:auto;color:var(--tx)}.lpt h2 small{font-size:15px;font-weight:500;color:var(--mut);margin-left:6px;letter-spacing:0}
 .lp .lpfl{min-height:44px;padding:0 16px;border-radius:13px;background:var(--card);font-weight:600}.lp .lpfl[aria-expanded=true]{background:var(--sel)}
 .lps{display:flex;background:color-mix(in srgb,var(--mut) 17%,var(--bg));border-radius:14px;padding:3px}.lp .lps button{padding:0 15px;min-height:42px;border-radius:11px;color:var(--mut);font-weight:600}.lp .lps button.on{background:var(--card);color:var(--tx)}
@@ -38,7 +40,7 @@ function painel(x,uma){const{p,L,pz}=x,a=p.ia&&p.ia.v===2?p.ia:{},i=esc(p.id),pe
   <div class="lpz">${x.data?`<b class="${x.g<3&&x.du<=3?'u':''}">${dm(x.data).join(' ')}</b>`:''}<span>${pz?'prazo marcado, '+esc(pz.status):x.alheio?`os ${L.dias} dias são da outra parte`:L.dias?`${L.dias} dias ${L.uteis?'úteis':'corridos'}, ${FON[L.fonte]||''}`:x.data?'audiência '+esc(L.hora||''):'sem prazo no ato'}</span></div>${bt}
   <div class="lpx">${sec(p,'pq','Por quê',(a.sugestao?`<p>${esc(a.sugestao)}</p>`:'')+(vazioTx(p)?'<p>Sem o texto, a data acima é só uma suposição.</p>':QUADRO.conta(p,L))+(L.outraRegra&&!pz?`<p><button type="button" class="sec mini" data-qe="regra" data-id="${i}">O prazo é meu</button></p>`:'')+ia)}${sec(p,'cam','Outros caminhos',cam)}${sec(p,'ps','Passo a passo',(a.fazer&&a.fazer.length?ul(a.fazer):'')+(a.risco?`<p style="margin-top:8px"><b>Se nada for feito:</b> ${esc(a.risco)}</p>`:''))}${sec(p,'ms','Mensagem para o cliente',a.aviso?QUADRO.avisoHtml(p.id,a.aviso,QUADRO.cliP(p)):'')}${sec(p,'tx','Texto original e ajustes',cardPub(p))}</div></article>`}
 const topo=(m,n)=>{const f=[$('#fPub').value!=='pendente',$('#fTipo').value,$('#fBusca').value,oabSel].filter(Boolean).length;return `<div class="lpt"><h2>Intimações${n?`<small>${n}</small>`:''}</h2><button type="button" class="lpfl" id="lpF" aria-expanded="${filtros}">Filtros${f?' ('+f+')':''}</button><div class="lps" role="group" aria-label="Modo de ver"><button type="button" data-qv="lista" class="${m==='lista'?'on':''}" aria-pressed="${m==='lista'}">Lista</button><button type="button" data-qv="uma" class="${m==='uma'?'on':''}" aria-pressed="${m==='uma'}">Uma por vez</button></div></div>`};
-const GR=['Precisa de você','Com prazo','Sem prazo para você','Já tratadas'];
+const GR=['Precisa de você','Com prazo','Sem prazo para você','Já tratadas e antigas'];
 function html(l,m){document.querySelector('main').classList.toggle('lpf',filtros);
   const X=l.map(dados).sort((a,b)=>a.g-b.g||(a.g===3?b.p.disp.localeCompare(a.p.disp):(a.data||'9').localeCompare(b.data||'9'))),cab=(filtros?QUADRO.barra():'')+'<div class="lp">'+topo(m,X.length);
   if(!X.length)return cab+'<div class="lpv"><b>Tudo tratado</b>Nenhuma intimação esperando você.</div></div>';
@@ -55,5 +57,5 @@ function liga(R){const f=R.querySelector('#lpF');if(!f)return;
   R.querySelectorAll('[data-lk]').forEach(d=>d.ontoggle=()=>{d.open?abertos.add(d.dataset.lk):abertos.delete(d.dataset.lk)});
   const dp=R.querySelector('[data-ld]');if(dp)dp.onclick=()=>{const i=dp.dataset.ld;depois.add(i);desPubs();if(window.DESFAZ)DESFAZ('Ficou para depois.',()=>{depois.delete(i);desPubs()})};
   const vr=R.querySelector('#lpVer');if(vr)vr.onclick=()=>{depois.clear();desPubs()}}
-window.LIMPO={html,liga};
+window.LIMPO={html,liga,dados,abre(id){sel=id;dentro=true},get filtros(){return filtros},set filtros(v){filtros=v}};
 })();

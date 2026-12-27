@@ -20,13 +20,15 @@ const SISTEMA_CHAT='Você é um assistente jurídico interno de um escritório d
   'Não peça nem repita CPF, RG ou endereço completo do cliente.';
 /* c = cor do ícone · g = monograma · ico = caminho do logotipo oficial (arquivo que o André coloca em ia/icones/; vazio = usa o monograma) */
 const PROV={
-  claude:{n:'Claude',s:'Anthropic',c:'#c2693f',g:'C',ico:'',proto:'anthropic',u:'https://api.anthropic.com/v1',m:'claude-sonnet-5-5',d:'Chave de API criada no console da Anthropic (console.anthropic.com). A assinatura Claude Pro não dá chave.'},
-  openai:{n:'ChatGPT',s:'OpenAI',c:'#10a37f',g:'GPT',ico:'',u:'https://api.openai.com/v1',m:'',d:'Chave de API criada na plataforma da OpenAI. Informe o nome do modelo como aparece no painel deles. A assinatura ChatGPT Plus não dá chave.'},
-  gemini:{n:'Gemini',s:'Google',c:'#4f7cf5',g:'Ge',ico:'',u:'https://generativelanguage.googleapis.com/v1beta/openai',m:'',d:'Chave de API criada no Google AI Studio. Informe o nome do modelo como aparece lá.'},
-  muse:{n:'Muse',s:'Meta',c:'#0a7cff',g:'M',ico:'',u:'https://api.meta.ai/v1',m:'',d:'Chave de API criada no painel do Meta Model API (Muse Spark). Informe o nome do modelo como aparece lá, por exemplo muse-spark-1.1.'},
+  claude:{n:'Claude',s:'Anthropic',c:'#c2693f',g:'C',ico:'ia/icones/claude.png',proto:'anthropic',u:'https://api.anthropic.com/v1',m:'claude-sonnet-5-5',d:'Chave de API criada no console da Anthropic (console.anthropic.com). A assinatura Claude Pro não dá chave.'},
+  openai:{n:'ChatGPT',s:'OpenAI',c:'#10a37f',g:'GPT',ico:'ia/icones/chatgpt.png',u:'https://api.openai.com/v1',m:'',d:'Chave de API criada na plataforma da OpenAI. Informe o nome do modelo como aparece no painel deles. A assinatura ChatGPT Plus não dá chave.'},
+  gemini:{n:'Gemini',s:'Google',c:'#4f7cf5',g:'Ge',ico:'ia/icones/gemini.png',u:'https://generativelanguage.googleapis.com/v1beta/openai',m:'',d:'Chave de API criada no Google AI Studio. Informe o nome do modelo como aparece lá.'},
+  muse:{n:'Muse',s:'Meta',c:'#0a7cff',g:'M',ico:'ia/icones/meta.png',cor:1,u:'https://api.meta.ai/v1',m:'',d:'Chave de API criada no painel do Meta Model API (Muse Spark). Informe o nome do modelo como aparece lá, por exemplo muse-spark-1.1.'},
   openrouter:{n:'OpenRouter',s:'vários modelos',c:'#6d5bd0',g:'OR',ico:'',u:'https://openrouter.ai/api/v1',m:'anthropic/claude-sonnet-5.5',d:'Uma chave dá acesso a centenas de modelos, inclusive o Claude.'},
   outro:{n:'Outro',s:'compatível com OpenAI',c:'#6b7280',g:'+',ico:'',u:'',m:'',d:'Informe o endereço base da API (o que vem antes de /chat/completions), o modelo e a chave.'}};
-const ORDEM=['claude','openai','gemini','muse','openrouter','outro'];
+const ORDEM=['claude','openai','gemini','muse','outro'];   /* openrouter saiu da lista; continua em PROV só para quem já tinha conectado */
+/* ícone preto e branco: segue a cor do texto (claro e escuro); cor:1 = mantém as cores do arquivo */
+const ICO=(u,cor)=>cor?`<img class="iaIc" src="${u}" alt="">`:`<i class="iaIc" aria-hidden="true" style="-webkit-mask-image:url(${u});mask-image:url(${u})"></i>`;
 
 let C=null,D=null;   /* C: IA própria salva no cofre · D: conexão só simulada na demonstração */
 const $q=s=>document.querySelector(s);
@@ -110,12 +112,11 @@ function marca(){
 function monta(){
   if($q('#mIa'))return;
   const d=document.createElement('div');d.className='modal';d.id='mIa';d.hidden=true;
-  d.innerHTML=`<div class="box iabox" role="dialog" aria-modal="true" aria-labelledby="iaT">
+  d.innerHTML=`<style>.iaIc{display:block;width:30px;height:30px;object-fit:contain}i.iaIc{background:var(--tx);-webkit-mask:center/contain no-repeat;mask:center/contain no-repeat}.iaPi.ic{background:none!important;border:0!important;box-shadow:none!important}.iaNv{display:inline-flex;align-items:center;gap:9px}@media(min-width:560px){.iabox #iaPs{grid-template-columns:repeat(5,minmax(0,1fr))}}</style><div class="box iabox" role="dialog" aria-modal="true" aria-labelledby="iaT">
    <h3 id="iaT">✦ Conectar sua IA</h3>
    <small style="color:var(--mut)">Escolha qual IA responde no <b>Agente de IA</b> do Resumo de cada cliente.</small>
    <div class="iaCard" id="iaCPad">
-    <div class="iaH"><b>IA padrão do sistema</b><span class="iaTag" id="iaTagPad"></span></div>
-    <div>${E(GRATIS_NOME)}, pelo OpenRouter.</div>
+    <div class="iaH"><b class="iaNv">${ICO('ia/icones/nvidia.png')}IA padrão do sistema</b><span class="iaTag" id="iaTagPad"></span></div>
     <div class="iaAv">⚠ <b>Gratuita:</b> a NVIDIA registra tudo o que for enviado e pode usar para melhorar os produtos dela. Se você marcar “Incluir dados do cliente” no agente, o nome, o sexo, a profissão, a cidade e as anotações vão para ela. Prefira conectar a sua IA para dados de clientes. Não escreva nomes, CPF/RG nem dados sigilosos. O limite diário é baixo e dividido entre todos que usam o sistema.</div>
     <label class="iaChk"><input type="checkbox" id="iaGOn"> <span>Usar a IA gratuita do sistema no agente dos clientes <small>(já vem ligada; a leitura de documentos por IA é separada, veja ⚙)</small></span></label>
     <label class="iaChk" id="iaFcL"><input type="checkbox" id="iaFc"> <span>Desejo substituir a IA gratuita pela IA que estou conectando agora <small>(sem marcar, o sistema continua com a gratuita)</small></span></label>
@@ -123,7 +124,7 @@ function monta(){
    <div class="iaCard" id="iaCProp">
     <div class="iaH"><b>Minha própria IA</b><span class="iaTag" id="iaTagProp"></span></div>
     <div>As conversas vão <b>direto do seu navegador</b> ao provedor que você escolher, com a sua chave. O gasto e as regras de dados são do seu provedor.</div>
-    <div class="iaPs" id="iaPs" role="radiogroup" aria-label="Escolha a sua IA">${ORDEM.map(k=>{const P=PROV[k];return `<label class="iaP" style="--pc:${P.c}"><input type="radio" name="iaProv" value="${k}"><span class="iaPi">${P.ico?`<img src="${E(P.ico)}" alt="">`:E(P.g)}</span><b>${E(P.n)}</b><small>${E(P.s)}</small></label>`}).join('')}</div>
+    <div class="iaPs" id="iaPs" role="radiogroup" aria-label="Escolha a sua IA">${ORDEM.map(k=>{const P=PROV[k];return `<label class="iaP" style="--pc:${P.c}"><input type="radio" name="iaProv" value="${k}"><span class="iaPi${P.ico?' ic':''}">${P.ico?ICO(P.ico,P.cor):E(P.g)}</span><b>${E(P.n)}</b><small>${E(P.s)}</small></label>`}).join('')}</div>
     <div id="iaCampos" hidden>
     <small class="iaDica" id="iaDica"></small>
     <div id="iaUrlW"><label for="iaUrl">Endereço da API</label><input type="text" id="iaUrl" autocomplete="off" spellcheck="false" placeholder="https://…/v1"></div>

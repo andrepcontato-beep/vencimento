@@ -126,7 +126,7 @@ const abreUrl=u=>{const a=document.createElement('a');a.href=u;a.target='_blank'
 function vai(g){if(!g)return;fecha();const [a,...r]=g.split(':'),id=r.join(':');if(a==='cli')return CLI.abre(id);if(a==='hon'){CLI.abre(id);return setTimeout(()=>{const b=$('#painel [data-aba=honorarios]');if(b)b.click()},260)}if(a==='proc')return proc(id||'pubs');if(a==='conv'||a==='docs'||a==='mais')return ir(a);ir(a)}
 
 /* ---------- folhas (criar, dia, galeria…) ---------- */
-function folha(h,cl=''){fecha();const d=document.createElement('div');d.className='nab';d.innerHTML=`<div class="nfl ${cl}" role="dialog" aria-modal="true">${h}</div>`;document.body.append(d);d.addEventListener('pointerdown',e=>{if(e.target===d)fecha()});const f=$('input,select',d);if(f&&!fone())f.focus();return d}
+function folha(h,cl=''){fecha();const d=document.createElement('div');d.className='nab';d.innerHTML=`<div class="nfl ${cl}" role="dialog" aria-modal="true"><div class="xf"><button type="button" class="xfx" aria-label="Fechar" title="Fechar">×</button></div>${h}</div>`;document.body.append(d);$('.xfx',d).onclick=fecha;d.addEventListener('pointerdown',e=>{if(e.target===d)fecha()});const f=$('input,select',d);if(f&&!fone())f.focus();return d}
 const fecha=()=>$$('.nab').forEach(e=>e.remove());
 const tit=(t,s='')=>`<div class="nft"><h2>${t}</h2>${s?`<p>${s}</p>`:''}</div>`;
 const listaP=(f,q='')=>{const b=B(),t=q.toLowerCase();return b.V.filter(f).filter(c=>!t||(c.nome||'').toLowerCase().includes(t)).sort((x,y)=>(x.nome||'').localeCompare(y.nome||'','pt-BR')).slice(0,40)};

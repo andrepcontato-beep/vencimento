@@ -97,7 +97,7 @@ function acao(a,id,btn){const it=itens().find(x=>x.id===id),area=document.getEle
   if(a==='lancar'||a==='ajustar'||a==='semprazo'){const m={lancar:'prazo',ajustar:'ajustar',semprazo:'feito'}[a];return acaoPub(m,id.slice(3),btn)}
   if(a==='aprovar'){it.prazo.status='aprovado';it.prazo.em_aprovado=new Date().toISOString();N.grava();toast('Prazo aprovado');return desenha()}
   if(a==='cumprido'){it.prazo.status='protocolado';it.prazo.em_protocolado=new Date().toISOString();N.grava();toast('Marcado como protocolado');return desenha()}
-  if(a==='data'){const p=it.prazo;area.innerHTML=`<div class="rd-lin"><label style="margin:0">Nova data fatal</label><input type="date" id="rdD-${esc(p.id)}" value="${esc(p.fatal)}" style="width:auto"><button type="button" class="mini" data-rx="data-ok" data-id="${esc(id)}">Salvar</button></div><small style="color:var(--mut)">Muda só a data deste controle. O prazo do processo continua sendo o que consta nos autos.</small>`;
+  if(a==='data'){if(area.querySelector('[data-rx="data-ok"]')){area.innerHTML='';return}const p=it.prazo;area.innerHTML=`<div class="rd-lin"><label style="margin:0">Nova data fatal</label><input type="date" id="rdD-${esc(p.id)}" value="${esc(p.fatal)}" style="width:auto"><button type="button" class="mini" data-rx="data-ok" data-id="${esc(id)}">Salvar</button></div><small style="color:var(--mut)">Muda só a data deste controle. O prazo do processo continua sendo o que consta nos autos.</small>`;
     area.querySelector('[data-rx="data-ok"]').onclick=()=>{const v=document.getElementById('rdD-'+p.id).value;if(!v)return;p.fatalManual=v;p.fatal=v;p.obs=(p.obs?p.obs+' · ':'')+'Data alterada em '+N.br(hoje());N.grava();toast('Data alterada');desenha()};return}
   if(a==='respondida'){N.zapRespondida(it.zap.id,true);toast('Marcada como respondida');return desenha()}}
 
@@ -212,6 +212,6 @@ function decoraLista(){document.querySelectorAll('#lProc [data-p]').forEach(b=>{
   const bb=b.querySelector('b');if(bb&&!bb.querySelector('.rd-dot'))bb.insertAdjacentHTML('afterbegin',`<i class="rd-dot${u?' u'+u:''}" title="${u===4?'Prazo vencido ou vencendo hoje':u===3?'Pede atenção':'Em dia'}"></i>`);
   const sp=b.querySelector('span');if(sp&&txt&&!sp.querySelector('.rd-mini'))sp.insertAdjacentHTML('beforeend',`<br><small class="rd-mini">${esc(txt)}</small>`)})}
 const fp=$('#fProc');if(fp)fp.oninput=()=>window.desProcs();
-window.RADAR={itens,desenha:desHojeRadar};
+window.RADAR={itens,desenha:desHojeRadar,acao,ctxProc,pecasDe,briefing,copia,abreProc,nomeDe,telDe};
 try{desenha()}catch(e){}
 })();
