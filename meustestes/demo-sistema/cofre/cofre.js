@@ -16,7 +16,22 @@ function abreDB(){return db?Promise.resolve(db):new Promise((ok,err)=>{
   r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'k'});if(!d.objectStoreNames.contains('clientes'))d.createObjectStore('clientes',{keyPath:'id'});if(!d.objectStoreNames.contains('arquivos')){const a=d.createObjectStore('arquivos',{keyPath:'id'});a.createIndex('cid','cid')}if(!d.objectStoreNames.contains('historico')){const h=d.createObjectStore('historico',{keyPath:'id'});h.createIndex('cid','cid')}};
   r.onsuccess=()=>{db=r.result;ok(db)};r.onerror=()=>err(r.error)})}
 const tx=async(st,modo,fn)=>{const d=await abreDB();return new Promise((ok,err)=>{const t=d.transaction(st,modo),s=t.objectStore(st),r=fn(s);t.oncomplete=()=>ok(r&&r.result!==undefined?r.result:undefined);t.onerror=()=>err(t.error);t.onabort=()=>err(t.error)})};
-const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),put=(st,v)=>tx(st,'readwrite',s=>s.put(v)),del=(st,k)=>tx(st,'readwrite',s=>s.delete(k)),todos=st=>tx(st,'readonly',s=>s.getAll());
+/* índice leve dos arquivos: 'meta' guarda uma linha por arquivo (k:'arq:'+id) só com o cabeçalho cifrado, sem o conteúdo.
+   Sem ele, listar ou sincronizar punha TODOS os PDFs e fotos na memória de uma vez, e o Safari do iPhone derrubava a página. */
+const AQ='arq:',leve=a=>({k:AQ+a.id,id:a.id,cid:a.cid,u:a.u,h:a.h,div:a.d&&a.d.iv,tam:(a.d&&a.d.ct&&a.d.ct.byteLength)||0});
+const txArq=async fn=>{const d=await abreDB();return new Promise((ok,err)=>{const t=d.transaction(['arquivos','meta'],'readwrite');fn(t.objectStore('arquivos'),t.objectStore('meta'));t.oncomplete=()=>ok();t.onerror=()=>err(t.error);t.onabort=()=>err(t.error)})};
+const get=(st,k)=>tx(st,'readonly',s=>s.get(k)),todos=st=>tx(st,'readonly',s=>s.getAll()),
+ put=(st,v)=>st==='arquivos'?txArq((a,m)=>{a.put(v);m.put(leve(v))}):tx(st,'readwrite',s=>s.put(v)),
+ del=(st,k)=>st==='arquivos'?txArq((a,m)=>{a.delete(k);m.delete(AQ+k)}):tx(st,'readwrite',s=>s.delete(k));
+/* lista leve; quem ainda não está no índice é lido um por vez (só acontece na primeira abertura depois da atualização) */
+let levesJa=null;
+const leves=()=>levesJa||(levesJa=(async()=>{
+  const ids=await tx('arquivos','readonly',s=>s.getAllKeys()),m=new Map((await tx('meta','readonly',s=>s.getAll(IDBKeyRange.bound(AQ,AQ+'\uffff')))).map(x=>[x.id,x])),o=[];
+  for(const id of ids){let x=m.get(id);m.delete(id);
+    if(!x){const a=await get('arquivos',id);if(!a)continue;x=leve(a);await txArq((s,mt)=>{const q=s.getKey(id);q.onsuccess=()=>{if(q.result!==undefined)mt.put(x)}})}
+    o.push(x)}
+  for(const id of m.keys())await txArq((s,mt)=>{const q=s.getKey(id);q.onsuccess=()=>{if(q.result===undefined)mt.delete(AQ+id)}});
+  return o})().finally(()=>{levesJa=null}));
 
 async function derivar(senha,sal){const m=await crypto.subtle.importKey('raw',enc.encode(senha),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:sal,iterations:ITER,hash:'SHA-256'},m,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
@@ -154,7 +169,7 @@ const COFRE={
   async addArquivo(cid,{nome,tipo,origem,blob}){
     const buf=await blob.arrayBuffer(),id=uid(),h=await cifraJSON({nome,tipo:tipo||blob.type||'',origem:origem||'',data:Date.now(),tamanho:buf.byteLength}),d=await cifra(buf);
     await put('arquivos',{id,cid,u:Date.now(),h,d});avisa();return id},
-  async arquivos(cid,todos){const d=await abreDB(),r=await new Promise((ok,err)=>{const q=d.transaction('arquivos','readonly').objectStore('arquivos').index('cid').getAll(cid);q.onsuccess=()=>ok(q.result);q.onerror=()=>err(q.error)}),o=[];
+  async arquivos(cid,todos){const r=(await leves()).filter(x=>x.cid===cid),o=[];
     for(const x of r){try{const m=await decifraJSON(x.h);if(todos||!m.del)o.push({id:x.id,cid:x.cid,...m})}catch(e){}}return o.sort((a,b)=>b.data-a.data)},
   /* exclusão de arquivo vai para a lixeira (continua no cofre) e fica registrada no histórico, onde pode ser restaurada */
   async marcarArquivo(id,del){const x=await get('arquivos',id);if(!x)return;const m=await decifraJSON(x.h);if(del)m.del=Date.now();else delete m.del;await put('arquivos',{...x,u:Date.now(),h:await cifraJSON(m)});avisa()},
@@ -162,9 +177,9 @@ const COFRE={
   async lerArquivo(id){const x=await get('arquivos',id);if(!x)return null;const m=await decifraJSON(x.h);return new Blob([await decifra(x.d)],{type:m.tipo||'application/octet-stream'})},
   async excluirArquivo(id){await del('arquivos',id)},
   /* resumo de TODOS os arquivos (inclusive os da lixeira), só com o cabeçalho decifrado: nome, tamanho, lixeira — para a tela de sincronização */
-  async resumoArquivos(){const r=await todos('arquivos'),o=[];
+  async resumoArquivos(){const r=await leves(),o=[];
     for(const x of r){let m={};try{m=await decifraJSON(x.h)}catch(e){}
-      o.push({id:x.id,cid:x.cid,u:x.u,nome:m.nome||'(arquivo)',tamanho:m.tamanho||(x.d&&x.d.ct&&x.d.ct.byteLength)||0,lixeira:!!m.del})}
+      o.push({id:x.id,cid:x.cid,u:x.u,nome:m.nome||'(arquivo)',tamanho:m.tamanho||x.tam||0,lixeira:!!m.del})}
     return o},
   /* apaga o arquivo DE VEZ deste aparelho (sem lixeira). Deixa uma linha no histórico (sem opção de restaurar). A nuvem é tratada por SYNC.apagarArquivo. */
   async apagarArquivoDefinitivo(id){const x=await get('arquivos',id);if(!x)return false;let m={};try{m=await decifraJSON(x.h)}catch(e){}
@@ -172,7 +187,7 @@ const COFRE={
 
   /* ----- backup (já sai criptografado; só abre com a mesma senha mestra) ----- */
   async exportar(){
-    const o={versao:1,meta:(await todos('meta')).filter(m=>m.k!=='dev'),clientes:await todos('clientes'),arquivos:await todos('arquivos'),historico:await todos('historico')};
+    const o={versao:1,meta:(await todos('meta')).filter(m=>m.k!=='dev'&&!String(m.k).startsWith(AQ)),clientes:await todos('clientes'),arquivos:await todos('arquivos'),historico:await todos('historico')};
     const cv=r=>({...r,ct:r.ct?b64(r.ct):undefined});
     const j=JSON.stringify({versao:1,meta:o.meta.map(m=>m.k==='verif'?{k:m.k,v:{iv:m.v.iv,ct:b64(m.v.ct)}}:m),
       clientes:o.clientes.filter(c=>!c.apagado).map(c=>({id:c.id,u:c.u,iv:c.iv,ct:b64(c.ct)})),
@@ -189,7 +204,7 @@ const COFRE={
     for(const h of (j.historico||[]))await put('historico',{id:h.id,cid:h.cid,t:h.t,iv:h.iv,ct:deb64(h.ct).buffer});
     return{clientes:j.clientes.length,arquivos:j.arquivos.length,precisaAbrir:!atual}},
   /* acesso bruto (só dados já criptografados) para a sincronização com a nuvem */
-  raw:{todos,get,put,del,b64,deb64},
+  raw:{todos,get,put,del,b64,deb64,leves},
   async aplicarMeta(sal,ivV,ctV){await put('meta',{k:'sal',v:sal});await put('meta',{k:'verif',v:{iv:ivV,ct:deb64(ctV).buffer}})},
   /* termos do contrato gerado (c.contrato) → o que entra nas Informações contratuais: valor fixo (se houver), forma de pagamento e um resumo legível */
   deContrato(k){if(!k)return null;const m=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2}),pc=v=>String(v).replace('.',',');

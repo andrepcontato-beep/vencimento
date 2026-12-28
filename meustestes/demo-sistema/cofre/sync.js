@@ -38,7 +38,7 @@ async function sincronizar(T,prog){
   /* clientes apagados definitivamente: some o que sobrou deles (aqui e na nuvem) */
   const morto=new Set((await R.todos('clientes')).filter(c=>c.apagado).map(c=>c.id));
   for(const h of await R.todos('historico'))if(morto.has(h.cid))await R.del('historico',h.id);
-  for(const a of await R.todos('arquivos'))if(morto.has(a.cid))await R.del('arquivos',a.id);
+  for(const a of await R.leves())if(morto.has(a.cid))await R.del('arquivos',a.id);
 
   say('Histórico…');
   const remH=new Map((await T.listar('historico')).map(d=>[d.id,d]));
@@ -50,20 +50,22 @@ async function sincronizar(T,prog){
   const remA=new Map((await T.listar('arquivos')).map(d=>[d.id,d]));
   const semNuvem=await lerSemNuvem(),resumo=new Map((await COFRE.resumoArquivos()).map(a=>[a.id,a]));
   for(const x of [...remA.values()])if(morto.has(x.cid)){if(T.apagar)await T.apagar('arquivos',x.id,true);remA.delete(x.id)}
-  for(const l of await R.todos('arquivos')){
-    if(!l.u){l.u=Date.now();await R.put('arquivos',l)}
+  /* percorre só o índice (sem o conteúdo); o arquivo inteiro é lido um por vez, e só quando vai subir ou mudar */
+  for(const i of await R.leves()){
+    let l=i;if(!l.u){l=await R.get('arquivos',i.id);if(!l)continue;l.u=Date.now();await R.put('arquivos',l)}
     const r=remA.get(l.id);remA.delete(l.id);
     /* arquivo na lixeira que nunca chegou à nuvem: não há por que enviar (se for restaurado, sobe na próxima sincronização) */
     if(!r&&resumo.get(l.id)&&resumo.get(l.id).lixeira){(st.lixeira=st.lixeira||[]).push(l.id);continue}
     /* arquivo que você mandou manter só neste aparelho */
     if(!r&&semNuvem.has(l.id)){(st.locais=st.locais||[]).push(l.id);continue}
-    if(!r||forca){say('Enviando arquivo…');const tam=ab(l.d.ct).byteLength;
+    if(!r||forca){say('Enviando arquivo…');const tam=i.tam;
       /* arquivo que a nuvem já recusou por tamanho nesta sessão: não reenvia tudo a cada sincronização (tenta de novo ao recarregar a página) */
       const rec=RECUSADOS.get(l.id);if(rec&&rec.tam===tam){(st.falhas=st.falhas||[]).push({id:l.id,cid:l.cid,mb:Math.round(tam/1048576*10)/10,msg:rec.msg});continue}
+      l=await R.get('arquivos',i.id);if(!l)continue;
       try{await T.blobPut(l.id,new Uint8Array(ab(l.d.ct)));await T.gravar('arquivos',{id:l.id,cid:l.cid,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
       catch(e){const msg=explica((e&&e.message)||String(e));if(/MAIOR que o limite/.test(msg)){RECUSADOS.set(l.id,{tam,msg});salvaRec()}(st.falhas=st.falhas||[]).push({id:l.id,cid:l.cid,mb:Math.round(tam/1048576*10)/10,msg})}}   /* um arquivo que não sobe não trava o resto da sincronização */
-    else if((r.u||0)<l.u){await T.gravar('arquivos',{...r,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d.iv});st.subiu++}
-    else if((r.u||0)>l.u){await R.put('arquivos',{...l,u:r.u,h:{iv:r.hiv,ct:deb64(r.hct).buffer}});st.baixou++}
+    else if((r.u||0)<l.u){await T.gravar('arquivos',{...r,u:l.u,hiv:l.h.iv,hct:b64(l.h.ct),div:l.d?l.d.iv:i.div});st.subiu++}
+    else if((r.u||0)>l.u){l=await R.get('arquivos',i.id);if(!l||l.u>=r.u)continue;await R.put('arquivos',{...l,u:r.u,h:{iv:r.hiv,ct:deb64(r.hct).buffer}});st.baixou++}
   }
   for(const r of remA.values()){say('Baixando arquivo…');const bytes=await T.blobGet(r.id);
     await R.put('arquivos',{id:r.id,cid:r.cid,u:r.u,h:{iv:r.hiv,ct:deb64(r.hct).buffer},d:{iv:r.div,ct:ab(bytes)}});st.baixou++}
