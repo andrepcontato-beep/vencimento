@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612272339"><script src="shell-pal.js?v=202612272339"></script><script src="hscroll.js?v=202612272339" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612280046"><script src="shell-pal.js?v=202612280046"></script><script src="hscroll.js?v=202612280046" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meus casos · André Locatelli</title>
 <style>
 <style>
@@ -32,6 +32,11 @@ button{font:inherit;cursor:pointer}
 .menu button:focus-visible{outline:2px solid var(--ouro);outline-offset:-2px}
 .menu b{display:block;font-size:13.5px}.menu small{color:var(--mut);font-size:12px}
 .menu i{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:var(--ouro2);font-weight:800;flex:none}
+.mx{display:none}
+/* no celular o menu abre como janela no meio da tela, com fundo escurecido e × */
+@media(max-width:860px){.novo .menu:not([hidden]){position:fixed;inset:0;margin:auto;width:min(380px,calc(100vw - 32px));height:fit-content;max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;z-index:61;padding:12px;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.novo:has(>.menu:not([hidden]))::before{content:"";position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.5)}
+.menu .mx{display:flex;align-items:center;justify-content:space-between;padding:0 0 6px 10px}.menu .mx b{font-size:18px}.menu .mx button{width:46px;height:46px;min-height:46px;padding:0;display:grid;place-items:center;font-size:26px;line-height:1;color:var(--mut)}}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .kpi{all:unset;cursor:pointer;box-sizing:border-box;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px 18px;box-shadow:var(--sh);display:grid;gap:3px;min-width:0}
 .kpi:hover{border-color:var(--ouro)}
@@ -149,7 +154,7 @@ table.l .cod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fo
 @media(max-width:1180px){.flt{grid-template-columns:repeat(3,minmax(0,1fr))}.flt .bs{grid-column:1/-1}.kpis.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:760px){.an{grid-template-columns:1fr}.g3f{grid-template-columns:1fr 1fr}.ps{grid-template-columns:22px minmax(0,1fr) 28px}.ps input[type=date]{grid-column:2}.imp .r{grid-template-columns:24px 1fr}.imp .r>*:nth-child(n+3){grid-column:2}}
 @media(max-width:560px){.flt{grid-template-columns:1fr 1fr}.kpis.k6{grid-template-columns:repeat(2,minmax(0,1fr))}.board{grid-template-columns:minmax(0,1fr)}.tl .e{grid-template-columns:1fr}}
-</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612272339"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612272339"></head>
+</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612280046"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612280046"></head>
 <body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
@@ -172,7 +177,7 @@ table.l .cod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fo
   <div class="seg" id="vis" role="group" aria-label="Visualização"><button type="button" data-v="quadro">Quadro</button><button type="button" data-v="lista">Lista</button><button type="button" data-v="cliente">Por cliente</button><button type="button" data-v="analise">Análises</button></div>
   <button class="btn" id="bNovo">+ Novo caso</button>
   <div class="novo"><button class="btn sec" id="bMais" aria-haspopup="menu" aria-expanded="false" aria-label="Mais opções" title="Mais opções">⋯</button>
-   <div class="menu" id="mMais" role="menu" hidden>
+   <div class="menu" id="mMais" role="menu" hidden><div class="mx"><b>Mais opções</b><button type="button" data-fx aria-label="Fechar">×</button></div>
     <button type="button" role="menuitem" data-m="cfg"><i>⚙</i><span><b>Personalizar</b><small>fases, código dos casos e “parado há”</small></span></button>
     <button type="button" role="menuitem" data-m="imp"><i>↓</i><span><b>Criar casos a partir dos clientes</b><small>um caso por benefício, você confere antes</small></span></button>
     <button type="button" role="menuitem" data-m="csv"><i>⇩</i><span><b>Exportar lista (CSV)</b><small>o que está filtrado agora, para o Excel</small></span></button>
@@ -200,8 +205,8 @@ table.l .cod{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fo
 <div class="toast" id="toast" role="status"></div>
 <datalist id="dlCli"></datalist><datalist id="dlArea"></datalist><datalist id="dlTipo"></datalist>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612272339"></script>
-<script src="casos/casos.js?v=202612272339"></script>
+<script src="cofre/cofre.js?v=202612280046"></script>
+<script src="casos/casos.js?v=202612280046"></script>
 <script>
 const A=window.CASOS,brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const br=d=>d?String(d).split('-').reverse().join('/'):'';
@@ -444,7 +449,7 @@ function ligaEventos(){
   $('#vis').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.vis=b.dataset.v;S.pag=0;try{localStorage.setItem('casos.vis',S.vis)}catch(x){}desenha()};
   $('#bNovo').onclick=()=>abreCaso(null);
   $('#bMais').onclick=e=>{e.stopPropagation();const m=$('#mMais');m.hidden=!m.hidden;$('#bMais').setAttribute('aria-expanded',!m.hidden)};
-  $('#mMais').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;$('#mMais').hidden=true;const m=b.dataset.m;if(m==='cfg')dlgCfg();else if(m==='imp')dlgImportar();else exportaCsv()};
+  $('#mMais').onclick=e=>{if(e.target.closest('[data-fx]')){$('#mMais').hidden=true;$('#bMais').setAttribute('aria-expanded','false');return}const b=e.target.closest('[data-m]');if(!b)return;$('#mMais').hidden=true;const m=b.dataset.m;if(m==='cfg')dlgCfg();else if(m==='imp')dlgImportar();else exportaCsv()};
   $('#kpis').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(k==='cliente'){S.vis='cliente';S.f.sit='todos'}else{S.f.sit=S.f.sit===k?'todos':k;if(S.vis==='analise'||S.vis==='cliente')S.vis='lista'}S.pag=0;desenha()};
   $('#sits').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;S.f.sit=b.dataset.s;S.pag=0;desenha()};
   const f=(id,k)=>{$(id).oninput=$(id).onchange=e=>{S.f[k]=e.target.value;S.pag=0;const pos=e.target.selectionStart;desenha();if(id==='#fQ'){const q=$('#fQ');q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}}};

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612272339"><script src="shell-pal.js?v=202612272339"></script><script src="hscroll.js?v=202612272339" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612280046"><script src="shell-pal.js?v=202612280046"></script><script src="hscroll.js?v=202612280046" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Financeiro · André Locatelli</title>
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e;--ok:#2e7d32;--on:#fff;--hdr:#1f1d16;--hdrtx:#e8e3d3;--tint:rgba(198,162,83,.14);--sh:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);--c-red:#b3261e;--c-redbg:#fdecea;--c-ok:#2e7d32;--c-okbg:#e8f4e5;--c-warn:#8a6b22;--c-warnbg:#f8efd2}
@@ -39,6 +39,11 @@ button{font:inherit;cursor:pointer}
 .menu button:focus-visible{outline:2px solid var(--ouro);outline-offset:-2px}
 .menu b{display:block;font-size:13.5px}.menu small{color:var(--mut);font-size:12px}
 .menu i{font-style:normal;width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--tint);color:var(--ouro2);font-weight:800;flex:none}
+.mx{display:none}
+/* no celular o menu abre como janela no meio da tela, com fundo escurecido e × */
+@media(max-width:860px){.novo .menu:not([hidden]){position:fixed;inset:0;margin:auto;width:min(380px,calc(100vw - 32px));height:fit-content;max-height:calc(100vh - 32px);overflow:auto;box-sizing:border-box;z-index:61;padding:12px;border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.4)}
+.novo:has(>.menu:not([hidden]))::before{content:"";position:fixed;inset:0;z-index:60;background:rgba(10,10,20,.5)}
+.menu .mx{display:flex;align-items:center;justify-content:space-between;padding:0 0 6px 10px}.menu .mx b{font-size:18px}.menu .mx button{width:46px;height:46px;min-height:46px;padding:0;display:grid;place-items:center;font-size:26px;line-height:1;color:var(--mut)}}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
 .kpi{all:unset;cursor:pointer;box-sizing:border-box;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px 18px;box-shadow:var(--sh);display:grid;gap:3px;min-width:0}
 .kpi:hover{border-color:var(--ouro)}
@@ -105,7 +110,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60}.toast.on{opacity:1}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g21,.g3{grid-template-columns:1fr}}
 @media(max-width:560px){.kpis{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.mdl .g2{grid-template-columns:1fr 1fr}.mdl .g2>div{min-width:0}.mdl .g2 input,.mdl .g2 select{min-width:0;width:100%}.ph h1{font-size:22px}.ph .sub{display:block;margin:4px 0 0}.tb input[type=search]{margin-left:0;width:100%}}
-</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612272339"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612272339"></head>
+</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612280046"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612280046"></head>
 <body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
@@ -129,7 +134,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
   <div><h1>Financeiro<span class="sub" id="faixa"></span></h1></div><span class="esp"></span>
   <div class="seg" id="per" role="group" aria-label="Período"><button type="button" data-p="1">Este mês</button><button type="button" data-p="3">3 meses</button><button type="button" data-p="6">6 meses</button><button type="button" data-p="12">12 meses</button></div>
   <div class="novo"><button class="btn" id="bNovo" aria-haspopup="menu" aria-expanded="false">+ Novo ▾</button>
-   <div class="menu" id="mNovo" role="menu" hidden>
+   <div class="menu" id="mNovo" role="menu" hidden><div class="mx"><b>Novo lançamento</b><button type="button" data-fx aria-label="Fechar">×</button></div>
     <button type="button" role="menuitem" data-n="rec" data-so="pj"><i>↙</i><span><b>Recebimento</b><small>um cliente pagou honorários</small></span></button>
     <button type="button" role="menuitem" data-n="av" data-so="pj"><i>+</i><span><b>Entrada avulsa</b><small>consulta, serviço sem pasta de cliente</small></span></button>
     <button type="button" role="menuitem" data-n="desp" data-so="pj"><i>↗</i><span><b>Despesa</b><small>custas, cartório, deslocamento…</small></span></button>
@@ -176,7 +181,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612272339"></script>
+<script src="cofre/cofre.js?v=202612280046"></script>
 <script>
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const brlK=v=>{v=Number(v||0);const a=Math.abs(v);if(a<1000)return brl(v);const k=a/1000,t=(k>=100?Math.round(k):Math.round(k*10)/10).toString().replace('.',',');return (v<0?'-':'')+'R$ '+t+' mil'};
@@ -226,7 +231,8 @@ async function carrega(){
 }
 let ROD='';
 const soma=(l,f)=>l.reduce((a,x)=>a+(f?f(x):x.v),0);
-const emPer=l=>{const i=inicio(per);return l.filter(x=>x.d>=i)};
+/* período = do início escolhido até o fim do mês atual; o que tem data de outro mês para a frente fica na lista como “Futuro” e não entra nas somas */
+const futuro=x=>!!x.d&&x.d.slice(0,7)>hojeISO().slice(0,7),emPer=l=>{const i=inicio(per);return l.filter(x=>x.d>=i&&!futuro(x))};
 function agrupa(l,chave){const m=new Map();for(const x of l){const k=chave(x);m.set(k,(m.get(k)||0)+x.v)}return[...m.entries()].filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1])}
 function rank(l,cls,vazio){
   if(!l.length)return '<div class="vz">'+vazio+'</div>';
@@ -291,7 +297,7 @@ function lista(){
     else if(conf===m.k)ac='<span class="cf">Remover? <button class="btn mini" data-a="sim" data-k="'+esc(m.k)+'">Sim</button><button class="btn sec mini" data-a="nao">Não</button></span>';
     else if(amb!=='tot'&&(m.av||m.des||m.pes))ac=(m.ret||m.cid||!opOn('finpf')?'':'<button class="lk" data-a="mv" data-k="'+esc(m.k)+'" style="font-size:12.5px;margin-right:8px">'+(pf?'É do escritório':'É pessoal')+'</button>')+'<button class="x" data-a="rm" data-k="'+esc(m.k)+'" aria-label="Remover lançamento" title="Remover">×</button>';
     else if(m.cid)ac='<button class="lk" data-a="abrir" data-c="'+esc(m.cid)+'">Abrir pasta</button>';
-    return '<tr><td class="dt">'+dBR(m.d)+'</td><td class="nm"><b>'+esc(m.titulo)+'</b><small>'+esc(m.sub)+'</small></td><td>'+(m.nome?(m.cid?'<button class="lk" data-a="abrir" data-c="'+esc(m.cid)+'">'+esc(m.nome)+'</button>':esc(m.nome)):'<span style="color:var(--mut)">—</span>')+'</td><td>'+pl+'</td>'+val+'<td class="ac">'+ac+'</td></tr>'}).join('')+'</tbody>'
+    return '<tr><td class="dt">'+dBR(m.d)+'</td><td class="nm"><b>'+esc(m.titulo)+'</b><small>'+esc(m.sub)+'</small></td><td>'+(m.nome?(m.cid?'<button class="lk" data-a="abrir" data-c="'+esc(m.cid)+'">'+esc(m.nome)+'</button>':esc(m.nome)):'<span style="color:var(--mut)">—</span>')+'</td><td>'+pl+(futuro(m)?' <span class="pl" title="Data de outro mês: ainda não entra nas somas">Futuro</span>':'')+'</td>'+val+'<td class="ac">'+ac+'</td></tr>'}).join('')+'</tbody>'
    :'<tbody><tr><td class="vz" style="text-align:center;padding:26px 10px">Nada aqui. Use “+ Novo” para lançar um recebimento, uma entrada avulsa ou uma despesa.</td></tr></tbody>';
   $('#pg').innerHTML=V.length>POR?'<span>'+(pag*POR+1)+'–'+Math.min(V.length,pag*POR+POR)+' de '+V.length+'</span><button class="btn sec mini" data-a="ant" '+(pag?'':'disabled')+'>‹</button><button class="btn sec mini" data-a="prox" '+(pag>=np-1?'disabled':'')+'>›</button>':'<span>'+V.length+(V.length===1?' lançamento':' lançamentos')+'</span>'}
 
@@ -415,9 +421,9 @@ async function entra(){
   $('#bCor').onclick=dlgCores;
   $('#bCsv').onclick=csv;
   const nv=$('#mNovo'),fechaNv=()=>{nv.hidden=true;$('#bNovo').setAttribute('aria-expanded','false')};
-  $('#bNovo').onclick=e=>{e.stopPropagation();nv.hidden=!nv.hidden;$('#bNovo').setAttribute('aria-expanded',String(!nv.hidden));if(!nv.hidden)nv.querySelector('button:not([hidden])').focus()};
-  nv.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;fechaNv();({rec:()=>fRec(),av:fAv,desp:fDesp,pe:()=>fPes('e'),ps:()=>fPes('s'),ret:fRet})[b.dataset.n]()};
-  document.addEventListener('click',e=>{if(!nv.hidden&&!e.target.closest('.novo'))fechaNv()});
+  $('#bNovo').onclick=e=>{e.stopPropagation();nv.hidden=!nv.hidden;$('#bNovo').setAttribute('aria-expanded',String(!nv.hidden));if(!nv.hidden)nv.querySelector('[data-n]:not([hidden])').focus()};
+  nv.onclick=e=>{if(e.target.closest('[data-fx]')){fechaNv();$('#bNovo').focus();return}const b=e.target.closest('[data-n]');if(!b)return;fechaNv();({rec:()=>fRec(),av:fAv,desp:fDesp,pe:()=>fPes('e'),ps:()=>fPes('s'),ret:fRet})[b.dataset.n]()};
+  document.addEventListener('click',e=>{if(!nv.hidden&&(e.target.matches('.novo')||!e.target.closest('.novo')))fechaNv()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!nv.hidden){fechaNv();$('#bNovo').focus()}});
   const tabAct=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
     if(a==='receber')fRec(b.dataset.c);else if(a==='abrir')abrePasta(b.dataset.c);else if(a==='mv'){const t=await troca(b.dataset.k);await carrega();desenha();if(t){toast(t);refrescaPai()}}else if(a==='rm'){conf=b.dataset.k;lista()}else if(a==='nao'){conf=null;lista()}
