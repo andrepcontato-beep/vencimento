@@ -1,12 +1,12 @@
 /* Versão nova do layout. Camada por cima da clássica: usa os mesmos dados e as mesmas funções; nada é copiado nem guardado em outro lugar.
    Escolha em ⚙ → Versão do sistema (localStorage 'ui.versao' = 'classica' volta ao layout anterior). */
 (()=>{
-const H=document.documentElement;if(H.dataset.ver!=='nova'){window.NOVO={on:false};return}
+const H=document.documentElement,SO=H.dataset.ver!=='nova';   /* SO: versão clássica, só a tela Clientes (a mesma nas duas) */
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));localStorage.setItem(k,JSON.stringify(v))}catch(e){return null}};
 const E=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const calmo=()=>matchMedia('(prefers-reduced-motion:reduce)').matches,fone=()=>matchMedia('(max-width:860px)').matches;
-const P={cli:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M22 21c0-3-1.5-5-4-5.7',mais:'M12 5v14M5 12h14',menos:'M5 12h14',proc:'M12 3v18M7 21h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z',tudo:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',seta:'M9 5l7 7-7 7',vol:'M15 5l-7 7 7 7',baixo:'M6 9l6 6 6-6',doc:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',din:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15 9c-.5-1-1.5-1.5-3-1.5s-3 .7-3 2.2 1.5 2 3 2.3 3 .8 3 2.3-1.5 2.2-3 2.2-2.5-.5-3-1.5M12 6v12',esc:'M5 21V4h14v17M3 21h18M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4',site:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',rel:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',copia:'M8 8h12v12H8zM16 8V4H4v12h4',tam:'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',res:'M5 4h14v16H5zM8 8h8M8 12h8M8 16h4',mala:'M4 8h16v11H4zM9 8V5h6v3M4 13h16',casos:'M4 4h16v16H4zM8 8v7M12 8v4M16 8v9'};
+const P={sino:'M6 9a6 6 0 0 1 12 0c0 6 2.500 7 2.500 7h-17S6 15 6 9M10 20a2.200 2.200 0 0 0 4 0',cli:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M17 4a4 4 0 0 1 0 7M22 21c0-3-1.5-5-4-5.7',mais:'M12 5v14M5 12h14',menos:'M5 12h14',proc:'M12 3v18M7 21h10M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z',tudo:'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',seta:'M9 5l7 7-7 7',vol:'M15 5l-7 7 7 7',baixo:'M6 9l6 6 6-6',doc:'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',din:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15 9c-.5-1-1.5-1.5-3-1.5s-3 .7-3 2.2 1.5 2 3 2.3 3 .8 3 2.3-1.5 2.2-3 2.2-2.5-.5-3-1.5M12 6v12',esc:'M5 21V4h14v17M3 21h18M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4',site:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',rel:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',copia:'M8 8h12v12H8zM16 8V4H4v12h4',tam:'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',res:'M5 4h14v16H5zM8 8h8M8 12h8M8 16h4',mala:'M4 8h16v11H4zM9 8V5h6v3M4 13h16',casos:'M4 4h16v16H4zM8 8v7M12 8v4M16 8v9'};
 /* o ícone do Painel com o telhado por cima: identidade do escritório */
 const CASA='<path d="M2 7.8L12 1.5l10 6.3" stroke-width="2.1"/><g transform="translate(2.4 6.5) scale(.8)" stroke-width="2.15"><rect x="3" y="3" width="7" height="9" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/><rect x="14" y="12" width="7" height="9" rx="1.6"/><rect x="3" y="16" width="7" height="5" rx="1.6"/></g>';
 const ZAP='<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.2 8.6c.3-.6.7-.6 1-.5l.9 1.4c.1.3 0 .6-.3.9l-.5.5c.6 1.2 1.5 2 2.6 2.6l.6-.6c.3-.3.6-.3.9-.2l1.4.9c.2.3.1.7-.3 1.1-.7.8-1.8.9-3 .4-2.1-.9-3.6-2.4-4.4-4.4-.4-1.2-.2-2 .1-2.6z"/>';
@@ -30,7 +30,7 @@ const pend=()=>{const n=N();return n&&n.D?Object.values(n.D.pubs).filter(p=>p.st
 const leit=p=>{try{return N().leitura(p)}catch(e){return null}};
 const deProc=(cnj,pub)=>{const b=B();return nm(b.procCli(cnj,pub)||'')||cnj||''};
 const cidProc=cnj=>{const p=N()&&N().D.procs[cnj];return p&&p.clienteId||''};
-const saldo=c=>Math.max(0,B().honTotal(c)-((c.honorarios||{}).pagamentos||[]).reduce((a,x)=>a+(Number(x.v)||0),0));
+const saldo=c=>Math.max(0,B().honTotal(c)-((c.honorarios||{}).pagamentos||[]).filter(x=>!x.d||x.d<=hoje()).reduce((a,x)=>a+(Number(x.v)||0),0));
 function fila(){const b=B(),h=hoje(),o=[];if(!b)return o;
   abertos().forEach(p=>{const d=dif(p.fatal);if(d>5)return;o.push({s:d<0?0:d<=1?1:3,d,k:'pz:'+p.id,q:d<0?'Venceu '+quando(d):d<=1?'Vence '+quando(d):'Vence '+quando(d)+', '+br(p.fatal),t:p.ato||'Prazo',p:deProc(p.cnj),cid:cidProc(p.cnj),r:d<=1,b1:p.status==='aprovado'?'Já protocolei':'Revisar',cur:p.status==='aprovado'?'Feito':'Revisar'})});
   b.lembAtivos().filter(x=>!x.l.ok).forEach(({c,l})=>{const d=dif(l.d),ev=b.ehEvento(l);if(d>0||d<-30||(d<0&&ev&&l.nao))return;o.push({s:d===0?2:4,d,k:'lb:'+l.id,q:d===0?'Hoje':'Era '+quando(d),t:d<0&&ev?l.t+': aconteceu?':l.t,p:nm(c.nome),cid:c.id,r:d<0,b1:d<0&&ev?'Sim':'Feito',cur:d<0&&ev?'Sim':'Feito'})});
@@ -45,7 +45,7 @@ function eventos(){const b=B(),m={},ad=(d,x)=>{(m[d]=m[d]||[]).push(x)};if(!b)re
   b.notasAg(hoje()).forEach(({c,n})=>ad(n.d,{t:n.t,q:nm(c.nome),cid:c.id}));
   b.dppLista().forEach(c=>ad(c.dpp,{t:'Parto previsto',q:nm(c.nome),cid:c.id}));return m}
 const feriado=d=>{try{const x=dd(d),f=N().feriado(x);return f&&f.n||''}catch(e){return ''}};
-let AVL=[];const rec=ym=>{const b=B();let t=0;b.V.forEach(c=>((c.honorarios||{}).pagamentos||[]).forEach(x=>{if((x.d||'').startsWith(ym))t+=Number(x.v)||0}));AVL.forEach(x=>{if((x.d||'').startsWith(ym))t+=Number(x.v)||0});return t};
+let AVL=[];const rec=ym=>{const b=B();let t=0;b.V.forEach(c=>((c.honorarios||{}).pagamentos||[]).forEach(x=>{if((x.d||'').startsWith(ym)&&x.d<=hoje())t+=Number(x.v)||0}));AVL.forEach(x=>{if((x.d||'').startsWith(ym)&&x.d<=hoje())t+=Number(x.v)||0});return t};
 const meses=n=>{const o=[],d=new Date();d.setDate(1);for(let i=n-1;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);o.push([MES[x.getMonth()].slice(0,3),iso(x).slice(0,7)])}return o};
 
 /* ---------- widgets ---------- */
@@ -97,6 +97,7 @@ function pn(){const R=$('#pnN');if(!R||!window.CLI||!COFRE.aberto())return;const
   const h=new Date().getHours(),sd=h<5||h>=18?'Boa noite':h<12?'Bom dia':'Boa tarde',L=LY[dev()];
   R.innerHTML=`<div class="nph">${ed?'<div><h1>Seu painel</h1><p>Segure e arraste</p></div>':`<div><h1>${sd}, ${E((($('.top h1')||{}).title||($('.top h1')||{}).textContent||'').split(' ')[0])}</h1><p>${FL.length?pl(FL.length,'coisa pede você','coisas pedem você'):'Tudo resolvido por hoje'}</p></div>`}<span>${ed?'<button type="button" class="nbt c p" data-sh="gal">+ Widget</button><button type="button" class="nbt p" data-ed="0">Pronto</button>':'<button type="button" class="nbt c p" data-ed="1">Editar</button>'}</span></div>
   ${ed?faixa('nch','<span>Modelos</span>'+Object.keys(MOD).map(m=>`<button type="button" data-mod="${m}">${m}</button>`).join('')):''}
+  ${ed?'':`<div class="nav2"><button type="button" data-cal="calAvs">${I('sino')}Ver avisos</button><button type="button" data-cal="calIcs" title="Baixa um arquivo com os compromissos, para abrir na agenda do celular">${I('cal')}Levar para a agenda</button>${$('#calHist')?`<button type="button" data-cal="calHist">${I('rel')}Histórico</button>`:''}</div>`}
   <div class="nwgs ${ed?'ed':''}">${L.map(([k,t])=>{const x=WD[k];if(!x)return '';const s=k==='semana'&&!ed&&mes?(mes===1?'G':'M'):t;let c;try{c=x.f(s)}catch(e){console.warn(k,e);c=vz('Não consegui montar este bloco.')}return `<section class="nwg ${s} w-${k}" data-w="${k}" ${ed?`tabindex="0" aria-label="${x.n}, ${TAM[t].toLowerCase()}. As setas movem."`:''}><div class="nwi" ${ed?'inert':''}>${c}</div>${ed?`<button type="button" class="nwx" data-rm="${k}" aria-label="Tirar ${x.n}">${I('menos')}</button>${x.s.length>1?`<button type="button" class="nwz" data-tz="${k}" aria-label="Mudar o tamanho de ${x.n}">${I('tam')}</button>`:''}`:''}</section>`}).join('')||'<div class="nvazio"><b>Painel vazio</b><button type="button" class="nbt" data-sh="gal">Adicionar widget</button></div>'}</div>`;
   ligaSt(R);const nt=$('[data-nota]',R);if(nt)nt.oninput=()=>ls('novo.nota',nt.value)}
 function flip(f){const m=new Map($$('#pnN .nwg').map(e=>[e.dataset.w,e.getBoundingClientRect()]));f();if(calmo())return;$$('#pnN .nwg').forEach(e=>{if(e.classList.contains('pega'))return;const a=m.get(e.dataset.w),b=e.getBoundingClientRect();if(!a){e.animate([{transform:'scale(.7)',opacity:0},{transform:'none',opacity:1}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});return}const x=a.left-b.left,y=a.top-b.top;if(x||y)e.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'})})}
@@ -180,7 +181,7 @@ function passo(c,b){const p=abertos().find(x=>cidProc(x.cnj)===c.id&&dif(x.fatal
 function ficha(){const R=$('#painel'),f=R&&R.querySelector('.fh');if(!f||f.dataset.nv||!window.CLI)return;f.dataset.nv='1';const b=B(),c=b.V.find(x=>x.id===b.sel);
   const h=$('.fh1',f),nome=$('#fNome',f),zap=$('.fbt .zap',f),sub=$('.fsub',f),cpf=$('.fsub .pnr',f),bt=$('.fbt',f),sv=$('.fsv',f);
   if(c){const k=document.createElement('button');k.type='button';k.className='ntk';k.dataset.tk='1';k.setAttribute('aria-label','Trocar o ícone do cliente');k.innerHTML=rosto(c,b,'g');h.prepend(k)}
-  if(zap&&nome){zap.classList.add('nzp');zap.removeAttribute('style');zap.innerHTML=I('zap');nome.insertAdjacentElement('afterend',zap);nome.parentNode.classList.add('nnz')}
+  if(zap&&nome){zap.classList.add('nzp');zap.removeAttribute('style');zap.title='Abrir conversa no WhatsApp';nome.insertAdjacentElement('afterend',zap);nome.parentNode.classList.add('nnz')}
   if(cpf&&/\d/.test(cpf.textContent)){cpf.classList.add('ncp');cpf.tabIndex=0;cpf.setAttribute('role','button');cpf.title='Copiar CPF';cpf.insertAdjacentHTML('beforeend',I('copia'));const cp=async e=>{if(e.type==='keydown'&&e.key!=='Enter')return;e.stopPropagation();const v=b.fmtCpf(c?c.cpf:cpf.textContent);try{await navigator.clipboard.writeText(v);toast('CPF copiado')}catch(x){toast('CPF: '+v)}};cpf.onclick=cp;cpf.onkeydown=cp}
   if(c){const p=passo(c,b),d=document.createElement('div');d.className='nag';d.innerHTML=`<div class="q">${E(p.q)}</div><h4>${E(p.t)}</h4><div class="nac"><button type="button" class="nbt" ${p.go?`data-go="${p.go}"`:p.lb?`data-lbf="${E(p.lb)}"`:p.fz?`data-fz="${E(p.fz)}"`:`data-cr="${p.cr}"`}>${p.b}</button></div>`;
     if(bt){if(!b.matsDe(c).includes('prev')){const g=$('#bGovTop',bt);if(g)g.hidden=true}const g=$('#bGovTop',bt);if(g)g.textContent='Abrir Meu INSS';$('.nac',d).append(...bt.children);bt.remove()}h.insertAdjacentElement('afterend',d)}
@@ -216,6 +217,7 @@ const TROCA={modelos:()=>!$('#mdFrWrap').hidden,certidoes:()=>false,whats:()=>fa
 /* ---------- toques ---------- */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('#nvN button,#pnN button,#cliN button,#v-docs button,#v-conv button,#v-mais button,.nab button,.nag button,.ntk,.nsg button,#nvCr');if(!a)return;const r=$('#pnN');if(a.closest('#pnN')&&r.dataset.arr){e.preventDefault();return}const d=a.dataset,h=k=>k in d;
   if(h('fe'))return fecha();if(h('go')){const g=d.go;return vai(g)}if(h('sh'))return SH[d.sh]();if(h('cr'))return CR[d.cr]();if(h('ok'))return Promise.resolve(OK[d.ok]()).catch(x=>toast('Não consegui salvar: '+x.message));
+  if(h('cal')){const x=$('#'+d.cal);if(x)return void setTimeout(()=>x.click(),0);return toast(d.cal==='calIcs'?'Nenhum compromisso para levar':'Nenhum aviso agora')}
   if(h('ed')){ed=+d.ed;fecha();pn();if(!ed){salva();toast('Painel salvo')}return}
   if(h('mod')){const u=cop(LY);LY[dev()]=cop(MOD[d.mod][dev()]);mes=0;salva();flip(pn);return toast('Modelo “'+d.mod+'” aplicado',()=>{LY=u;salva();flip(pn)})}
   if(h('rm')){const u=cop(LY),k=d.rm,g=!!$('.nab');LY[dev()]=LY[dev()].filter(x=>x[0]!==k);salva();flip(pn);if(g)SH.gal();return toast(WD[k].n+' saiu do painel',()=>{LY=u;salva();flip(pn)})}
@@ -241,6 +243,12 @@ document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('.nab')){fecha();e.stopPropagation()}else if(ed){ed=0;salva();pn()}});
 
 /* ---------- montagem ---------- */
+function montaCli(){if(!$('#app>aside')||$('#cliN'))return;
+  const c=document.createElement('div');c.id='cliN';$('#app>aside').prepend(c);
+  const t=document.createElement('div');t.id='nvT';t.hidden=true;t.setAttribute('role','status');document.body.append(t);
+  new MutationObserver(ficha).observe($('#painel'),{childList:true});ficha();
+  let q;const so=()=>{clearTimeout(q);q=setTimeout(cli,60)};addEventListener('cli:mudou',so);new MutationObserver(so).observe($('#v-clientes'),{attributes:true,attributeFilter:['class']});so();
+  const al=()=>{const b=$('#demoBar');H.style.setProperty('--demoH',H.classList.contains('demo')&&b?b.offsetHeight+'px':'0px')};al();addEventListener('load',al);addEventListener('resize',al);setTimeout(al,900)}
 function monta(){const w=$('.wbody>.shm');if(!w||$('#pnN'))return;
   const p=document.createElement('div');p.id='pnN';$('#v-painel').prepend(p);arrasta(p);
   const c=document.createElement('div');c.id='cliN';$('#app>aside').prepend(c);
@@ -266,6 +274,7 @@ function monta(){const w=$('.wbody>.shm');if(!w||$('#pnN'))return;
   const alt=()=>{const b=$('#demoBar');H.style.setProperty('--demoH',H.classList.contains('demo')&&b?b.offsetHeight+'px':'0px')};alt();addEventListener('load',alt);setTimeout(alt,900);menu()}
 /* a classe do menu do computador: do lado (padrão) ou em cima */
 const lado=()=>ls('novo.menu')==='cima'?'cima':'lado';H.dataset.nmenu=lado();
+if(SO){window.NOVO={on:false,desenha:cli};montaCli();return}
 window.NOVO={on:true,editar(){ir('painel');ed=1;pn()},menu:lado,setMenu(v){ls('novo.menu',v);H.dataset.nmenu=lado();menu()},desenha:tela,widgets:WD,fila,layout:()=>LY,abre:SH};
 monta();
 })();

@@ -123,8 +123,10 @@ function avisos(){
   const st=(($('#stNuvem')||{}).textContent||'').trim();
   if(/^⚠/.test(st))out.push({k:'sync:'+st,c:'warn',ic:'nuvem',t:'Problema de sincronização',s:st.replace(/^⚠\s*/,''),w:'',v:'@sinc'});
   const o={red:0,warn:1,blue:2,ai:3},r=c=>c in o?o[c]:9;return out.sort((a,b)=>r(a.c)-r(b.c))}
-let AV=[];
-function bdSync(){const L=lidos();AV=avisos();const n=AV.filter(x=>!L.has(x.k)).length,b=$('#xbd');b.hidden=!n;b.textContent=n;$('#xbell').setAttribute('aria-label','Avisos'+(n?' ('+n+' novos)':''))}
+/* avisos fechados no ×: somem da lista; se a situação muda (ex.: "em breve" vira "vence hoje"), a chave é outra e o aviso volta */
+const FK='avisos.fechados',fechados=()=>{try{return new Set(JSON.parse(localStorage.getItem(FK))||[])}catch(e){return new Set()}},poeFech=s=>{try{localStorage.setItem(FK,JSON.stringify([...s].slice(-300)))}catch(e){}};
+let AV=[],AVF=0;
+function bdSync(){const L=lidos(),F=fechados(),T=avisos();AV=T.filter(x=>!F.has(x.k));AVF=T.length-AV.length;const n=AV.filter(x=>!L.has(x.k)).length,b=$('#xbd');b.hidden=!n;b.textContent=n;$('#xbell').setAttribute('aria-label','Avisos'+(n?' ('+n+' novos)':''))}
 
 /* ---------- ajuda e configurações ---------- */
 const AJUDA=[
@@ -144,8 +146,8 @@ window.SISOP={on:opOn,troca(k){const l=opOff();try{localStorage.setItem('sis.op'
   document.querySelectorAll('iframe').forEach(f=>{try{f.contentWindow.postMessage({loc:'sis.op'},location.origin==='null'?'*':location.origin)}catch(e){}});if(window.NOVO&&NOVO.desenha)NOVO.desenha()}};
 const BUILD={
  bell:()=>{const L=lidos();return '<div class="xph"><h3>Avisos</h3>'+(AV.length?'<button type="button" class="xlnk" id="xall">Marcar todos como lidos</button>':'')+'</div>'+
-  (AV.length?AV.map((n,i)=>'<button type="button" class="xnt'+(L.has(n.k)?'':' un')+'" data-n="'+i+'"><span class="xnd xc-'+n.c+'">'+ic(n.ic)+'</span><span style="flex:1;min-width:0"><b>'+esc(n.t)+'</b><small>'+esc(n.s)+'</small></span>'+(n.w?'<em>'+n.w+'</em>':'')+(L.has(n.k)?'':'<span class="xu" aria-label="não lido"></span>')+'</button>').join('')
-   :'<div class="xno">Nenhum aviso por enquanto.<br><small>Prazos urgentes, publicações do DJEN e problemas de sincronização aparecem aqui.</small></div>')},
+  (AV.length?AV.map((n,i)=>'<div class="xni"><button type="button" class="xnt'+(L.has(n.k)?'':' un')+'" data-n="'+i+'"><span class="xnd xc-'+n.c+'">'+ic(n.ic)+'</span><span style="flex:1;min-width:0"><b>'+esc(n.t)+'</b><small>'+esc(n.s)+'</small></span>'+(n.w?'<em>'+n.w+'</em>':'')+(L.has(n.k)?'':'<span class="xu" aria-label="não lido"></span>')+'</button><button type="button" class="xnx" data-nx="'+i+'" title="Fechar este aviso" aria-label="Fechar aviso: '+esc(n.t).replace(/"/g,'&quot;')+'">×</button></div>').join('')
+   :'<div class="xno">Nenhum aviso por enquanto.<br><small>Prazos urgentes, publicações do DJEN e problemas de sincronização aparecem aqui.</small></div>')+(AVF?'<div class="xnf">'+AVF+(AVF===1?' aviso fechado':' avisos fechados')+' <button type="button" class="xlnk" id="xnv">Mostrar de novo</button></div>':'')},
  help:()=>'<div class="xph"><h3>Central de ajuda</h3></div><div class="xbody"><input class="xhq" id="xhq" type="search" placeholder="Como podemos ajudar?" aria-label="Pesquisar na central de ajuda" autocomplete="off"><div style="display:grid;gap:8px">'+
   AJUDA.map(a=>'<details class="xdet" data-t="'+esc(norm(a[0]+' '+a[1].replace(/<[^>]+>/g,' ')))+'"><summary>'+a[0]+'</summary>'+(a[1].charAt(0)=='<'?'<div>'+a[1]+'</div>':'<p>'+a[1]+'</p>')+'</details>').join('')+
   '<div class="xno" id="xhn" hidden>Nenhum tópico encontrado.</div></div></div>'+(DEMO?'':'<div class="xpl"><button type="button" data-a="changelog">Ver o changelog do sistema ›</button></div>'),
@@ -210,6 +212,8 @@ $('#xbell').onclick=()=>openPop('bell');$('#xhelp').onclick=()=>openPop('help');
 $('#xpop').addEventListener('click',e=>{
   /* só vale o que está DENTRO do painel (o <html> também tem data-pal/data-modo) */
   const Q=sel=>{const x=e.target.closest(sel);return x&&x!==document.documentElement&&$('#xpop').contains(x)?x:null};
+  const nx=Q('[data-nx]');if(nx){const i=+nx.dataset.nx,x=AV[i];if(x){const s=fechados();s.add(x.k);poeFech(s);bdSync();const p=$('#xpop'),y=p.scrollTop;p.innerHTML=BUILD.bell();p.scrollTop=y;const f=p.querySelectorAll('.xnx'),z=f[Math.min(i,f.length-1)]||$('#xnv');if(z)z.focus({preventScroll:true})}return}
+  if(Q('#xnv')){const s=fechados();avisos().forEach(x=>s.delete(x.k));poeFech(s);bdSync();$('#xpop').innerHTML=BUILD.bell();return}
   const n=Q('[data-n]');if(n){const x=AV[+n.dataset.n];if(x){marca([x.k]);bdSync();closePop(false);if(x.v==='@sinc'){if(window.abreSinc)abreSinc()}else if(x.v==='@casos')SHELLAPI.casos({sit:'atraso'});else if(x.v==='@zap')SHELLAPI.esc('wa');else if(/^@cli:/.test(x.v)){const id=x.v.slice(5);try{CLI.abre(id)}catch(e){go('clientes')}}else go(x.v)}return}
   if(Q('#xall')){marca(AV.map(x=>x.k));bdSync();$('#xpop').innerHTML=BUILD.bell();return}
   const mo=Q('[data-modo]');if(mo){UI_TEMA.set(null,mo.dataset.modo);$('#xpop').innerHTML=BUILD.cfg();return}

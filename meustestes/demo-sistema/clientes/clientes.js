@@ -30,7 +30,7 @@ const matDe=(c,sv)=>{const m=c.bmat&&c.bmat[sv];if(m&&MAT_NOME[m])return m;for(c
 const matsDe=c=>[...new Set((c.beneficios||[]).map(x=>matDe(c,x)))];
 const opcoesSrv=m=>`<option value="">Escolha o serviço…</option><optgroup label="${esc(MAT_NOME[m]||'')}">${servDe(m).map(b=>`<option>${esc(b)}</option>`).join('')}</optgroup><option value="__outro">Outro serviço (digitar)…</option>`;
 let abaM='todas',fSrvAberto=false,fSrv=new Set(),matSel='prev',centraAba=false;
-let chAberta=null,fAberto=false,fMk=new Set(),clientes=[],sel=null,mostraSenha=false,verExcl=false,histAberto=false,andAberto=false,srvAberto=false;
+let chAberta=null,hnAberta=null,fAberto=false,fMk=new Set(),clientes=[],sel=null,mostraSenha=false,verExcl=false,histAberto=false,andAberto=false,srvAberto=false;
 const pn=s=>{const p=String(s||'').trim().split(/\s+/);return `<span class="pn1">${esc(p[0]||'(sem nome)')}</span>${p.length>1?`<span class="pnr"> ${esc(p.slice(1).join(' '))}</span>`:''}`};
 const visiveis=()=>clientes.filter(c=>!c.excluido);
 
@@ -172,6 +172,8 @@ let calMes=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth()
 const isoD=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const dppLista=()=>clientes.filter(c=>!c.excluido&&/^\d{4}-\d{2}-\d{2}$/.test(c.dpp||''));
 const diasAte=iso=>{const[a,m,d]=iso.split('-').map(Number),t=new Date();return Math.round((new Date(a,m-1,d)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5)};
+/* pagamento com data à frente ainda não caiu: não conta como pago até o dia chegar */
+const caiu=x=>!x.d||x.d<=isoD(new Date()),pagosDe=H=>((H||{}).pagamentos||[]).filter(caiu);
 const brDia=iso=>iso.split('-').reverse().join('/');
 const somaDias=(iso,k)=>{const[a,m,d]=iso.split('-').map(Number);return isoD(new Date(a,m-1,d+k))};
 /* lembrete: 30 dias antes do parto, conferir a qualidade de segurada e decidir se pede o salário-maternidade (permitido a partir de 28 dias antes) */
@@ -242,10 +244,12 @@ function procParados(){
   return Object.values(N.D.procs).filter(p=>p.status==='assumido'&&p.ultimaPub&&!ab.has(p.cnj)&&!au.has(p.cnj)).map(p=>({p,d:-diasAte(String(p.ultimaPub).slice(0,10))})).filter(x=>x.d>30).sort((a,b)=>b.d-a.d)}
 /* inadimplentes = honorários combinados em aberto e sem pagamento há mais de 30 dias (êxito/percentual não entram) — usado no widget e no resumo do topo */
 function inadimplentes(V){
-  const ult=c=>{const P=(c.honorarios||{}).pagamentos||[],d=P.map(x=>x.d).filter(Boolean).sort().pop();return d||isoDe(((c.andamento||[])[0]||{}).t||c.criado||Date.now())};
-  const pago=c=>((c.honorarios||{}).pagamentos||[]).reduce((a,x)=>a+(Number(x.v)||0),0);
-  const ina=V.filter(c=>{const H=c.honorarios||{};return (Number(H.valor)||0)-pago(c)>0.004&&!/[êe]xito|%/i.test(H.obs||'')&&-diasAte(ult(c))>30});
-  return{ina,tot:ina.reduce((a,c)=>a+Math.max(0,(Number(c.honorarios.valor)||0)-pago(c)),0)}}
+  const ult=c=>{const P=pagosDe(c.honorarios),d=P.map(x=>x.d).filter(Boolean).sort().pop();return d||isoDe(((c.andamento||[])[0]||{}).t||c.criado||Date.now())};
+  const pago=c=>pagosDe(c.honorarios).reduce((a,x)=>a+(Number(x.v)||0),0);
+  /* com parcelas datadas, só conta a parcela vencida há mais de 30 dias */
+  const venc=c=>{const p=parcelasDe(c);return p.length&&p[0].d?p.filter(x=>x.falta>0&&-diasAte(x.d)>30).reduce((a,x)=>a+x.falta,0):null};
+  const ina=V.filter(c=>{const H=c.honorarios||{},vp=venc(c);if(vp!==null)return vp>0.004;return (Number(H.valor)||0)-pago(c)>0.004&&!/[êe]xito|%/i.test(H.obs||'')&&-diasAte(ult(c))>30});
+  return{ina,tot:ina.reduce((a,c)=>{const vp=venc(c);return a+(vp!==null?vp:Math.max(0,(Number(c.honorarios.valor)||0)-pago(c)))},0)}}
 const procTxt=x=>esc(x.t)+(x.cnj?' — '+esc(x.cnj):'')+(x.cli?' · '+esc(x.cli):'');
 /* Resumo do topo do Painel: lista só o que importa, do mais urgente ao menos, com nome e data (sem zeros); cada item é clicável.
    Publicações do DJEN, prazos (3 dias) e honorários só entram se o widget correspondente NÃO estiver no painel; prazo vencido/hoje/amanhã e compromissos de hoje ficam sempre. */
@@ -338,7 +342,7 @@ async function homeRender(){
   const V=visiveis(),hj=isoD(new Date()),mes=hj.slice(0,7),nm=c=>esc(c.nome||'(sem nome)');
   const at=c=>{const a=atualDe(c);return !a||!FINAIS.includes(a.e)};
   const ativos=V.filter(at),aguard=V.filter(c=>{const a=atualDe(c);return a&&a.e==='Aguardando docs do cliente'});
-  let rec=0,aberto=0;V.forEach(c=>{const H=c.honorarios||{},P=H.pagamentos||[];P.forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0});aberto+=Math.max(0,honTotal(c)-P.reduce((a,x)=>a+(Number(x.v)||0),0))});
+  let rec=0,aberto=0;V.forEach(c=>{const P=pagosDe(c.honorarios);P.forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0});aberto+=Math.max(0,honTotal(c)-P.reduce((a,x)=>a+(Number(x.v)||0),0))});
   try{(await COFRE.avulsos()).forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0})}catch(e){}
   $('#hKpis').innerHTML=`<div class="card kpi"><b>${ativos.length}</b><span>casos ativos</span></div><div class="card kpi warn"><b>${aguard.length}</b><span>aguardando documentos</span></div><div class="card kpi ok"><b>${brl(rec)}</b><span>recebido neste mês</span></div><div class="card kpi red" id="kAberto" style="cursor:pointer" title="Clique para ver por cliente e a projeção por mês"><b>${brl(aberto)}</b><span>TOTAL a receber (honorários) · ver projeção ›</span></div>`;
   $('#kAberto').onclick=()=>abreReceber(V);
@@ -514,29 +518,41 @@ function padronizaAnd(txt){const o=String(txt||'').trim(),n=semAc(o);if(!n)retur
 const ehJuntada=t=>/juntad/.test(semAc(t||''));
 const atualDe=c=>{const a=c.andamento||[];return a.length?a[a.length-1]:null};
 /* salário mínimo nacional por vigência (usado nos honorários adicionais) */
-const SM_TAB=[['2016-01-01',880],['2017-01-01',937],['2018-01-01',954],['2019-01-01',998],['2020-01-01',1039],['2020-02-01',1045],['2021-01-01',1100],['2022-01-01',1212],['2023-01-01',1302],['2023-05-01',1320],['2024-01-01',1412],['2025-01-01',1518],['2026-01-01',1621]];
+const SM_TAB=[['2016-01-01',880],['2017-01-01',937],['2018-01-01',954],['2019-01-01',998],['2020-01-01',1039],['2020-02-01',1045],['2021-01-01',1100],['2022-01-01',1212],['2023-01-01',1302],['2023-05-01',1320],['2024-01-01',1412],['2025-01-01',1518],['2026-01-01',1621],['2027-01-01',1743]];
 const isoDe=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const smEm=t=>{const i=isoDe(t);let v=SM_TAB[0][1];for(const [d,x] of SM_TAB)if(d<=i)v=x;return v};
 /* regra: salário-maternidade URBANO com andamento "Protocolado", "Aguardando parto" ou "Guia paga" → soma 30% de TODO o benefício (todas as parcelas: padrão 4 × salário mínimo vigente na data do protocolo / da guia paga; parcelas e valor da parcela editáveis na ficha) aos honorários a receber. */
 const temUrb=c=>(c.beneficios||[]).some(b=>/^salario maternidade urbano/.test(semAc(b)));
-const honExtra=c=>{
-  if(!temUrb(c))return null;
-  const H=c.honorarios||{},parc=Number(H.smParc)>0?Number(H.smParc):4,bv=Number(H.smVal)>0?Number(H.smVal):0;
-  /* gatilho: Protocolado, Aguardando parto ou Guia paga — vale o salário mínimo da data do gatilho mais antigo */
-  const G=(c.andamento||[]).filter(x=>/^(protocolad|aguardando parto|guia paga)/.test(semAc(x.e))).sort((a,b)=>a.t-b.t)[0];
-  if(!G)return null;
-  const sm=smEm(G.t),base=bv||sm,por=/^protocolad/.test(semAc(G.e))?'protocolo':/^guia/.test(semAc(G.e))?'guia paga':'aguardando parto (guia paga)';
-  return{v:Math.round(base*parc*30)/100,sm,t:G.t,parc,base,por}};
+/* honorários = valor fixo + % do benefício (opcional) + % dos atrasados (opcional).
+   % do benefício: vem marcada no salário-maternidade urbano (30%) e lá só entra na conta depois de Protocolado, Aguardando parto ou Guia paga; nos outros benefícios, só se marcar.
+   Base: valor mensal digitado ou, vazio, o salário mínimo do mês da 1ª parcela do benefício (sem mês, o da data do protocolo).
+   % dos atrasados: o maior entre o percentual e o mínimo combinado; só entra na conta quando o valor dos atrasados for informado. */
+const ehMat=c=>(c.beneficios||[]).some(b=>/^salario maternidade/.test(semAc(b)));
+const benLig=c=>{const o=(c.honorarios||{}).benOn;return o===undefined?temUrb(c):!!o};
+const pctNum=(v,d)=>{const n=Number(v);return n>0&&n<=100?n:d};
+const pcT=p=>String(p).replace('.',',')+'%';
+const benDe=c=>{if(!benLig(c))return null;
+  const H=c.honorarios||{},p=pctNum(H.benP,30),parc=Number(H.smParc)>0?Number(H.smParc):ehMat(c)?4:0,ini=/^\d{4}-\d{2}$/.test(H.smInicio||'')?H.smInicio:'';
+  const G=(c.andamento||[]).filter(x=>/^(protocolad|aguardando parto|guia paga)/.test(semAc(x.e))).sort((a,b)=>a.t-b.t)[0],t=G?G.t:Date.now();
+  const ref=ini?new Date(ini+'-01T12:00').getTime():t,sm=smEm(ref),dig=Number(H.smVal)>0?Number(H.smVal):0,base=dig||sm;
+  return{p,parc,base,sm,dig,ref,ini:ini||isoDe(t+60*86400000).slice(0,7),v:Math.round(base*parc*p)/100,conta:parc>0&&(!!G||!temUrb(c))}};
+const atrDe=c=>{const H=c.honorarios||{};if(!H.atrOn)return null;const p=pctNum(H.atrP,50),min=H.atrMin===undefined?5000:Math.max(0,Number(H.atrMin)||0),val=Number(H.atrVal)||0,q=Math.round(val*p)/100;return{p,min,val,q,v:val>0?Math.max(q,min):0,conta:val>0}};
+const honExtra=c=>{const b=benDe(c),a=atrDe(c),ben=b&&b.conta?b:null,atr=a&&a.conta?a:null;return ben||atr?{v:Math.round(((ben?ben.v:0)+(atr?atr.v:0))*100)/100,ben,atr}:null};
 const honTotal=c=>{const x=honExtra(c);return (Number((c.honorarios||{}).valor)||0)+(x?x.v:0)};
 
-/* projeção do que falta receber: o valor combinado fica "sem data"; o adicional do salário-maternidade vira N parcelas mensais (30% de cada), começando no mês informado na ficha ou, se vazio, 60 dias depois do gatilho (estimativa) */
+/* valor combinado dividido em parcelas mensais; os pagamentos quitam da primeira para a última; a última leva os centavos da divisão */
+const parcelasDe=c=>{const H=c.honorarios||{},n=Math.min(120,Math.floor(Number(H.parcN)||0)),val=Number(H.valor)||0;if(n<2||!(val>0))return[];
+  const cent=Math.round(val*100),um=Math.floor(cent/n),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(H.parcIni||'');let pg=Math.round(pagosDe(H).reduce((a,x)=>a+(Number(x.v)||0),0)*100);
+  return Array.from({length:n},(_,i)=>{const v=i===n-1?cent-um*(n-1):um,p=Math.min(v,Math.max(0,pg));pg-=p;let d='';if(m){const y=+m[1],k=+m[2]-1+i,ult=new Date(y,k+1,0).getDate();d=isoD(new Date(y,k,Math.min(+m[3],ult)))}return{n:i+1,v:v/100,falta:(v-p)/100,d}})};
+/* projeção do que falta receber: o valor combinado fica "sem data"; o percentual do benefício vira N parcelas mensais, começando no mês informado na ficha ou, se vazio, 60 dias depois do gatilho (estimativa) */
 const addMes=(ym,n)=>{let [y,m]=ym.split('-').map(Number);m+=n;y+=Math.floor((m-1)/12);m=((m-1)%12)+1;return y+'-'+String(m).padStart(2,'0')};
 const projecaoCli=c=>{
-  const H=c.honorarios||{},pago=(H.pagamentos||[]).reduce((a,x)=>a+(Number(x.v)||0),0),val=Number(H.valor)||0,hx=honExtra(c);
+  const H=c.honorarios||{},pago=pagosDe(H).reduce((a,x)=>a+(Number(x.v)||0),0),val=Number(H.valor)||0,hx=honExtra(c);
   const pagoCombinado=Math.min(pago,val),sobra=Math.max(0,pago-val);
-  const semData=Math.max(0,val-pagoCombinado),meses={};let extraFalta=0;
-  if(hx){const parcelaFee=hx.base*0.3,ini=/^\d{4}-\d{2}$/.test(H.smInicio||'')?H.smInicio:isoDe(hx.t+60*86400000).slice(0,7);let abate=sobra;
-    for(let i=0;i<hx.parc;i++){let v=parcelaFee;const d=Math.min(v,abate);v-=d;abate-=d;v=Math.round(v*100)/100;if(v>0){meses[addMes(ini,i)]=v;extraFalta+=v}}}
+  const meses={};let extraFalta=0,semData=Math.max(0,val-pagoCombinado);
+  const pc=parcelasDe(c);if(pc.length&&pc[0].d){semData=0;pc.forEach(x=>{if(x.falta>0){const k=x.d.slice(0,7);meses[k]=(meses[k]||0)+x.falta;extraFalta+=x.falta}})}
+  let abate=sobra;if(hx&&hx.ben){const B=hx.ben;for(let i=0;i<B.parc;i++){let v=B.base*B.p/100;const d=Math.min(v,abate);v-=d;abate-=d;v=Math.round(v*100)/100;if(v>0){const k=addMes(B.ini,i);meses[k]=(meses[k]||0)+v;extraFalta+=v}}}
+  if(hx&&hx.atr)semData+=Math.max(0,Math.round((hx.atr.v-abate)*100)/100);
   return{c,val,pago,hx,semData,meses,falta:semData+extraFalta}};
 function abreReceber(V){
   const L=V.map(projecaoCli).filter(x=>x.falta>0.004).sort((a,b)=>b.falta-a.falta);
@@ -545,9 +561,9 @@ function abreReceber(V){
   const m=document.createElement('div');m.className='hmod';m.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto';
   m.innerHTML=`<div class="card" style="max-width:760px;width:100%;background:var(--card,#fff)"><div style="display:flex;gap:10px;align-items:center"><h2 style="flex:1;margin:0">Honorários a receber — total ${brl(tot)}</h2><button id="rcFecha">Fechar ✕</button></div>
    <div class="tabs" style="margin-top:10px"><button class="tab on" data-rc="cli">Por cliente</button><button class="tab" data-rc="mes">Projeção por mês</button></div>
-   <div data-rcp="cli">${L.length?`<table class="ent" style="width:100%"><tr><th>Cliente</th><th class="v">Combinado</th><th class="v">Adicional 30%</th><th class="v">Pago</th><th class="v">Falta</th></tr>${L.map(x=>`<tr><td class="sens" style="text-transform:uppercase">${esc(x.c.nome||'(sem nome)')}</td><td class="v sens">${brl(x.val)}</td><td class="v sens">${x.hx?brl(x.hx.v):'—'}</td><td class="v sens">${brl(x.pago)}</td><td class="v sens"><b>${brl(x.falta)}</b></td></tr>`).join('')}<tr><td colspan="4"><b>Total</b></td><td class="v sens"><b>${brl(tot)}</b></td></tr></table>`:'<div class="vazio">Nada a receber.</div>'}</div>
-   <div data-rcp="mes" hidden><table class="ent" style="width:100%"><tr><th>Mês</th><th class="v">Previsto</th></tr>${ks.map(k=>`<tr><td>${mn(k)}</td><td class="v sens">${brl(M[k])}</td></tr>`).join('')}${sd>0.004?`<tr><td>Sem data prevista (valor combinado em aberto)</td><td class="v sens">${brl(sd)}</td></tr>`:''}<tr><td><b>Total</b></td><td class="v sens"><b>${brl(tot)}</b></td></tr></table>
-   <div style="font-size:12px;color:var(--mut);margin-top:8px">Estimativa: o adicional do salário-maternidade urbano é distribuído em parcelas mensais (30% de cada parcela), começando 60 dias depois do protocolo / guia paga — dá para ajustar o mês de início na aba Honorários de cada cliente. O valor combinado em aberto não tem data prevista.</div></div></div>`;
+   <div data-rcp="cli">${L.length?`<table class="ent" style="width:100%"><tr><th>Cliente</th><th class="v">Combinado</th><th class="v">Percentual</th><th class="v">Pago</th><th class="v">Falta</th></tr>${L.map(x=>`<tr><td class="sens" style="text-transform:uppercase">${esc(x.c.nome||'(sem nome)')}</td><td class="v sens">${brl(x.val)}</td><td class="v sens">${x.hx?brl(x.hx.v):'—'}</td><td class="v sens">${brl(x.pago)}</td><td class="v sens"><b>${brl(x.falta)}</b></td></tr>`).join('')}<tr><td colspan="4"><b>Total</b></td><td class="v sens"><b>${brl(tot)}</b></td></tr></table>`:'<div class="vazio">Nada a receber.</div>'}</div>
+   <div data-rcp="mes" hidden><table class="ent" style="width:100%"><tr><th>Mês</th><th class="v">Previsto</th></tr>${ks.map(k=>`<tr><td>${mn(k)}</td><td class="v sens">${brl(M[k])}</td></tr>`).join('')}${sd>0.004?`<tr><td>Sem data prevista (valor fixo sem parcelas e atrasados)</td><td class="v sens">${brl(sd)}</td></tr>`:''}<tr><td><b>Total</b></td><td class="v sens"><b>${brl(tot)}</b></td></tr></table>
+   <div style="font-size:12px;color:var(--mut);margin-top:8px">Estimativa: o percentual do benefício é distribuído em parcelas mensais, começando 60 dias depois do protocolo / guia paga — dá para ajustar o mês de início na aba Honorários de cada cliente. O valor combinado dividido em parcelas entra no mês de cada uma; sem parcelas, fica sem data prevista.</div></div></div>`;
   document.body.appendChild(m);const f=()=>m.remove();m.querySelector('#rcFecha').onclick=f;m.onclick=e=>{if(e.target===m)f()};
   m.querySelectorAll('[data-rc]').forEach(b=>b.onclick=()=>{m.querySelectorAll('[data-rc]').forEach(x=>x.classList.toggle('on',x===b));m.querySelectorAll('[data-rcp]').forEach(x=>x.hidden=x.dataset.rcp!==b.dataset.rc)})}
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -565,11 +581,12 @@ function campo(k,r,c,pre){pre=pre||'';const dk=pre+k;
 }
 const TESTE=document.documentElement.classList.contains('alltabs');
 /* ---------- agente de IA (conversa por cliente; histórico criptografado em 'sys-chat-<id>') ---------- */
+const chAnx=new Map();   /* anexos ainda não enviados, por cliente: o texto lido fica só na memória até o envio */
 let chApagada=null;   /* última mensagem apagada, para o Desfazer */
 const chFull=new Set();   /* clientes com "incluir dados do cliente" marcado (vale só enquanto a tela está aberta) */
 const chFmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^(\s*)[-*] /gm,'$1• ').replace(/\n/g,'<br>');
 const chQuando=t=>{try{return new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}catch(e){return''}};
-const chBolhas=m=>m.map((x,i)=>`<div class="chb ${x.r==='u'?'u':'a'}"><button type="button" class="chx" data-chx="${i}" title="Apagar esta mensagem" aria-label="Apagar ${x.r==='u'?'esta pergunta':'esta resposta'}">×</button>${x.r==='u'?esc(x.t).replace(/\n/g,'<br>'):chFmt(x.t)}<small>${chQuando(x.d)}${x.r==='a'&&x.m?' · '+esc(String(x.m).split('/').pop()):''}</small></div>`).join('');
+const chBolhas=m=>m.map((x,i)=>`<div class="chb ${x.r==='u'?'u':'a'}"><button type="button" class="chx" data-chx="${i}" title="Apagar esta mensagem" aria-label="Apagar ${x.r==='u'?'esta pergunta':'esta resposta'}">×</button>${x.x&&x.x.length?'<span class="axN">'+x.x.map(d=>'<i>📎 '+esc(d.n)+'</i>').join('')+'</span>':''}${x.r==='u'?esc(x.t).replace(/\n/g,'<br>'):chFmt(x.t)}<small>${chQuando(x.d)}${x.r==='a'&&x.m?' · '+esc(String(x.m).split('/').pop()):''}</small></div>`).join('');
 /* O que sai do navegador: por padrão SÓ serviço, andamentos e datas (sem nome, CPF, RG, endereço, telefone). Com a caixa marcada, entram também dados pessoais e as anotações — mas nunca CPF, RG, endereço ou telefone. */
 function ctxIa(c,full){
   const L=[],dt=t=>new Date(t).toLocaleDateString('pt-BR');
@@ -598,9 +615,16 @@ async function painel(){
   const docs=c.repr?DOCS.filter(d=>d[0]==='previdenciario-incapaz'):DOCS;
   const EC=(k,tit,corpo,cls)=>`<div class="card ec${cls?' '+cls:''}${ed.has(k)?'':' lock'}" data-ec="${k}"><h2>${tit}<span class="esp"></span><button type="button" class="sec mini nolock" data-edit="${k}"${k==='serv'?' id="bSrvEd"':''}>${ed.has(k)?'▴ Fechar':'✎ Editar'}</button></h2>${corpo}</div>`;
   const A=c.andamento||[],atual=A.length?A[A.length-1]:null;
-  const Hn=c.honorarios||{},Pg=Hn.pagamentos||[],pago=Pg.reduce((a,x)=>a+(Number(x.v)||0),0),hx=honExtra(c),tot=honTotal(c),falta=tot-pago;
+  const Hn=c.honorarios||{},Pg=Hn.pagamentos||[],pago=pagosDe(Hn).reduce((a,x)=>a+(Number(x.v)||0),0),hx=honExtra(c),tot=honTotal(c),falta=tot-pago;
   const zap=zapDe(c),mks=mkDe(c);
-  const sumHon=`<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:13px"><span>Combinado: <b>${brl(Hn.valor)}</b></span>${hx?`<span title="Salário-maternidade urbano: 30% de todo o benefício (${hx.parc} parcelas × ${brl(hx.base)}; salário mínimo vigente em ${new Date(hx.t).toLocaleDateString('pt-BR')}: ${brl(hx.sm)})">+ Adicional (30% de cada parcela: ${hx.parc} × ${brl(hx.base*0.3)}): <b>${brl(hx.v)}</b></span><span>Total: <b>${brl(tot)}</b></span>`:''}<span>Pago: <b>${brl(pago)}</b></span><span style="color:${tot&&falta<=0?'#2e7d32':'var(--ouro2)'}">${tot?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span></div>${hx?`<div style="font-size:12px;color:var(--mut);margin-top:4px">Adicional automático: salário-maternidade urbano — ${hx.por} em ${new Date(hx.t).toLocaleDateString('pt-BR')}: 30% de cada uma das ${hx.parc} parcelas de ${brl(hx.base)} (salário mínimo vigente nessa data: ${brl(hx.sm)}${hx.base!==hx.sm?'; valor da parcela informado na ficha':''}).</div>`:''}`;
+  /* entradas deste cliente guardadas em Financeiro → Lançamentos */
+  const PVc=(await COFRE.previstos()).itens.filter(x=>x.t==='e'&&x.cid===c.id&&x.d);
+  const resHon=c=>{const Hn=c.honorarios||{},pago=pagosDe(Hn).reduce((a,x)=>a+(Number(x.v)||0),0),fu=[...(Hn.pagamentos||[]).filter(x=>!caiu(x)),...PVc].sort((a,b)=>a.d.localeCompare(b.d)),hx=honExtra(c),tot=honTotal(c),falta=tot-pago,pcs=parcelasDe(c);const B=benDe(c),X=atrDe(c),mesN=t=>new Date(t).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),nota=[];
+    if(B)nota.push(!B.parc?'<b>% do benefício:</b> informe quantas parcelas do benefício entram na conta.':`<b>${pcT(B.p)} do benefício:</b> ${B.parc} × ${brl(B.base)} = ${brl(B.base*B.parc)}; ${pcT(B.p)} disso = <b>${brl(B.v)}</b>. ${B.dig?'Base: o valor mensal digitado.':'Base: salário mínimo de '+mesN(B.ref)+'.'}${B.dig&&B.dig<B.sm?` <span class="hal">O valor digitado é menor que o salário mínimo (${brl(B.sm)}).</span> <button type="button" class="hlk nolock" data-usasm>Usar o salário mínimo</button>`:''}${B.conta?'':' Entra na conta quando o andamento tiver Protocolado, Aguardando parto ou Guia paga.'}`);
+    if(X)nota.push(X.conta?`<b>${pcT(X.p)} dos atrasados:</b> ${pcT(X.p)} de ${brl(X.val)} = ${brl(X.q)}${X.q<X.min?`; vale o mínimo de <b>${brl(X.min)}</b>`:''}.`:`<b>${pcT(X.p)} dos atrasados</b>${X.min?', mínimo de '+brl(X.min):''}: entra na conta quando você informar o valor dos atrasados.`);
+    return `<div class="hsm"><span>Valor fixo: <b>${brl(Hn.valor)}</b></span>${hx&&hx.ben?`<span>+ Benefício: <b>${brl(hx.ben.v)}</b></span>`:''}${hx&&hx.atr?`<span>+ Atrasados: <b>${brl(hx.atr.v)}</b></span>`:''}${hx?`<span>Total: <b>${brl(tot)}</b></span>`:''}<span>Pago: <b>${brl(pago)}</b></span><span style="color:${tot&&falta<=0?'#2e7d32':'var(--ouro2)'}">${tot?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span>${fu.map(x=>`<span class="arec">A receber em ${brDia(x.d)}: <b>${brl(x.v)}</b></span>`).join('')}</div>${nota.map(t=>`<div class="hnt">${t}</div>`).join('')}${pcs.length?`<div class="hpc">${pcs.map(x=>`<div class="${x.falta<=0?'ok':x.d&&diasAte(x.d)<0?'at':''}"><span>${x.n}ª parcela${x.d?' · '+brDia(x.d):''}</span><b>${brl(x.v)}</b><small${x.falta<=0||x.falta<x.v||(x.d&&diasAte(x.d)<0)?'':' class="arec"'}>${x.falta<=0?'paga':x.falta<x.v?'falta '+brl(x.falta):x.d&&diasAte(x.d)<0?'atrasada':'a receber'}</small></div>`).join('')}</div>`:''}`};
+  const sumHon=resHon(c),bOn=benLig(c),nBR=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2});
+  if(hnAberta!==c.id)hnAberta=null;const hnAb=hnAberta===c.id;
   /* Informações contratuais: cada campo mostra "do contrato" (veio do contrato gerado) ou "a preencher", e continua editável */
   const Kc=c.contrato||null,DC=Hn.doContrato||{},Tc=Kc?COFRE.deContrato(Kc):null;
   const tgCt='<span class="tag">do contrato</span>',tgPre='<span class="tag pre">a preencher</span>';
@@ -610,15 +634,16 @@ async function painel(){
   const podePuxar=!!Tc&&((Tc.valor>0&&!vH)||(!!Tc.obs&&!oH));
   const linhaCt=Tc?`<div class="rod" style="margin:0 0 8px">📄 Contrato gerado em ${brDia(Kc.d)} — ${esc(Kc.nome)}: ${esc(Tc.resumo)}.${podePuxar?' <button type="button" class="sec mini nolock" id="bPuxaCt">Puxar do contrato</button>':''}</div>`:'';
   const dica=(t,chip)=>(chip||t)?`<div style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.7">${chip||''}${chip&&t?' ':''}${t||''}</div>`:'';
-  const pagLista=Pg.length?Pg.map((x,i)=>`<div class="arq"><div class="t"><b>${brl(x.v)}</b><span>${x.d?new Date(x.d+'T12:00:00').toLocaleDateString('pt-BR'):''}${x.o?' · '+esc(x.o):''}</span></div><button class="perigo mini" data-pagx="${i}" title="Remover pagamento">−</button></div>`).join(''):'<div class="vazio" style="padding:6px">Nenhum pagamento registrado.</div>';
+  const pagLista=Pg.length||PVc.length?Pg.map((x,i)=>`<div class="arq"><div class="t"><b${caiu(x)?'':' class="arec"'}>${brl(x.v)}</b><span>${caiu(x)?'':'<span class="arec">A receber</span> · '}${x.d?new Date(x.d+'T12:00:00').toLocaleDateString('pt-BR'):''}${x.o?' · '+esc(x.o):''}</span></div><button class="perigo mini" data-pagx="${i}" title="Remover pagamento">−</button></div>`).join('')+PVc.map(x=>`<div class="arq"><div class="t"><b class="arec">${brl(x.v)}</b><span><span class="arec">A receber</span> · ${brDia(x.d)} · em Lançamentos</span></div></div>`).join(''):'<div class="vazio" style="padding:6px">Nenhum pagamento registrado.</div>';
   /* a conversa é confidencial: começa sempre fechada e só abre com um clique; trocar de cliente ou sair da tela fecha de novo */
   if(chAberta!==c.id)chAberta=null;const chAb=chAberta===c.id;
   const chatCard=`<div class="card${chAb?'':' fch'}" id="cChat"><h2><button type="button" id="chAbre" aria-expanded="${chAb}" aria-controls="chCorpo"><span>Agente de IA</span><small>${chMsgs.length?'conversa guardada':''}</small><i aria-hidden="true"></i></button>${chMsgs.length?'<button type="button" class="sec mini" id="chLimpa" title="Apagar esta conversa">Limpar</button>':''}</h2><div id="chCorpo"${chAb?'':' hidden'}>
     ${chOn?`<div class="chIa">✦ IA em uso: <b id="chRot">${esc(chRot)}</b><button type="button" class="sec mini" id="chTroca" title="Trocar a IA do agente">Trocar</button></div>`:''}
     <div class="chm" id="chMsgs">${chMsgs.length?chBolhas(chMsgs):`<div class="vazio" style="padding:14px 6px">${chOn?'Tire dúvidas ou peça ajuda sobre este caso. A conversa fica salva neste cliente.':'Conecte a sua IA no botão ✦ do topo, ou ligue a IA padrão em ⚙ → “Inteligência artificial”, para conversar com o agente sobre este caso.'}</div>`}</div>
     ${chOn?`<label style="display:flex;gap:8px;align-items:center;font-size:12px;cursor:pointer;margin:0 0 6px"><input type="checkbox" id="chDados" ${chFull.has(c.id)?'checked':''}> Incluir dados do cliente (nome, sexo, profissão, cidade, anotações)</label>
-    <div class="linha"><textarea id="chTxt" maxlength="4000" placeholder="Pergunte sobre este caso… (Enter envia · Shift+Enter quebra a linha)"></textarea><button type="button" id="chEnv">Enviar</button></div>
-    <div class="rod" style="margin:6px 0 0">${chGr?'<b id="chAv" style="color:var(--red,#b3261e)">⚠ IA gratuita da NVIDIA:</b> tudo o que for enviado fica registrado pela NVIDIA e pode ser usado para melhorar os produtos dela. Se marcar “Incluir dados do cliente”, nome, sexo, profissão, cidade e anotações vão junto. Evite dados sigilosos e não escreva CPF/RG na pergunta. Para dados do cliente, prefira conectar a sua IA (botão ✦ do topo). ':'Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. '}A IA pode errar: confira na fonte oficial.</div>`:''}</div></div>`;
+    <div id="chAnx"></div>
+    <div class="linha"><button type="button" class="sec" id="chClip" title="Anexar foto ou PDF" aria-label="Anexar foto ou PDF"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><input type="file" id="chArq" accept="image/*,application/pdf" multiple hidden><textarea id="chTxt" maxlength="4000" placeholder="Pergunte sobre este caso… (Enter envia · Shift+Enter quebra a linha)"></textarea><button type="button" id="chEnv">Enviar</button></div>
+    <div class="rod" style="margin:6px 0 0">${chGr?'<b id="chAv" style="color:var(--red,#b3261e)">⚠ IA gratuita da NVIDIA:</b> tudo o que for enviado fica registrado pela NVIDIA e pode ser usado para melhorar os produtos dela. Se marcar “Incluir dados do cliente”, nome, sexo, profissão, cidade e anotações vão junto. Não escreva CPF/RG na pergunta. Para dados do cliente, prefira conectar a sua IA (botão ✦ do topo). ':'Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. '}A IA pode errar: confira na fonte oficial.</div>`:''}</div></div>`;
   const Ls=[...(c.lembretes||[])].sort((a,b)=>(a.d||'')<(b.d||'')?-1:1);
   const prazos=[];Ls.filter(l=>!l.ok&&l.d).slice(0,6).forEach(l=>{const n=diasAte(l.d),q=n<0&&ehEvento(l);prazos.push(`<div class="arq"><div class="t"><b>${esc(l.t)}</b><span style="${n<0?'color:var(--red)':''}">${brDia(l.d)}${n===0?' · hoje':n<0?' · atrasado':' · em '+n+' dia(s)'}</span>${q?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px">Já aconteceu? ${ctlResp('lem',l.id,estLemb(l),'ev')}${zapBtnAg(c,l,28)}</div>`:''}</div></div>`)});
   if(c.dpp){const n=diasAte(c.dpp);prazos.unshift(`<div class="arq"><div class="t"><b>🤰 Parto previsto</b><span>${brDia(c.dpp)}${n>=0?' · em '+n+' dia(s)':' · há '+(-n)+' dia(s)'}${n>=0&&n<=30?' · pedido liberado desde '+brDia(somaDias(c.dpp,-28)):''}</span></div></div>`)}
@@ -635,7 +660,7 @@ async function painel(){
   const tlItens=(()=>{const T=[];
     const tD=d=>d===hoje()?Date.now()-1:new Date(d+'T12:00:00').getTime();
     A.forEach(x=>T.push({t:x.t,i:'📌',x:x.e}));
-    Pg.forEach(x=>{if(x.d)T.push({t:tD(x.d),i:'💰',x:'Pagamento recebido: '+brl(x.v)+(x.o?' ('+x.o+')':'')})});
+    Pg.forEach(x=>{if(x.d)T.push({t:tD(x.d),i:'💰',x:(caiu(x)?'Pagamento recebido: ':'A receber: ')+brl(x.v)+(x.o?' ('+x.o+')':'')})});
     (c.lembretes||[]).forEach(l=>{if(l.d)T.push({t:tD(l.d),i:l.ok?'✅':'🗓',x:l.t+(l.ok?' (feito)':'')})});
     if(c.dpp)T.push({t:tD(c.dpp),i:'🤰',x:'Parto previsto'});
     (c.tlNotas||[]).forEach(n=>T.push({t:tD(n.d||hoje()),i:'📝',x:n.t,nid:n.id}));
@@ -658,8 +683,8 @@ async function painel(){
     <div><div class="card"><h2>Situação</h2>${atual?`<div style="font-size:16px"><b>${esc(atual.e)}</b></div><div style="color:var(--mut);font-size:13px;margin-top:2px">desde ${new Date(atual.t).toLocaleDateString('pt-BR')} · há ${diasAt} dia(s)${diasAt>30&&!FINAIS.includes(atual.e)?' <b style="color:var(--red)">· parado</b>':''}</div>`:'<div class="vazio" style="padding:8px">Nenhum andamento registrado.</div>'}</div>
       <div class="card"><h2>Prazos e agenda</h2>${prazos.length?prazos.join(''):'<div class="vazio" style="padding:8px">Nada agendado.</div>'}</div>
       ${chatCard}</div>
-    <div><div class="card"><h2>Honorários</h2>
-      ${Hn.valor||Hn.obs||hx?`<div style="font-size:13px">${Hn.obs?esc(Hn.obs):''}</div>`:''}${pagLista}${sumHon}</div>
+    <div><div class="card${hnAb?'':' fch'}" id="cHonR"><h2><button type="button" id="hnAbre" aria-expanded="${hnAb}" aria-controls="hnCorpo"><span>Honorários</span><i aria-hidden="true"></i></button></h2><div id="hnCorpo"${hnAb?'':' hidden'}>
+      ${Hn.valor||Hn.obs||hx?`<div style="font-size:13px">${Hn.obs?esc(Hn.obs):''}</div>`:''}${pagLista}${sumHon}</div></div>
       <div class="card"><h2>Linha do tempo <span class="esp"></span></h2>${tlItens}
         <div class="linha" style="margin-top:10px"><input type="text" id="tlTxt" placeholder="Anotar na linha do tempo (ligação, visita, observação…)" style="flex:2 1 200px;min-width:0"><input type="date" id="tlData" value="${hoje()}" style="flex:1 1 130px;min-width:0"><button class="mini" id="bTlAdd" title="Adicionar anotação">+</button></div></div></div>
    </div>
@@ -707,9 +732,14 @@ async function painel(){
   </div></div></div>
 
   <div class="tabp${aba==='honorarios'?' on':''}" data-tab="honorarios"><div class="duo">
-   ${EC('hon','Informações contratuais',`${linhaCt}<div class="linha"><div style="flex:1;min-width:130px"><label style="margin-top:0">Valor combinado (R$)</label><input type="text" id="honVal" inputmode="decimal" placeholder="${Tc&&!Tc.valor?'sem valor fixo':'a preencher'}" value="${Hn.valor?esc(Number(Hn.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}">${dica('',chipVal)}</div>
-      <div style="flex:2;min-width:170px"><label style="margin-top:0">Observação / forma de pagamento</label><input type="text" id="honObs" placeholder="a preencher" value="${esc(Hn.obs)}">${dica(oH?'':'ex.: 30% do êxito, entrada + parcelas',chipObs)}</div></div>${temUrb(c)?`<div class="linha"><div style="flex:1;min-width:120px"><label>Parcelas do benefício (salário-maternidade)</label><input type="text" id="honParc" inputmode="numeric" placeholder="a preencher" value="${Hn.smParc?esc(Hn.smParc):''}">${dica('vazio = 4 parcelas',Hn.smParc?'':tgPre)}</div><div style="flex:1;min-width:150px"><label>1ª parcela do benefício (mês)</label><input type="month" id="honInicio" value="${esc(Hn.smInicio||'')}">${dica('vazio = 60 dias após o protocolo/guia',Hn.smInicio?'':tgPre)}</div><div style="flex:1;min-width:150px"><label>Valor da parcela (R$)</label><input type="text" id="honParcVal" inputmode="decimal" placeholder="a preencher" value="${Hn.smVal?esc(Number(Hn.smVal).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}">${dica('vazio = salário mínimo vigente',Hn.smVal?'':tgPre)}</div></div>`:''}${sumHon}`)}
-   ${EC('pag','Pagamentos',`<label style="margin-top:0">Pagamentos recebidos (abatem o valor)</label>${pagLista}
+   ${EC('hon','Informações contratuais',`${linhaCt}<div class="linha"><div style="flex:1;min-width:130px"><label style="margin-top:0">Valor fixo combinado (R$)</label><input type="text" id="honVal" inputmode="decimal" placeholder="${Tc&&!Tc.valor?'sem valor fixo':'a preencher'}" value="${Hn.valor?esc(Number(Hn.valor).toLocaleString('pt-BR',{minimumFractionDigits:2})):''}">${dica('',chipVal)}</div>
+      <div style="flex:2;min-width:170px"><label style="margin-top:0">Observação / forma de pagamento</label><input type="text" id="honObs" placeholder="a preencher" value="${esc(Hn.obs)}">${dica(oH?'':'ex.: 30% do êxito, entrada + parcelas',chipObs)}</div></div>
+      <div class="linha"><div style="flex:1;min-width:120px"><label for="honN">Dividir em quantas parcelas</label><input type="text" id="honN" inputmode="numeric" placeholder="à vista" value="${Hn.parcN>1?esc(Hn.parcN):''}">${dica('vazio = à vista')}</div><div style="flex:1;min-width:150px"><label for="honIni">Vencimento da 1ª parcela</label><input type="date" id="honIni" value="${esc(Hn.parcIni||'')}">${dica('as outras vencem no mesmo dia dos meses seguintes')}</div></div>
+      <div class="hop"><div class="hol"><input type="checkbox" id="honBenOn" aria-label="Cobrar percentual do benefício"${bOn?' checked':''}><input type="text" id="honBenP" class="pc" inputmode="decimal" aria-label="Percentual do benefício" value="${String(pctNum(Hn.benP,30)).replace('.',',')}"><label for="honBenOn">% do benefício</label></div>
+       <div class="linha" id="honBen"${bOn?'':' hidden'}><div style="flex:1;min-width:120px"><label for="honParc">Quantas parcelas do benefício</label><input type="text" id="honParc" inputmode="numeric" placeholder="${ehMat(c)?'4':'ex.: 12'}" value="${Hn.smParc?esc(Hn.smParc):''}">${dica(ehMat(c)?'vazio = 4':'')}</div><div style="flex:1;min-width:150px"><label for="honInicio">Mês da 1ª parcela do benefício</label><input type="month" id="honInicio" value="${esc(Hn.smInicio||'')}">${dica('vazio = 60 dias após o protocolo/guia')}</div><div style="flex:1;min-width:150px"><label for="honParcVal">Quanto o cliente recebe por mês do benefício (R$)</label><input type="text" id="honParcVal" inputmode="decimal" placeholder="salário mínimo" value="${Hn.smVal?esc(nBR(Hn.smVal)):''}">${dica('vazio = salário mínimo')}</div></div></div>
+      <div class="hop"><div class="hol"><input type="checkbox" id="honAtrOn" aria-label="Cobrar percentual dos atrasados"${Hn.atrOn?' checked':''}><input type="text" id="honAtrP" class="pc" inputmode="decimal" aria-label="Percentual dos atrasados" value="${String(pctNum(Hn.atrP,50)).replace('.',',')}"><label for="honAtrOn">% dos atrasados</label></div>
+       <div class="linha" id="honAtr"${Hn.atrOn?'':' hidden'}><div style="flex:1;min-width:120px"><label for="honAtrMin">Mínimo (R$)</label><input type="text" id="honAtrMin" inputmode="decimal" value="${esc(nBR(Hn.atrMin===undefined?5000:Hn.atrMin))}"></div><div style="flex:1;min-width:150px"><label for="honAtrVal">Valor dos atrasados (R$)</label><input type="text" id="honAtrVal" inputmode="decimal" placeholder="quando souber" value="${Hn.atrVal?esc(nBR(Hn.atrVal)):''}"></div></div></div><div id="honRes">${sumHon}</div>`)}
+   ${EC('pag','Pagamentos',`<label style="margin-top:0">Pagamentos (os com data futura ficam em azul e só abatem no dia)</label>${pagLista}
       <div class="linha" style="margin-top:6px"><input type="text" id="pagVal" inputmode="decimal" placeholder="Valor (R$)" style="flex:1 1 90px;min-width:0"><input type="date" id="pagData" value="${hoje()}" style="flex:1 1 130px;min-width:0"><input type="text" id="pagObs" placeholder="Forma/local (Pix…)" style="flex:2 1 110px;min-width:0"><button class="mini" id="bPagMais" title="Registrar pagamento">+</button></div>`)}
   </div></div>
 
@@ -727,9 +757,10 @@ async function painel(){
   /* campos de cards fechados ficam travados até clicar em Editar */
   if(!TESTE)P.querySelectorAll('.ec.lock').forEach(k=>k.querySelectorAll('input,select,textarea,button').forEach(e=>{if(!e.classList.contains('nolock'))e.disabled=true}));
   const atualizaSv=()=>{const on=ed.size>0||mod;$('#bSalvar').disabled=!on;$('#bDescarta').hidden=!on};atualizaSv();
-  P.oninput=P.onchange=e=>{if(e.target.closest&&e.target.closest('[data-k],#honVal,#honObs,#honParc,#honParcVal,#honInicio')){mod=true;atualizaSv()}};
+  P.oninput=P.onchange=e=>{if(e.target.closest&&e.target.closest('[data-k],#honVal,#honObs,#honParc,#honParcVal,#honInicio,[id^=honBen],[id^=honAtr],#honN,#honIni')){mod=true;atualizaSv();if(/^hon/.test(e.target.id)){const t={...c,honorarios:{...(c.honorarios||{})}};leHon(t);const r=$('#honRes'),b=$('#honBen'),x=$('#honAtr');if(r)r.innerHTML=resHon(t);if(b)b.hidden=!$('#honBenOn').checked;if(x)x.hidden=!$('#honAtrOn').checked}}};
+  const leHon=c=>{const hv=P.querySelector('#honVal'),ho=P.querySelector('#honObs');if(hv){const v=numBR(hv.value);c.honorarios=c.honorarios||{};if(!hv.value.trim())c.honorarios.valor=0;else if(v>=0)c.honorarios.valor=v;if(ho)c.honorarios.obs=ho.value.trim();const hp=P.querySelector('#honParc'),hq=P.querySelector('#honParcVal');if(hp){const n=parseInt(hp.value,10);c.honorarios.smParc=n>0?n:0}if(hq){const v=numBR(hq.value);c.honorarios.smVal=v>0?v:0}const hi=P.querySelector('#honInicio');if(hi)c.honorarios.smInicio=hi.value||'';const hn=P.querySelector('#honN'),hd=P.querySelector('#honIni'),bo=P.querySelector('#honBenOn'),ao=P.querySelector('#honAtrOn'),nv=k=>numBR(P.querySelector(k).value);if(bo){const H=c.honorarios;if(H.benOn!==undefined||bo.checked!==temUrb(c))H.benOn=bo.checked;H.benP=pctNum(nv('#honBenP'),30);if(ao.checked||H.atrOn){H.atrOn=ao.checked;H.atrP=pctNum(nv('#honAtrP'),50);H.atrMin=nv('#honAtrMin')>=0?nv('#honAtrMin'):0;H.atrVal=nv('#honAtrVal')>0?nv('#honAtrVal'):0}}if(hn){const n=parseInt(hn.value,10);c.honorarios.parcN=n>1?Math.min(n,120):0}if(hd)c.honorarios.parcIni=hd.value||''}};
   const dados=()=>{P.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;if(k.startsWith('rep.')){(c.rep=c.rep||{})[k.slice(4)]=e.value}else c[k]=e.value});c.cpf=fmtCpf(c.cpf);if(c.rep&&c.rep.cpf)c.rep.cpf=fmtCpf(c.rep.cpf);
-    const hv=P.querySelector('#honVal'),ho=P.querySelector('#honObs');if(hv){const v=numBR(hv.value);c.honorarios=c.honorarios||{};if(!hv.value.trim())c.honorarios.valor=0;else if(v>=0)c.honorarios.valor=v;if(ho)c.honorarios.obs=ho.value.trim();const hp=P.querySelector('#honParc'),hq=P.querySelector('#honParcVal');if(hp){const n=parseInt(hp.value,10);c.honorarios.smParc=n>0?n:0}if(hq){const v=numBR(hq.value);c.honorarios.smVal=v>0?v:0}const hi=P.querySelector('#honInicio');if(hi)c.honorarios.smInicio=hi.value||''}};
+    leHon(c)};
   P.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{aba=b.dataset.aba;P.querySelectorAll('[data-aba]').forEach(x=>x.classList.toggle('on',x===b));P.querySelectorAll('.tabp').forEach(t=>t.classList.toggle('on',t.dataset.tab===aba))});
   const abreAba=k=>{const b=P.querySelector(`[data-aba="${k}"]`);if(b)b.click()};
   $('#fNome').onclick=()=>{dadosAb=!dadosAb;$('#pDados').hidden=!dadosAb};$('#fNome').onkeydown=e=>{if(e.key==='Enter')$('#fNome').click()};
@@ -749,7 +780,7 @@ async function painel(){
   P.querySelectorAll('[data-menos]').forEach(b=>b.onclick=async()=>{dados();const rm=c.beneficios.splice(+b.dataset.menos,1)[0];if(c.bmat)delete c.bmat[rm];await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()});
   const salvaHon=async(f)=>{dados();c.honorarios=c.honorarios||{};f(c.honorarios);await COFRE.salvar(c);clientes=await COFRE.listar();painel()};
   {const bp=$('#bPuxaCt');if(bp)bp.onclick=()=>{const t=COFRE.deContrato(c.contrato);if(!t)return;salvaHon(h=>{const D=h.doContrato=h.doContrato||{};if(t.valor>0&&!(Number(h.valor)>0)){h.valor=t.valor;D.valor=t.valor}if(t.obs&&!String(h.obs||'').trim()){h.obs=t.obs;D.obs=t.obs}});toast('Puxado do contrato')}}
-  $('#bPagMais').onclick=()=>{const v=numBR($('#pagVal').value);if(!(v>0))return toast('Informe o valor pago');const d=$('#pagData').value||hoje(),o=$('#pagObs').value.trim();salvaHon(h=>{(h.pagamentos=h.pagamentos||[]).push({id:COFRE.uid(),v,d,o})});toast('Pagamento registrado')};
+  $('#bPagMais').onclick=()=>{const v=numBR($('#pagVal').value);if(!(v>0))return toast('Informe o valor pago');const d=$('#pagData').value||hoje(),o=$('#pagObs').value.trim();salvaHon(h=>{(h.pagamentos=h.pagamentos||[]).push({id:COFRE.uid(),v,d,o})});toast(d>hoje()?'Lançado como a receber em '+brDia(d):'Pagamento registrado')};
   P.querySelectorAll('[data-pagx]').forEach(b=>b.onclick=()=>{if(!confirm('Remover este pagamento?'))return;salvaHon(h=>{h.pagamentos.splice(+b.dataset.pagx,1)})});
   const addAnd=async(n,txt)=>{const pd=padronizaAnd(n);if(!pd.e)return toast('Escreva o andamento ou escolha a etapa');if(ehJuntada(n)||ehJuntada(txt))return toast('Juntada de documento não entra como andamento');dados();const it={e:pd.e,t:Date.now()};if(txt&&semAc(txt)!==semAc(pd.e))it.x=txt;(c.andamento=c.andamento||[]).push(it);await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel();toast(pd.mapped&&semAc(n)!==semAc(pd.e)?'Padronizado como: '+pd.e:'Andamento: '+pd.e)};
   $('#detAnd').ontoggle=e=>{andAberto=e.target.open};
@@ -764,6 +795,9 @@ async function painel(){
   $('#bTlAdd').onclick=async()=>{const t=$('#tlTxt').value.trim();if(!t)return toast('Escreva a anotação');dados();const dN=$('#tlData').value||hoje();(c.tlNotas=c.tlNotas||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,d:dN,...(dN>hoje()?{ag:1}:{})});await salvaCl()};
   $('#tlTxt').onkeydown=e=>{if(e.key==='Enter')$('#bTlAdd').click()};
   P.querySelectorAll('[data-tlx]').forEach(b=>b.onclick=async()=>{dados();c.tlNotas=(c.tlNotas||[]).filter(n=>n.id!==b.dataset.tlx);await salvaCl()});
+  {const h=$('#hnAbre');if(h)h.onclick=()=>poeHon(hnAberta!==c.id?c.id:null)}
+  P.querySelectorAll('#hnCorpo [data-usasm]').forEach(b=>b.remove());
+  {const R=$('#honRes');if(R)R.onclick=e=>{if(!e.target.closest('[data-usasm]'))return;const q=$('#honParcVal');if(q.disabled){ed.add('hon');dados();c.honorarios.smVal=0;mod=true;painel();return}q.value='';q.dispatchEvent(new Event('input',{bubbles:true}))}}
   {const ab=$('#chAbre');if(ab)ab.onclick=()=>poeChat(chAberta!==c.id?c.id:null,true)}
   {const box=$('#chMsgs');if(box)box.scrollTop=box.scrollHeight;
    if(box)box.onclick=async e=>{const b=e.target.closest('[data-chx],[data-chd]');if(!b||$('#chPens'))return;const cid=c.id,y=box.scrollTop,l=await COFRE.chat(cid);
@@ -774,22 +808,26 @@ async function painel(){
    const bEnv=$('#chEnv'),tx=$('#chTxt');
    const bTr=$('#chTroca');if(bTr)bTr.onclick=()=>IAX.abrir();
    if(bEnv&&tx){
-    $('#chDados').onchange=e=>{if(e.target.checked){chFull.add(c.id);if(chGr)toast('Atenção: os dados deste cliente vão para a IA gratuita (a NVIDIA registra o que recebe)')}else chFull.delete(c.id)};
+    $('#chDados').onchange=e=>{if(e.target.checked){chFull.add(c.id);if(chGr)toast('Atenção: os dados deste cliente vão para a IA gratuita (a NVIDIA registra o que recebe)')}else chFull.delete(c.id);desAnx()};
+    const cidA=c.id,anx=()=>{let a=chAnx.get(cidA);if(!a)chAnx.set(cidA,a=[]);return a},desAnx=()=>{const b=$('#chAnx');if(!b||sel!==cidA)return;const L=anx(),P=ANEXO.prepara(L.filter(x=>x.raw),c,chFull.has(cidA));let i=0;
+      b.innerHTML=L.map((x,k)=>{const p=x.raw?P[i++]:null;return '<div class="axL'+(x.erro?' er':'')+'"><b>📎 '+esc(x.n)+'</b><small>'+esc(x.erro||x.st||(x.pags>1?(x.lidas<x.pags?'li '+x.lidas+' de '+x.pags+' páginas':x.pags+' páginas'):'pronto')+(p&&p.cort&&x.lidas>=x.pags?' · parte não coube':''))+'</small>'+(p?'<button type="button" class="sec mini" data-axv="'+k+'">'+(x.ver?'Fechar':'Ver o que vai')+'</button>':'')+'<button type="button" class="chx2" data-axx="'+k+'" aria-label="Tirar o anexo '+esc(x.n)+'">×</button>'+(p&&x.ver?'<pre>'+esc(p.t)+'</pre>':'')+'</div>'}).join('')};
+    desAnx();$('#chAnx').onclick=e=>{const v=e.target.closest('[data-axv]'),x=e.target.closest('[data-axx]');if(v){const a=anx()[+v.dataset.axv];a.ver=!a.ver;desAnx()}else if(x){anx().splice(+x.dataset.axx,1);desAnx()}};
+    $('#chClip').onclick=async()=>{if(!(await ANEXO.aceito()))return IAX.abrir('docs');const a=$('#chArq');if(a)a.click()};
+    $('#chArq').onchange=async e=>{const F=[...e.target.files];e.target.value='';for(const f of F){if(anx().length>=5){toast('Até 5 documentos por vez.');break}const a={n:f.name,st:'Na fila…'};anx().push(a);desAnx();
+      try{Object.assign(a,await ANEXO.ler(f,t=>{a.st=t;const s=$('#chAnx');if(s)desAnx()}));a.st=''}catch(er){a.st='';a.erro=er.message||'Não consegui ler.'}desAnx()}};
     const envia=async()=>{
-      const q=tx.value.trim();if(!q||bEnv.disabled)return;
+      if(anx().some(x=>x.st))return toast('Espere terminar de ler o documento.');
+      const docs=ANEXO.prepara(anx().filter(x=>x.raw),c,chFull.has(c.id)).map(d=>({n:d.n,t:d.t})),q=tx.value.trim()||(docs.length?'Analise o documento anexado: resuma, aponte o que ajuda e o que atrapalha o pedido e diga o que falta.':'');if(!q||bEnv.disabled)return;
       const cid=c.id,completo=chFull.has(cid);bEnv.disabled=true;tx.disabled=true;
       const cx=$('#chMsgs');const vz=cx.querySelector('.vazio');if(vz)vz.remove();
-      cx.insertAdjacentHTML('beforeend',`<div class="chb u" id="chPend">${esc(q).replace(/\n/g,'<br>')}</div><div class="chb a" id="chPens"><i>Pensando…</i></div>`);cx.scrollTop=cx.scrollHeight;
+      cx.insertAdjacentHTML('beforeend',`<div class="chb u" id="chPend">${docs.length?'<span class="axN">'+docs.map(d=>'<i>📎 '+esc(d.n)+'</i>').join('')+'</span>':''}${esc(q).replace(/\n/g,'<br>')}</div><div class="chb a" id="chPens"><i>Pensando…</i></div>`);cx.scrollTop=cx.scrollHeight;
       try{
         const hist=await COFRE.chat(cid);
-        /* manda só as últimas mensagens que cabem no limite do servidor, começando por uma pergunta */
-        const todas=[...hist,{r:'u',t:q}].map(x=>({r:x.r,t:String(x.t).slice(0,4000)}));
-        let tot=0,k=todas.length;while(k>0&&todas.length-k<13&&tot+todas[k-1].t.length<=20000){tot+=todas[k-1].t.length;k--}
-        const env=todas.slice(k);while(env.length&&env[0].r!=='u')env.shift();
+        const minha={r:'u',t:q,...(docs.length?{x:docs}:{})},env=ANEXO.monta([...hist,minha]);
         const r=window.IAX?await IAX.conversar({mensagens:env,contexto:ctxIa(c,completo)}):await SYNC.chamarFuncao('ler-documento',{acao:'chat',mensagens:env,contexto:ctxIa(c,completo)});
-        const novo=[...hist,{r:'u',t:q,d:Date.now()},{r:'a',t:r.resposta,d:Date.now(),m:r.modelo}];
+        chAnx.delete(cid);const novo=[...hist,{...minha,d:Date.now()},{r:'a',t:r.resposta,d:Date.now(),m:r.modelo}];
         await COFRE.salvarChat(cid,novo);
-        const c2=$('#chMsgs');if(sel===cid&&c2){c2.innerHTML=chBolhas(novo);c2.scrollTop=c2.scrollHeight;const t2=$('#chTxt');if(t2){t2.value='';t2.disabled=false;t2.focus()}const b2=$('#chEnv');if(b2)b2.disabled=false;
+        const c2=$('#chMsgs');if(sel===cid&&c2){desAnx();c2.innerHTML=chBolhas(novo);c2.scrollTop=c2.scrollHeight;const t2=$('#chTxt');if(t2){t2.value='';t2.disabled=false;t2.focus()}const b2=$('#chEnv');if(b2)b2.disabled=false;
           if(!$('#chLimpa')){const h2=$('#cChat h2');if(h2)h2.insertAdjacentHTML('beforeend','<button type="button" class="sec mini" id="chLimpa" title="Apagar esta conversa">Limpar</button>');const l2=$('#chLimpa');if(l2)l2.onclick=async()=>{if(!confirm('Apagar toda a conversa deste cliente com o agente de IA?'))return;await COFRE.limparChat(cid);painel()}}}
       }catch(e){
         const c2=$('#chMsgs');if(sel===cid&&c2){const p1=$('#chPend'),p2=$('#chPens');if(p1)p1.remove();if(p2)p2.remove();
@@ -883,9 +921,10 @@ $('#fImp').onchange=e=>importa(e.target.files[0]);$('#fImp0').onchange=e=>import
 $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();else location.href='index.html'};
 
 /* ---- ligação com a casca (index.html) ---- */
+function poeHon(id){hnAberta=id;const k=$('#cHonR'),b=$('#hnAbre'),q=$('#hnCorpo');if(!k||!b||!q)return;k.classList.toggle('fch',!id);b.setAttribute('aria-expanded',String(!!id));q.hidden=!id}
 function poeChat(id,foco){chAberta=id;const k=$('#cChat'),b=$('#chAbre'),q=$('#chCorpo');if(!k||!b||!q)return;k.classList.toggle('fch',!id);b.setAttribute('aria-expanded',String(!!id));q.hidden=!id;if(id){const m=$('#chMsgs');if(m)m.scrollTop=m.scrollHeight;if(foco){const t=$('#chTxt');if(t&&!matchMedia('(pointer:coarse)').matches)t.focus({preventScroll:true})}}}
 const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.abreFicha()}catch(e){}};
-window.CLI={fechaIA:()=>poeChat(null),atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,base:()=>({V:visiveis(),sel,zapDe,mkDe,matsDe,matDe,MAT_NOME,atualDe,honTotal,procAgenda,procSug,procParados,procCli,lembAtivos,notasAg,dppLista,agendaPassada,avisosDpp,estLemb,ehEvento,diasAte,somaDias,FINAIS,fmtCpf,primeiroNome,zapAgenda,brDia,isoD,isoDe,inad:inadimplentes(visiveis())}),lembResp,dppResp,novo:()=>novoFluxo(),entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+window.CLI={fechaIA:()=>{poeChat(null);poeHon(null)},atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,parcelasDe,base:()=>({V:visiveis(),sel,zapDe,mkDe,matsDe,matDe,MAT_NOME,atualDe,honTotal,procAgenda,procSug,procParados,procCli,lembAtivos,notasAg,dppLista,agendaPassada,avisosDpp,estLemb,ehEvento,diasAte,somaDias,FINAIS,fmtCpf,primeiroNome,zapAgenda,brDia,isoD,isoDe,inad:inadimplentes(visiveis())}),lembResp,dppResp,novo:()=>novoFluxo(),entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();

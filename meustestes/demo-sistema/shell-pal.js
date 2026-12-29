@@ -42,7 +42,7 @@ function css(c1,c2){var A='html:root[data-pal="custom"]';
   return A+'{'+decl(claro(c1,c2),false)+'}@media (prefers-color-scheme:dark){'+A+':not([data-modo="claro"]){'+decl(escuro(c1,c2),true)+'}}'+A+'[data-modo="escuro"]{'+decl(escuro(c1,c2),true)+'}'+regraOn(c1,c2)}
 function regraOn(c1,c2){var AU=':not([data-modo="claro"]):not([data-modo="escuro"])',R='',
   /* peças que usam a cor principal como fundo, mas fixam a cor do texto no CSS da tela (branco ou quase preto): com cores escolhidas pelo usuário o texto passa a seguir --on, que sempre contrasta */
-  X='.btn:not(.sec):not(.perigo),.abas button.on:not([role="tab"]),.chip.on,.seg button.on,#bOrg.on,.mods button:hover,.mods a:hover,.big:hover,.cl:hover';
+  X='.btn:not(.sec):not(.perigo),.abas button.on:not([role="tab"]),.chip.on,.seg button.on,#bOrg.on,.mods button:hover,.mods a:hover,a.big:hover,button.big:hover,a.cl:hover,button.cl:hover';
   function regra(w){return w+' '+X.split(',').join(','+w+' ').replace(/^/,'')+'{color:var(--on)}'}
   R+=regra('html[data-pal="custom"][data-modo="claro"]')+regra('html[data-pal="custom"][data-modo="escuro"]');
   R+='@media (prefers-color-scheme:light){'+regra('html[data-pal="custom"]'+AU)+'}@media (prefers-color-scheme:dark){'+regra('html[data-pal="custom"]'+AU)+'}';

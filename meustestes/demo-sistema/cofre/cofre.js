@@ -148,6 +148,9 @@ const COFRE={
   async site(){const x=await get('clientes','sys-site');if(!x||x.apagado)return null;try{return await decifraJSON(x)}catch(e){return null}},
   async salvarSite(o){await put('clientes',{id:'sys-site',u:Date.now(),...await cifraJSON({id:'sys-site',S:o.S,em:o.em})});avisa()},
   /* conversa com o agente de IA de cada cliente: registro especial 'sys-chat-<id>' (criptografado, sincroniza e entra no backup) */
+  /* ciência dada pelo escritório (ex.: enviar documentos à IA): guarda o texto exato e a data */
+  async aceites(){const x=await get('clientes','sys-aceites');if(!x||x.apagado)return[];try{return(await decifraJSON(x)).itens||[]}catch(e){return[]}},
+  async salvarAceites(itens){await put('clientes',{id:'sys-aceites',u:Date.now(),...await cifraJSON({id:'sys-aceites',itens})});avisa()},
   async chat(cid){const x=await get('clientes','sys-chat-'+cid);if(!x||x.apagado)return[];try{return(await decifraJSON(x)).m||[]}catch(e){return[]}},
   async salvarChat(cid,m){await put('clientes',{id:'sys-chat-'+cid,u:Date.now(),...await cifraJSON({id:'sys-chat-'+cid,cid,m:(m||[]).slice(-200)})});avisa()},
   async limparChat(cid){await put('clientes',{id:'sys-chat-'+cid,u:Date.now(),apagado:true});avisa()},
