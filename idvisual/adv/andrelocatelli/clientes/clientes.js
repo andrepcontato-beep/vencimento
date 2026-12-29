@@ -70,6 +70,9 @@ const autoSync=()=>{try{return localStorage.getItem('sync.auto')!=='0'}catch(e){
 function ligaNuvem(){ligaOlho();
   if(ligaNuvem.ok)return;ligaNuvem.ok=true;
   COFRE.aoMudar=()=>{if(autoSync())SYNC.agendar()};
+  /* o que foi gravado numa tela interna (Financeiro, casos…) ou em outra aba também sobe para a nuvem e aparece aqui na hora */
+  let tFora;COFRE.ouvirFora(t=>{if(t==='mudou'&&autoSync()&&!document.hidden)SYNC.agendar();
+    clearTimeout(tFora);tFora=setTimeout(async()=>{if(!COFRE.aberto())return;clientes=await COFRE.listar();const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()},200)});
   SYNC.aoMudarEstado(async(tipo,x)=>{
     if(tipo==='inicio')statusNuvem('Sincronizando…');
     else if(tipo==='prog')statusNuvem('Sincronizando… '+x);

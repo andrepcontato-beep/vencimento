@@ -32,7 +32,8 @@ async function sincronizar(T,prog){
     if(!l.u){l.u=Date.now();await R.put('clientes',l)}
     const r=rem.get(l.id);rem.delete(l.id);
     if(!r||(r.u||0)<l.u){await T.gravar('clientes',l.apagado?{id:l.id,u:l.u,apagado:true}:{id:l.id,u:l.u,iv:l.iv,ct:b64(l.ct)});st.subiu++}
-    else if((r.u||0)>l.u){await R.put('clientes',r.apagado?{id:r.id,u:r.u,apagado:true}:{id:r.id,u:r.u,iv:r.iv,ct:deb64(r.ct).buffer});st.baixou++}
+    else if((r.u||0)>l.u){const ag=await R.get('clientes',l.id);if(ag&&(ag.u||0)>=r.u)continue;   /* mudou aqui enquanto sincronizava: o daqui é mais novo */
+      await R.put('clientes',r.apagado?{id:r.id,u:r.u,apagado:true}:{id:r.id,u:r.u,iv:r.iv,ct:deb64(r.ct).buffer});st.baixou++}
   }
   for(const r of rem.values()){await R.put('clientes',r.apagado?{id:r.id,u:r.u,apagado:true}:{id:r.id,u:r.u,iv:r.iv,ct:deb64(r.ct).buffer});st.baixou++}
   /* clientes apagados definitivamente: some o que sobrou deles (aqui e na nuvem) */
@@ -161,11 +162,12 @@ const SYNC={
     if(rodando)return null;rodando=true;passo='';emite('inicio');
     try{
       if(!T||T.__sb){const t=await transporteSupabase(!!entrar);if(!t){emite('fim',{precisaEntrar:true});return null}t.__sb=true;T=t}
-      const st=await sincronizar(T,x=>{passo=x;emite('prog',x)});ultima=Date.now();ultimo={falhas:st.falhas||[],erro:null,locais:st.locais||[],em:ultima};emite('fim',st);return st;
+      const st=await sincronizar(T,x=>{passo=x;emite('prog',x)});ultima=Date.now();ultimo={falhas:st.falhas||[],erro:null,locais:st.locais||[],em:ultima};emite('fim',st);if(st.baixou&&window.COFRE&&COFRE.avisaNuvem)COFRE.avisaNuvem();return st;
     }catch(e){if(e&&e.message&&e.message!=='SEM_CONFIG'&&!e.__ex){e.message=explica(e.message)+(passo?' (etapa: '+passo.replace(/…$/,'')+')':'');e.__ex=1}ultimo={...ultimo,erro:(e&&e.message)||String(e),em:Date.now()};emite('erro',e);throw e}finally{rodando=false}
   },
   /* chamado quando algo muda no cofre: sincroniza sozinho depois de alguns segundos, se já houver login */
-  agendar(){clearTimeout(agenda);agenda=setTimeout(()=>{if(SYNC.configurado()||T)SYNC.executar(false).catch(()=>{})},4000)},
+  agendar(){clearTimeout(agenda);agenda=setTimeout(()=>{if(rodando)return SYNC.agendar();   /* mudou no meio de uma sincronização: tenta de novo quando ela acabar */
+    if(SYNC.configurado()||T)SYNC.executar(false).catch(()=>{})},4000)},
   /* chama uma Edge Function da nuvem (ex.: 'ler-documento'), já com o login da nuvem; devolve o JSON ou lança erro em português */
   async chamarFuncao(nome,corpo,rotulo){
     if(window.COFRE&&COFRE.demo)throw new Error('Indisponível na demonstração.');

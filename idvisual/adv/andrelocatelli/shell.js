@@ -81,6 +81,7 @@ function ir(v){
   const f=frames[v]&&$(frames[v]);if(f&&!f.getAttribute('src')){
     /* leva o carimbo da versão: sem isso a tela interna ficava até 10 minutos na versão antiga, mesmo com Ctrl+F5 */
     const m=((document.querySelector('script[src*="shell.js?v="]')||{}).src||'').match(/v=(\d+)/);f.src=f.dataset.src+(m?'&v='+m[1]:'')}
+  else if(f&&v==='fin')try{f.contentWindow.postMessage({loc:'fin.vista'},'*')}catch(e){}
   if(v==='whats'){zapInfo();zapBadge()}
   try{history.replaceState(null,'','#'+v)}catch(e){}window.scrollTo(0,0);
 }

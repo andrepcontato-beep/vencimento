@@ -62,8 +62,14 @@ function diff(a,b){
   if(!a.excluido!==!b.excluido)r.push(b.excluido?'Cliente excluído':'Cliente restaurado');
   return r}
 
-const avisa=()=>{try{COFRE.aoMudar&&COFRE.aoMudar()}catch(e){}};
+/* cada tela interna (Financeiro, Meus casos…) e cada aba do navegador tem o seu cofre: o canal conta às outras que algo mudou.
+   'mudou' = gravado aqui (alguém precisa sincronizar) · 'nuvem' = chegou da nuvem (só reler) */
+const fora=[];let canal=null;try{canal=new BroadcastChannel('cofre:'+DB);canal.onmessage=e=>{const t=e.data&&e.data.t;if(t)fora.forEach(f=>{try{f(t)}catch(x){}})}}catch(e){}
+const diz=t=>{try{canal&&canal.postMessage({t})}catch(e){}};
+const avisa=()=>{try{COFRE.aoMudar&&COFRE.aoMudar()}catch(e){}diz('mudou')};
 const COFRE={
+  ouvirFora:f=>{fora.push(f)},
+  avisaNuvem:()=>diz('nuvem'),
   demo:DEMO,
   async configurado(){return !!(await get('meta','verif'))},
   /* primeira vez: cria a senha mestra */
