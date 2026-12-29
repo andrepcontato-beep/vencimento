@@ -25,16 +25,17 @@ const tipos=(c,b)=>{const m=b.mkDe(c);if(m.length)return m;return [...new Set(b.
 const rosto=(c,b,z='')=>{const t=tipos(c,b).slice(0,2);return `<span class="nik ${z} ${t.length>1?'dois':''}">${t.length?t.map(k=>`<i title="${E(MARCAS[k].nome)}">${MARCAS[k].svg}</i>`).join(''):`<b>${E(ini(c.nome))}</b>`}</span>`};
 
 /* ---------- dados do dia ---------- */
-const abertos=()=>{const n=N();return n&&n.D?n.D.prazos.filter(p=>p.status==='a aprovar'||p.status==='aprovado').sort((a,b)=>a.fatal.localeCompare(b.fatal)):[]};
+const abertos=()=>{const n=N();return n&&n.D?n.D.prazos.filter(p=>(p.status==='a aprovar'||p.status==='aprovado')&&!(n.vez&&n.vez(p))).sort((a,b)=>a.fatal.localeCompare(b.fatal)):[]};
 const pend=()=>{const n=N();return n&&n.D?Object.values(n.D.pubs).filter(p=>p.status==='pendente'):[]};
 const leit=p=>{try{return N().leitura(p)}catch(e){return null}};
 const deProc=(cnj,pub)=>{const b=B();return nm(b.procCli(cnj,pub)||'')||cnj||''};
 const cidProc=cnj=>{const p=N()&&N().D.procs[cnj];return p&&p.clienteId||''};
 const saldo=c=>Math.max(0,B().honTotal(c)-((c.honorarios||{}).pagamentos||[]).filter(x=>!x.d||x.d<=hoje()).reduce((a,x)=>a+(Number(x.v)||0),0));
 function fila(){const b=B(),h=hoje(),o=[];if(!b)return o;
-  abertos().forEach(p=>{const d=dif(p.fatal);if(d>5)return;o.push({s:d<0?0:d<=1?1:3,d,k:'pz:'+p.id,q:d<0?'Venceu '+quando(d):d<=1?'Vence '+quando(d):'Vence '+quando(d)+', '+br(p.fatal),t:p.ato||'Prazo',p:deProc(p.cnj),cid:cidProc(p.cnj),r:d<=1,b1:p.status==='aprovado'?'Já protocolei':'Revisar',cur:p.status==='aprovado'?'Feito':'Revisar'})});
+  abertos().forEach(p=>{const d=dif(p.fatal);if(d>5)return;o.push({s:d<0?0:d<=1?1:3,d,k:'pz:'+p.id,q:d<0?'Venceu '+quando(d):d===0?'VENCE HOJE':d===1?'Vence amanhã':'Vence '+quando(d)+', '+br(p.fatal),t:p.ato||'Prazo',p:deProc(p.cnj),cid:cidProc(p.cnj),r:d<=1,b1:p.status==='aprovado'?'Já protocolei':'Revisar',cur:p.status==='aprovado'?'Feito':'Revisar'})});
+  {const n=N();if(n&&n.vez)n.D.prazos.forEach(p=>{const v=n.vez(p);if(v&&v.fase!=='corre'&&v.fase!=='veio')o.push({s:3,d:0,k:'es:'+p.id,q:'Vez da outra parte',t:v.cont?'A outra parte contestou?':'A outra parte respondeu?',p:deProc(p.cnj),cid:cidProc(p.cnj),b1:'Conferir',cur:'Conferir'});const r=n.recurso(p);if(r)o.push({s:dif(r.fatal)<=1?1:dif(r.fatal)<=5?3:4,d:dif(r.fatal),k:'es:r'+p.id,q:'Prazo seu, até '+br(r.fatal),t:'Liminar negada: decidir se recorre',p:deProc(p.cnj),cid:cidProc(p.cnj),b1:'Decidir',cur:'Decidir'})})}
   b.lembAtivos().filter(x=>!x.l.ok).forEach(({c,l})=>{const d=dif(l.d),ev=b.ehEvento(l);if(d>0||d<-30||(d<0&&ev&&l.nao))return;o.push({s:d===0?2:4,d,k:'lb:'+l.id,q:d===0?'Hoje':'Era '+quando(d),t:d<0&&ev?l.t+': aconteceu?':l.t,p:nm(c.nome),cid:c.id,r:d<0,b1:d<0&&ev?'Sim':'Feito',cur:d<0&&ev?'Sim':'Feito'})});
-  pend().map(p=>[p,leit(p)]).sort((a,b)=>((a[1]||{}).fatal||'9').localeCompare((b[1]||{}).fatal||'9')).forEach(([p,L])=>{if(!L)return;const f=L.fatal,ok=L.firme&&L.dias;o.push({s:f&&dif(f)<=5&&L.dias?2:5,d:f?dif(f):99,k:'pb:'+p.id,q:'Intimação nova',t:L.acao+(f?', '+br(f):''),p:deProc(p.cnj,p),cid:cidProc(p.cnj),b1:ok?'Marcar prazo':'Conferir',cur:ok?'Marcar':'Conferir'})});
+  pend().map(p=>[p,leit(p)]).sort((a,b)=>((a[1]||{}).fatal||'9').localeCompare((b[1]||{}).fatal||'9')).forEach(([p,L])=>{if(!L)return;const f=L.outra?'':L.fatal,ok=L.firme&&L.dias&&!L.outra;o.push({s:f&&dif(f)<=5&&L.dias?2:5,d:f?dif(f):99,k:'pb:'+p.id,q:'Intimação nova',t:L.acao+(f&&!L.outra?', '+br(f):''),p:deProc(p.cnj,p),cid:cidProc(p.cnj),b1:ok?'Marcar prazo':'Conferir',cur:ok?'Marcar':'Conferir'})});
   const z=N()&&N().zapSemResposta?N().zapSemResposta():[];if(z.length)o.push({s:4,d:0,k:'zp:',q:'WhatsApp',t:pl(z.length,'mensagem sem resposta','mensagens sem resposta'),p:'Conversas',b1:'Ver',cur:'Ver'});
   parados(b).filter(x=>x.a&&x.a.e==='Aguardando docs do cliente').forEach(x=>o.push({s:6,d:-x.d,k:'dc:'+x.c.id,q:'Parado há '+x.d+' dias',t:'Cobrar documentos',p:nm(x.c.nome),cid:x.c.id,b1:b.zapDe(x.c)?'WhatsApp':'Abrir ficha',cur:b.zapDe(x.c)?'WhatsApp':'Abrir'}));
   return o.sort((a,b)=>a.s-b.s||a.d-b.d)}
@@ -122,6 +123,7 @@ async function faz(k){const n=N(),t=k.slice(0,2),id=k.slice(3),b=B();
   if(t==='pz'){const p=n.D.prazos.find(x=>x.id===id);if(!p)return pn();if(p.status!=='aprovado')return proc('prazos');p.status='protocolado';p.em_protocolado=new Date().toISOString();n.grava();pn();return toast((p.ato||'Prazo')+': marcado como protocolado',()=>{const q=n.D.prazos.find(x=>x.id===id);if(q){q.status='aprovado';delete q.em_protocolado;n.grava();pn()}})}
   if(t==='lb'){await CLI.lembResp(id,'sim');pn();return toast('Marcado como feito',async()=>{await CLI.lembResp(id,'');pn()})}
   if(t==='pb'){const p=n.D.pubs[id],L=p&&leit(p);if(!L||!L.firme||!L.dias)return proc('pubs');const pr=n.D.procs[p.cnj],st=pr&&pr.status,z=n.marcar(id);if(!z)return proc('pubs');if(st==='carteira'){pr.status='assumido';pr.assumido=new Date().toISOString();n.grava()}pn();return toast('Prazo marcado para '+br(z.fatal)+', a aprovar',()=>{n.D.prazos=n.D.prazos.filter(x=>x.id!==z.id);const q=n.D.pubs[id];q.prazoId=null;q.status='pendente';if(pr&&n.D.procs[p.cnj])n.D.procs[p.cnj].status=st;n.grava();pn()})}
+  if(t==='es')return proc('hoje');
   if(t==='zp')return ir('conv');
   if(t==='dc'){const c=b.V.find(x=>x.id===id),z=c&&b.zapDe(c);if(!z)return CLI.abre(id);return abreUrl('https://wa.me/'+z+'?text='+encodeURIComponent('Olá, '+cap(b.primeiroNome(c).toLowerCase())+'! Aqui é do escritório. Ainda faltam alguns documentos para darmos andamento ao seu caso. Consegue me enviar por aqui?'))}}
 const abreUrl=u=>{const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()};
@@ -175,7 +177,7 @@ function cli(){const R=$('#cliN');if(!R||!window.CLI||!COFRE.aberto())return;con
   const f=$('.nfi',R);if(f)f.scrollLeft=fx;const g=$('.nmt',R);if(g)g.scrollLeft=mx;ligaSt(R);const q=$('#nQ');q.oninput=()=>{bq=q.value;const l=$('#nLc');if(l)l.innerHTML=linhas()};if(foco){q.focus();q.setSelectionRange(bq.length,bq.length)}}
 /* ficha: rosto, WhatsApp ao lado do nome, CPF que copia, próximo passo e abas em ícones */
 const AB=[['resumo','res'],['servicos','mala'],['documentos','doc'],['honorarios','din'],['agenda','cal'],['historico','rel']];
-function passo(c,b){const p=abertos().find(x=>cidProc(x.cnj)===c.id&&dif(x.fatal)<=15);if(p)return{q:(dif(p.fatal)<0?'Venceu ':'Vence ')+quando(dif(p.fatal))+', '+br(p.fatal),t:p.ato||'Prazo',b:'Abrir em Processos',go:'proc:prazos'};
+function passo(c,b){const p=abertos().find(x=>cidProc(x.cnj)===c.id&&dif(x.fatal)<=15);if(p)return{q:dif(p.fatal)===0?'VENCE HOJE':(dif(p.fatal)<0?'Venceu ':'Vence ')+quando(dif(p.fatal))+', '+br(p.fatal),t:p.ato||'Prazo',b:'Abrir em Processos',go:'proc:prazos'};
   const l=(c.lembretes||[]).filter(x=>!x.ok&&/^\d{4}-/.test(x.d||'')).sort((x,y)=>x.d.localeCompare(y.d))[0];if(l)return{q:cap(quando(dif(l.d)))+', '+br(l.d),t:l.t,b:'Marcar como feito',lb:l.id};
   const a=b.atualDe(c);if(a&&a.e==='Aguardando docs do cliente'&&b.zapDe(c))return{q:a.e,t:'Cobrar documentos',b:'WhatsApp',fz:'dc:'+c.id};
   return{q:a?a.e:'Sem andamento registrado',t:'Nada marcado',b:'Marcar próximo passo',cr:'comp'}}

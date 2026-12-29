@@ -267,14 +267,16 @@ async function autoCaptura(){if(!precisaCapturar())return null;try{return await 
 
 /* ---------------- prazos ---------------- */
 function criaPrazo(o){const r=calcula(o.termo,o.dias,o.uteis);const p={id:uid(),cnj:o.cnj||'',pubId:o.pubId||null,ato:o.ato,fund:o.fund||'',termo:o.termo,dias:+o.dias,uteis:!!o.uteis,fatal:o.fatalManual||r.fatal,fatalCalc:r.fatal,fatalManual:o.fatalManual||'',status:'a aprovar',obs:o.obs||'',criado:new Date().toISOString(),resp:o.resp||C.oabs[0]?.nome||''};D.prazos.push(p);if(o.pubId&&D.pubs[o.pubId]){D.pubs[o.pubId].prazoId=p.id;D.pubs[o.pubId].status='processada'}grava();return p}
-function situacao(p){if(['protocolado','rejeitado','cancelado'].includes(p.status))return p.status;const h=iso(new Date());if(p.fatal<h)return 'vencido';if(p.fatal===h)return 'hoje';const d=diasUteisAte(p.fatal);return d<=2?'urgente':'em aberto'}
+/* prazo da outra parte (processos/leitor.js) nunca é vencido nem urgente */
+const N_VEZ=p=>{const n=window.NUCLEO;return n&&n.vez?n.vez(p):null};
+function situacao(p){if(['protocolado','rejeitado','cancelado'].includes(p.status))return p.status;if(N_VEZ(p))return 'esperando';const h=iso(new Date());if(p.fatal<h)return 'vencido';if(p.fatal===h)return 'hoje';const d=diasUteisAte(p.fatal);return d<=2?'urgente':'em aberto'}
 function diasUteisAte(f){let d=new Date();d=new Date(d.getFullYear(),d.getMonth(),d.getDate());const fim=dt(f);let n=0,g=0;while(d<fim&&g++<400){d=mais(d,1);if(util(d))n++}return n}
 
 /* ---------------- avisos do navegador ---------------- */
 function notifica(t,b){try{if(!('Notification'in window))return;if(Notification.permission==='granted')new Notification(t,{body:b,icon:'perfis/andrelocatelli/logo.png'})}catch(e){}}
 function avisosDoDia(){
   const chave='adv.avisos.'+iso(new Date());try{if(localStorage.getItem(chave))return}catch(e){return}
-  if(!C.avisos.navegador)return;const lista=D.prazos.filter(p=>p.status==='aprovado'||p.status==='a aprovar');
+  if(!C.avisos.navegador)return;const lista=D.prazos.filter(p=>(p.status==='aprovado'||p.status==='a aprovar')&&!N_VEZ(p));
   const d1=lista.filter(p=>C.avisos.prazoD1&&diasUteisAte(p.fatal)===1),d2=lista.filter(p=>C.avisos.prazoD2&&diasUteisAte(p.fatal)===2),hj=lista.filter(p=>p.fatal===iso(new Date()));
   const pend=Object.values(D.pubs).filter(p=>p.status==='pendente').length;
   const partes=[];if(hj.length)partes.push(hj.length+' prazo(s) vencem HOJE');if(d1.length)partes.push(d1.length+' vence(m) amanhã (D-1)');if(d2.length)partes.push(d2.length+' em 2 dias úteis (D-2)');if(C.avisos.resumoDia&&pend)partes.push(pend+' publicação(ões) para revisar');
@@ -314,7 +316,7 @@ async function zapEnviar(tel,txt){const ph=soNum(tel);if(!ph)throw new Error('Cl
 /* Demonstração: publicações, processos e prazos FICTÍCIOS (a demo não consulta o DJEN) */
 async function semeiaDemo(clientes){
   /* exemplos novos: quem já tinha aberto a demonstração recebe os dados atualizados */
-  const VD=3;if(!DEMO||D.demoV===VD||(!D.demoSemeado&&(Object.keys(D.pubs).length||D.prazos.length)))return false;
+  const VD=4;if(!DEMO||D.demoV===VD||(!D.demoSemeado&&(Object.keys(D.pubs).length||D.prazos.length)))return false;
   if(D.demoSemeado)D=vazio();
   const h=new Date(),dia=n=>iso(mais(h,n)),cl=clientes||[],cid=i=>cl[i]?cl[i].id:null,nm=i=>cl[i]?cl[i].nome:'Parte autora';
   const P=[
@@ -344,6 +346,12 @@ async function semeiaDemo(clientes){
    {k:'demo1b',d:-18,tc:'Intimação',txt:'Recebo a emenda à inicial. Prossiga-se com o feito.'}].forEach(x=>{const disp=dia(x.d);
     D.pubs[x.k]={id:x.k,disp,pub:publicacaoDe(disp),tribunal:pa.t,tipoCom:x.tc,orgao:pa.org,classe:pa.cls,cnj:pa.n,tipoDoc:'Intimação',link:'',texto:x.txt,dest:D.pubs.demo1.dest,advs:[{nome:'André Locatelli',oab:oab[0]}],oab:oab[0],status:'processada',sug:sugere(x.txt,pa.t),chegou:new Date().toISOString()}});
   const pr=D.procs[pa.n];pr.status='assumido';pr.fase='Instrução';pr.eventos=[{d:dia(-25),tipo:'Comunicação com o cliente',txt:'Cliente trouxe o comprovante de residência atualizado.'},{d:dia(-20),tipo:'Protocolo',txt:'Emenda à inicial protocolada no PJe.'}];
+  /* a vez é da outra parte: uma espera correndo (com liminar negada, em que o prazo do agravo é seu) e uma em que a previsão já passou */
+  [{n:'5013445-67.2026.8.09.0123',d:-6,i:2,org:'2ª Vara Cível de Piracanjuba',txt:'DECISÃO. Indefiro o pedido de liminar, porque não há prova do perigo de dano. Cite-se a parte requerida para apresentar contestação no prazo de 15 (quinze) dias. Intimem-se.',ato:'Liminar negada. Aguardar a contestação da outra parte',f:32},
+   {n:'5014556-78.2026.8.09.0123',d:-45,i:4,org:'1ª Vara Cível de Piracanjuba',txt:'Recebo a inicial da ação de cobrança. Cite-se a parte requerida para apresentar contestação no prazo de 15 (quinze) dias.',ato:'Aguardar a contestação da outra parte',f:-3}].forEach((x,k)=>{const id='demoV'+k,disp=dia(x.d);
+    D.pubs[id]={id,disp,pub:publicacaoDe(disp),tribunal:'TJGO',tipoCom:'Intimação',orgao:x.org,classe:'Procedimento Comum Cível',cnj:x.n,tipoDoc:'Intimação',link:'',texto:x.txt,dest:[{nome:nm(x.i),polo:'A'}],advs:[{nome:'André Locatelli',oab:oab[0]}],oab:oab[0],status:'processada',sug:sugere(x.txt,'TJGO'),chegou:new Date().toISOString()};
+    D.procs[x.n]={cnj:x.n,tribunal:'TJGO',classe:'Procedimento Comum Cível',orgao:x.org,status:'assumido',partes:D.pubs[id].dest,criado:new Date().toISOString(),fase:'Inicial',clienteId:cid(x.i),obs:'',ultimaPub:disp};
+    const z=criaPrazo({cnj:x.n,pubId:id,ato:x.ato,termo:D.pubs[id].pub,dias:15,uteis:true,fund:'prazo fixado no próprio ato',fatalManual:dia(x.f)});z.vez='outra';z.status='aprovado'});
   /* WhatsApp "conectado" (simulado) com 3 mensagens sem resposta e 1 respondida, para mostrar o número vermelho */
   C.zap.simulado=true;const ha=m=>new Date(Date.now()-m*60000).toISOString();
   D.zapIn=[{id:'wa1',de:'64999990003',nome:'',txt:'Olá, vi o site de vocês e queria saber como funciona a primeira consulta.',em:ha(28),respondida:false},

@@ -232,7 +232,7 @@ function procSug(){
 /* prazos e audiências do módulo Processos (NUCLEO) para o Painel e o calendário; op.sug inclui os prazos sugeridos pelo DJEN */
 function procAgenda(op){
   op=op||{};const N=window.NUCLEO;if(!N)return[];const hj=isoD(new Date()),o=[];
-  N.D.prazos.filter(p=>p.status==='a aprovar'||p.status==='aprovado').forEach(p=>o.push({k:'prazo',d:p.fatal,t:'Prazo: '+p.ato,cnj:p.cnj,cli:procCli(p.cnj,N.D.pubs[p.pubId]),sit:N.situacao(p),apr:p.status==='aprovado'}));
+  N.D.prazos.filter(p=>(p.status==='a aprovar'||p.status==='aprovado')&&!(N.vez&&N.vez(p))).forEach(p=>o.push({k:'prazo',d:p.fatal,t:'Prazo: '+p.ato,cnj:p.cnj,cli:procCli(p.cnj,N.D.pubs[p.pubId]),sit:N.situacao(p),apr:p.status==='aprovado'}));
   Object.values(N.D.pubs).forEach(b=>{const a=b.sug&&b.sug.audiencia;if(a&&a.data&&a.data>=hj&&b.status!=='descartada')o.push({k:'aud',d:a.data,h:a.hora||'',t:'Audiência',cnj:b.cnj,cli:procCli(b.cnj,b),sit:'aud'})});
   (N.D.compromissos||[]).forEach(c=>{if(c.d&&!c.feito)o.push({k:'aud',d:c.d,h:c.h||'',t:c.t||'Compromisso',cnj:c.cnj||'',cli:procCli(c.cnj),sit:'aud'})});
   if(op.sug)procSug().sug.forEach(x=>o.push(x));
@@ -326,7 +326,7 @@ function kpisRender(){
     const {ina,tot}=inadimplentes(V);
     set('kInaN',ina.length);set('kInaL','Honorários em aberto');set('kInaS',ina.length?brl2(tot)+' a receber':'nenhum atrasado',ina.length>0);
     /* prazos urgentes = data fatal em até 2 dias (inclui vencidos) */
-    const lim=somaDias(hj,2),PU=procAgenda().filter(x=>x.k==='prazo'&&x.d<=lim),ap=(N&&N.D&&N.D.prazos||[]).filter(p=>p.status==='a aprovar').length;
+    const lim=somaDias(hj,2),PU=procAgenda().filter(x=>x.k==='prazo'&&x.d<=lim),ap=(N&&N.D&&N.D.prazos||[]).filter(p=>p.status==='a aprovar'&&!(N.vez&&N.vez(p))).length;
     set('kUrgN',PU.length);set('kUrgL','Fatal em até 2 dias');set('kUrgS',ap?pl(ap,'aguardando aprovação','aguardando aprovação'):(PU.length?'todos aprovados':'nenhum urgente'),PU.some(x=>x.d<hj));
     /* clientes */
     const ativC=V.filter(c=>{const a=atualDe(c);return !a||!FINAIS.includes(a.e)}),aguard=ativC.filter(c=>{const a=atualDe(c);return a&&a.e==='Aguardando docs do cliente'}),mes=hj.slice(0,7),ant=addMes(mes,-1);
@@ -646,7 +646,7 @@ async function painel(){
     <div class="rod" style="margin:6px 0 0">${chGr?'<b id="chAv" style="color:var(--red,#b3261e)">⚠ IA gratuita da NVIDIA:</b> tudo o que for enviado fica registrado pela NVIDIA e pode ser usado para melhorar os produtos dela. Se marcar “Incluir dados do cliente”, nome, sexo, profissão, cidade e anotações vão junto. Não escreva CPF/RG na pergunta. Para dados do cliente, prefira conectar a sua IA (botão ✦ do topo). ':'Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. '}A IA pode errar: confira na fonte oficial.</div>`:''}</div></div>`;
   const Ls=[...(c.lembretes||[])].sort((a,b)=>(a.d||'')<(b.d||'')?-1:1);
   const prazos=[];Ls.filter(l=>!l.ok&&l.d).slice(0,6).forEach(l=>{const n=diasAte(l.d),q=n<0&&ehEvento(l);prazos.push(`<div class="arq"><div class="t"><b>${esc(l.t)}</b><span style="${n<0?'color:var(--red)':''}">${brDia(l.d)}${n===0?' · hoje':n<0?' · atrasado':' · em '+n+' dia(s)'}</span>${q?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px">Já aconteceu? ${ctlResp('lem',l.id,estLemb(l),'ev')}${zapBtnAg(c,l,28)}</div>`:''}</div></div>`)});
-  if(c.dpp){const n=diasAte(c.dpp);prazos.unshift(`<div class="arq"><div class="t"><b>🤰 Parto previsto</b><span>${brDia(c.dpp)}${n>=0?' · em '+n+' dia(s)':' · há '+(-n)+' dia(s)'}${n>=0&&n<=30?' · pedido liberado desde '+brDia(somaDias(c.dpp,-28)):''}</span></div></div>`)}
+  if(c.dpp){const n=diasAte(c.dpp);prazos.unshift(`<div class="arq"><div class="t"><b>🤰 Parto previsto</b><span>${brDia(c.dpp)}${n===0?' · hoje':n>0?' · em '+n+' dia(s)':' · há '+(-n)+' dia(s)'}${n>=0&&n<=30?' · pedido liberado desde '+brDia(somaDias(c.dpp,-28)):''}</span></div></div>`)}
   const diasAt=atual?Math.floor((Date.now()-atual.t)/864e5):0;
   const dadosCard=`<div class="card ec${ed.has('dados')?'':' lock'}" data-ec="dados" id="pDados" ${dadosAb||TESTE?'':'hidden'}><h2>Dados do cliente<span class="esp"></span><button type="button" class="sec mini nolock" data-edit="dados">${ed.has('dados')?'▴ Fechar':'✎ Editar'}</button></h2>
     ${c.repr?`<div class="g2">${[['nome','Nome do(a) beneficiário(a) (representado(a))'],['cpf','CPF do(a) beneficiário(a) (é o login do gov.br)'],['nasc','Data de nascimento'],['sexo','Sexo'],['cond','Condição']].map(([k,r])=>campo(k,r,c)).join('')}</div>`
@@ -680,7 +680,7 @@ async function painel(){
 
   <div class="tabp${aba==='resumo'?' on':''}" data-tab="resumo">
    <div class="duo">
-    <div><div class="card"><h2>Situação</h2>${atual?`<div style="font-size:16px"><b>${esc(atual.e)}</b></div><div style="color:var(--mut);font-size:13px;margin-top:2px">desde ${new Date(atual.t).toLocaleDateString('pt-BR')} · há ${diasAt} dia(s)${diasAt>30&&!FINAIS.includes(atual.e)?' <b style="color:var(--red)">· parado</b>':''}</div>`:'<div class="vazio" style="padding:8px">Nenhum andamento registrado.</div>'}</div>
+    <div><div class="card"><h2>Situação</h2>${atual?`<div style="font-size:16px"><b>${esc(atual.e)}</b></div><div style="color:var(--mut);font-size:13px;margin-top:2px">desde ${new Date(atual.t).toLocaleDateString('pt-BR')} · ${diasAt>0?'há '+diasAt+' dia(s)':'hoje'}${diasAt>30&&!FINAIS.includes(atual.e)?' <b style="color:var(--red)">· parado</b>':''}</div>`:'<div class="vazio" style="padding:8px">Nenhum andamento registrado.</div>'}</div>
       <div class="card"><h2>Prazos e agenda</h2>${prazos.length?prazos.join(''):'<div class="vazio" style="padding:8px">Nada agendado.</div>'}</div>
       ${chatCard}</div>
     <div><div class="card${hnAb?'':' fch'}" id="cHonR"><h2><button type="button" id="hnAbre" aria-expanded="${hnAb}" aria-controls="hnCorpo"><span>Honorários</span><i aria-hidden="true"></i></button></h2><div id="hnCorpo"${hnAb?'':' hidden'}>

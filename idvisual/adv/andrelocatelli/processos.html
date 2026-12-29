@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612291453"><script src="shell-pal.js?v=202612291453"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612291724"><script src="shell-pal.js?v=202612291724"></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Processos & DJEN · André Locatelli</title>
-<link rel="stylesheet" href="processos/estilo.css?v=202612291453">
-<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612291453"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'};document.documentElement.classList.add('t-proc')</script><link rel="stylesheet" href="novo/telas.css?v=202612291453"><link rel="stylesheet" href="novo/toque.css?v=202612291453"></head><body>
+<link rel="stylesheet" href="processos/estilo.css?v=202612291724">
+<script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header,.emb .vt{display:none!important}.emb main{padding-top:10px}#oabChips{flex:1}</style><script src="olho.js?v=202612291724"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'};document.documentElement.classList.add('t-proc')</script><link rel="stylesheet" href="novo/telas.css?v=202612291724"><link rel="stylesheet" href="novo/toque.css?v=202612291724"></head><body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
  <div><h1>Processos & DJEN</h1><small>André Locatelli — Advocacia</small></div>
@@ -83,9 +83,9 @@
 </main>
 <div class="toast" id="toast"></div>
 <script>const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612291453"></script>
-<script src="processos/nucleo.js?v=202612291453"></script>
-<script src="processos/leitor.js?v=202612291453"></script>
+<script src="cofre/cofre.js?v=202612291724"></script>
+<script src="processos/nucleo.js?v=202612291724"></script>
+<script src="processos/leitor.js?v=202612291724"></script>
 <script>
 const N=NUCLEO;let CLIS=[];
 let toast=(m,ms)=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),ms||2800)};
@@ -119,7 +119,7 @@ const oabTxt=set=>[...set].join(', ');
 function itensAbertos(k){/* mesmos números dos selos das abas, para uma OAB (ou todas) */
   const m=memo(),sel=x=>!k||(k===SEM?x.size===0:x.has(k));
   const pend=Object.values(N.D.pubs).filter(p=>p.status==='pendente'&&sel(m.pubSet(p))).length;
-  const pz=N.D.prazos.filter(p=>(p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(N.situacao(p))))&&sel(m.prazoSet(p))).length;
+  const pz=N.D.prazos.filter(p=>(p.status==='a aprovar'&&!N.vez(p)||N.vez(p)&&N.vez(p).fase!=='corre'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(N.situacao(p))))&&sel(m.prazoSet(p))).length;
   return pend+pz}
 function desBarraOab(){const m=memo(),mon=m.mon,bar=$('#oabBar');
   const chaves=[...mon.keys()];   /* só as monitoradas: OAB removida em Escritório some daqui na hora */
@@ -226,13 +226,13 @@ $('#bPrzNovo').onclick=()=>{const c=$('#cPrzNovo');c.hidden=!c.hidden;if(!c.hidd
 
 /* ---------- Prazos ---------- */
 function tabPrazos(l,curto){return `<table class="t"><tr><th>Data fatal</th><th>Ato</th><th>Processo</th><th>Situação</th>${curto?'':'<th></th>'}</tr>`+l.map(p=>{const pr=N.D.procs[p.cnj],cli=pr&&cliDe(pr.clienteId);return `<tr><td><b>${N.br(p.fatal)}</b>${p.estimado?'<br><small style="color:#b3600f;font-weight:600">estimado — confira no tribunal</small>':''}<br><small style="color:var(--mut)">${N.sem[N.dt(p.fatal).getDay()]} · ${p.dias}d ${p.uteis?'úteis':'corridos'}</small></td><td>${esc(p.ato)}<br><small style="color:var(--mut)">${esc(p.fund)}</small></td><td>${esc(p.cnj)}${cli?'<br><small>'+esc(cli.nome)+'</small>':''}${etqOab(memo().prazoSet(p))}</td><td>${sitPill(p.status==='aprovado'?N.situacao(p):p.status)}</td>${curto?'':`<td style="white-space:nowrap">${botoesPrazo(p,cli)}</td>`}</tr>`}).join('')+'</table>'}
-function botoesPrazo(p,cli){const b=(x,t,c='sec')=>`<button class="${c} mini" data-pz="${x}" data-id="${p.id}">${t}</button> `;
+function botoesPrazo(p,cli){const b=(x,t,c='sec')=>`<button class="${c} mini" data-pz="${x}" data-id="${p.id}">${t}</button> `;const v=N.vez(p);if(v)return b('vz-veio',v.cont?'Já contestaram':'Já responderam','')+(v.fase==='corre'?'':v.fase==='mexeu'?b('vz-ainda','Ainda não'):b('vz-nao',v.cont?'Não contestaram':'Não responderam'));
   let h='';if(p.status==='a aprovar')h+=b('aprovar','Aprovar','')+b('rejeitar','Rejeitar');if(p.status==='aprovado')h+=b('protocolar','Protocolado','');if(['rejeitado','protocolado','cancelado'].includes(p.status))h+=b('reabrir','Reabrir');
   const LP=p.estimado&&p.pubId&&N.D.pubs[p.pubId]?N.leitura(N.D.pubs[p.pubId]):null;if(LP&&LP.dias&&LP.fatal!==p.fatal)h+=b('usar','Usar '+N.br(LP.fatal),'');if(p.estimado)h+=b('trib','Informar data do tribunal','');h+=b('mem','Cálculo');if(cli&&cli.tel)h+=`<a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="${esc(N.linkZap(cli.tel,N.preenche(N.C.modelos.prazo,{cliente:(cli.nome||'').split(' ')[0],processo:p.cnj,ato:p.ato,data:N.br(p.fatal)})))}">WhatsApp</a>`;return h}
 function desPrazos(){const f=$('#fPrz').value;let l=N.D.prazos.filter(prazoOk);
   l=l.filter(p=>f==='todos'||(f==='abertos'?['a aprovar','aprovado'].includes(p.status):f==='vencido'?['a aprovar','aprovado'].includes(p.status)&&N.situacao(p)==='vencido':p.status===f));
   l.sort((a,b)=>a.fatal.localeCompare(b.fatal));$('#lPrz').innerHTML=l.length?tabPrazos(l)+'<div id="memPz"></div>':'<div class="vazio">Nenhum prazo nesta lista.</div>';
-  $$('#lPrz [data-pz]').forEach(b=>b.onclick=()=>{const p=N.D.prazos.find(x=>x.id===b.dataset.id);if(!p)return;const a=b.dataset.pz;
+  $$('#lPrz [data-pz]').forEach(b=>b.onclick=()=>{const p=N.D.prazos.find(x=>x.id===b.dataset.id);if(!p)return;const a=b.dataset.pz;if(a.startsWith('vz-'))return RADAR.daVez(a.slice(3),p.id);
     if(a==='mem'||a==='trib'){const m=$('#memPz'),k=a+p.id;if(m.dataset.k===k&&m.firstChild){m.innerHTML='';m.dataset.k='';return}m.dataset.k=k}
     if(a==='mem'){const r=N.calcula(p.termo,p.dias,p.uteis);$('#memPz').innerHTML=`<div class="card"><h2>Memória de cálculo — ${esc(p.ato)} · ${esc(p.cnj)}</h2><div class="mem">${r.mem.map(m=>`<div class="${m.c?'c':'x'}">${N.br(m.d)} ${N.sem[N.dt(m.d).getDay()]} — ${esc(m.t)}</div>`).join('')}</div>${p.fatalManual?'<p>Data fatal informada manualmente: <b>'+N.br(p.fatalManual)+'</b></p>':''}</div>`;return}
     if(a==='usar'){const L=N.leitura(N.D.pubs[p.pubId]);p.obs=(p.obs?p.obs+' · ':'')+'Data anterior: '+N.br(p.fatal);p.dias=L.dias;p.uteis=L.uteis;p.ato=L.acao;p.fund=L.fund;p.fatal=p.fatalCalc=L.fatal;p.estimado=!L.firme;N.grava();toast('Prazo atualizado para '+N.br(L.fatal));desenha();return}
@@ -341,7 +341,7 @@ $('#bCsvProc').onclick=()=>csv('processos.csv',[['Processo','Tribunal','Classe',
 $('#bCsvPub').onclick=()=>csv('publicacoes.csv',[['Disponibilização','Publicação','Tribunal','Processo','Tipo','Órgão','Situação','Texto','OAB'],...Object.values(N.D.pubs).filter(pubOk).map(p=>[N.br(p.disp),N.br(p.pub),p.tribunal,p.cnj,p.sug.tipo,p.orgao,p.status,p.texto,oabTxt(memo().pubSet(p))])]);
 
 /* ---------- geral ---------- */
-function contadores(){const pend=Object.values(N.D.pubs).filter(p=>p.status==='pendente'&&pubOk(p)).length,cart=Object.values(N.D.procs).filter(p=>p.status==='carteira'&&procOk(p)).length,pz=N.D.prazos.filter(p=>(p.status==='a aprovar'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(N.situacao(p))))&&prazoOk(p)).length;
+function contadores(){const pend=Object.values(N.D.pubs).filter(p=>p.status==='pendente'&&pubOk(p)).length,cart=Object.values(N.D.procs).filter(p=>p.status==='carteira'&&procOk(p)).length,pz=N.D.prazos.filter(p=>(p.status==='a aprovar'&&!N.vez(p)||N.vez(p)&&N.vez(p).fase!=='corre'||(p.status==='aprovado'&&['vencido','hoje','urgente'].includes(N.situacao(p))))&&prazoOk(p)).length;
   [['#nPub',pend],['#nCart',cart],['#nPrz',pz]].forEach(([s,n])=>{$(s).hidden=!n;$(s).textContent=n});
   try{parent!==window&&parent.postMessage({loc:'proc.badge',n:itensAbertos('')},'*')}catch(e){}}
 function desenha(){MEMO=null;status();desBarraOab();contadores();const a=($('#abas .on')||{}).dataset.a;({hoje:desHoje,pubs:desPubs,cart:desCart,procs:desProcs,prazos:desPrazos,rel:desRel})[a]()}
@@ -362,9 +362,9 @@ document.addEventListener('click',async e=>{const a=e.target.closest&&e.target.c
   if(!confirm('Enviar pelo WhatsApp do escritório?\n\n'+txt))return;
   try{await N.zapEnviar(tel,txt);toast('Mensagem enviada')}catch(x){toast('Não enviou: '+x.message)}});
 </script>
-<script src="processos/radar.js?v=202612291453"></script>
-<script src="processos/limpo.js?v=202612291453"></script>
-<script src="processos/quadro.js?v=202612291453"></script>
-<script src="processos/desfaz.js?v=202612291453"></script>
-<script src="processos/abas.js?v=202612291453"></script>
+<script src="processos/radar.js?v=202612291724"></script>
+<script src="processos/limpo.js?v=202612291724"></script>
+<script src="processos/quadro.js?v=202612291724"></script>
+<script src="processos/desfaz.js?v=202612291724"></script>
+<script src="processos/abas.js?v=202612291724"></script>
 </body></html>

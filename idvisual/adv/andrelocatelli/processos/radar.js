@@ -6,12 +6,14 @@
 const N=window.NUCLEO;if(!N||typeof desHoje!=='function')return;
 const hoje=()=>N.iso(new Date()),dif=(a,b)=>Math.round((N.dt(b)-N.dt(a))/864e5);
 const URG={4:{k:'crit',t:'Crítica',d:'vencido ou vence hoje'},3:{k:'alta',t:'Alta',d:'agir nos próximos dias'},2:{k:'media',t:'Média',d:'acompanhar'},1:{k:'baixa',t:'Baixa',d:'só para saber'}};
-const TIPO={prazo:'Prazo',pub:'Publicação',aud:'Audiência',zap:'WhatsApp',parado:'Parado'};
+const TIPO={prazo:'Prazo',pub:'Publicação',aud:'Audiência',zap:'WhatsApp',parado:'Parado',espera:'Outra parte',rec:'Recurso'};
 const ICO={
  prazo:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
  pub:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/>',
  aud:'<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
  zap:'<path d="M4 5h16v11H9.5L5 20v-4H4z"/>',
+ espera:'<path d="M7 4h10M7 20h10M8 4c0 5 8 6 8 16M16 4c0 5-8 6-8 16"/>',
+ rec:'<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5"/>',
  parado:'<rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/>'};
 const svg=t=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICO[t]+'</svg>';
 const cutT=(t,n)=>{t=String(t||'').replace(/\s+/g,' ').trim();return t.length<=n?t:t.slice(0,n).replace(/\s+\S*$/,'')+'…'};
@@ -20,15 +22,18 @@ const tempoH=h=>h<1?'menos de 1 hora':h<24?plural(Math.floor(h),'hora','horas'):
 const fmtTel=t=>{const n=String(t||'').replace(/\D/g,'').replace(/^55/,'');return n.length>=10?'('+n.slice(0,2)+') '+n.slice(2,n.length-4)+'-'+n.slice(-4):String(t||'')};
 const nomeDe=cnj=>{const pr=N.D.procs[cnj];if(!pr)return '';const c=cliDe(pr.clienteId);if(c)return c.nome;const d=(pr.partes||[])[0];return d?d.nome:''};
 const telDe=cnj=>{const pr=N.D.procs[cnj],c=pr&&cliDe(pr.clienteId);return c&&c.tel?c.tel:''};
-const venceEm=(dc,du,f)=>dc<=1?'Vence amanhã · '+N.br(f):du<=0?'Vence em '+plural(dc,'dia','dias')+' (corridos) · '+N.br(f):'Vence em '+plural(du,'dia útil','dias úteis')+' · '+N.br(f);
+const venceEm=(dc,du,f)=>dc<=1?'Vence amanhã · '+N.br(f):du<=0?'Vence em '+N.br(f):'Vence em '+plural(du,'dia útil','dias úteis')+' · '+N.br(f);
 const idadeTx=d=>{const n=dif(d,hoje());return n<=0?'hoje':n===1?'ontem':'há '+n+' dias'};
 
 /* ---------- 1) montar a fila ---------- */
 function itens(){const out=[],h=hoje();
   N.D.prazos.filter(prazoOk).filter(p=>['a aprovar','aprovado'].includes(p.status)).forEach(p=>{
+    /* vez da outra parte: só entra na fila quando há algo a conferir; o resto fica em RADAR.esperas() */
+    const rc=N.recurso(p);if(rc){const q=N.diasUteisAte(rc.fatal);out.push({id:'rc:'+p.id,tipo:'rec',urg:q<=2?4:q<=7?3:2,titulo:'Liminar negada: decidir se recorre',cnj:p.cnj,quem:nomeDe(p.cnj),motivo:'O agravo é prazo seu, até '+N.br(rc.fatal),dia:rc.fatal,ord:rc.fatal,prazo:p})}
+    const vz=N.vez(p);if(vz){if(vz.fase!=='corre'&&vz.fase!=='veio')out.push({id:'es:'+p.id,tipo:'espera',urg:vz.fase==='mexeu'?2:3,titulo:vz.cont?'A outra parte contestou?':'A outra parte respondeu?',cnj:p.cnj,quem:nomeDe(p.cnj),motivo:N.fraseVez(p,vz),ord:p.fatal,prazo:p,vz});return}
     const s=N.situacao(p),du=N.diasUteisAte(p.fatal),dc=dif(h,p.fatal);let urg,m;
     if(s==='vencido'){urg=4;m='Vencido há '+plural(dif(p.fatal,h),'dia','dias')}
-    else if(s==='hoje'){urg=4;m='Vence HOJE'}
+    else if(s==='hoje'){urg=4;m='VENCE HOJE'}
     else if(du<=2){urg=3;m=venceEm(dc,du,p.fatal)}
     else if(du<=7){urg=2;m=venceEm(dc,du,p.fatal)}
     else if(du<=15){urg=1;m=venceEm(dc,du,p.fatal)}
@@ -85,6 +90,8 @@ function card(x){const b=(a,t,c)=>`<button type="button" class="${c||'sec'} mini
   else if(x.tipo==='pub'){ac=(N.leitura(x.pub).dias?b('lancar','Marcar prazo',''):'')+b('ajustar','Ajustar…')+b('semprazo','Sem prazo')+b('ler','Ler publicação')+b('abrir','Abrir processo')}
   else if(x.tipo==='aud'){const t=telDe(x.cnj);ac=b('abrir','Abrir processo','')+(t?`<a class="btn sec mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="${esc(N.linkZap(t,'Olá, '+(x.quem||'').split(' ')[0]+'! Lembrando da audiência do processo '+x.cnj+' em '+N.br(x.pub.sug.audiencia.data)+(x.pub.sug.audiencia.hora?' às '+x.pub.sug.audiencia.hora:'')+'.'))}">Avisar cliente</a>`:'')}
   else if(x.tipo==='zap'){ac=`<a class="btn mini" style="padding:4px 9px;font-size:12px" target="_blank" rel="noopener" href="${esc(N.linkZap(x.zap.de,''))}">Responder</a> `+b('respondida','Já respondi')}
+  else if(x.tipo==='rec'){ac=b('rec','Marcar o agravo','')+b('recnao','Não vou recorrer')}
+  else if(x.tipo==='espera'){ac=b('veio',x.vz.cont?'Já contestaram':'Já responderam','')+(x.vz.fase==='mexeu'?b('ainda','Ainda não'):b('nao',x.vz.cont?'Não contestaram':'Não responderam'))+b('abrir','Abrir processo')}
   else if(x.tipo==='parado'){ac=b('abrir','Abrir processo','')}
   return `<article class="rd-it u${x.urg}" data-it="${esc(x.id)}"><div class="rd-ic">${svg(x.tipo)}</div><div class="rd-b">
    <div class="rd-t"><b>${esc(x.titulo)}</b><span class="rd-tag">${TIPO[x.tipo]}</span>${x.nota?`<span class="rd-tag n">${esc(x.nota)}</span>`:''}</div>
@@ -94,7 +101,11 @@ function card(x){const b=(a,t,c)=>`<button type="button" class="${c||'sec'} mini
    <div class="rd-a">${ac}</div><div class="rd-x" id="rx-${esc(x.id)}"></div><div id="aj-${esc(x.pub?x.pub.id:'')}"></div></div></article>`}
 
 function abreProc(cnj){const pr=N.D.procs[cnj];if(!pr)return toast('Processo não encontrado');if(pr.status!=='assumido')assumir(cnj);procSel=cnj;andSub=null;andTodos=false;aba('procs')}
-function acao(a,id,btn){const it=itens().find(x=>x.id===id),area=document.getElementById('rx-'+id);
+const esperas=()=>N.D.prazos.filter(prazoOk).filter(p=>{const v=N.vez(p);return v&&v.fase==='corre'}).sort((a,b)=>a.fatal.localeCompare(b.fatal));
+N.fraseVez=(p,v)=>v.fase==='corre'?'Nada a protocolar agora. A data é uma previsão: o prazo dela corre da citação, que aparece nos autos.':v.fase==='mexeu'?'Saiu publicação em '+N.br(v.nova.disp)+', mas ela não diz se a outra parte respondeu.':v.fase==='nao'?'A publicação de '+N.br(v.nova.disp)+' indica que ela não respondeu: “'+v.prova+'”':'A previsão era '+N.br(p.fatal)+' e nada saiu no Diário. A defesa não sai no Diário: confira nos autos.';
+const DITO={veio:'Certo. Quando sair a sua intimação, o prazo aparece aqui',nao:'Criei a sua próxima tarefa em Prazos',ainda:'Continua esperando',meu:'Agora é prazo seu: confira a data',recnao:'Certo, sem recurso da liminar',rec:'Prazo do agravo marcado: confira a data'};
+function daVez(a,pid){const z=N.D.prazos.find(x=>x.id===pid);if(!z||!DITO[a])return;N.vezAcao(z,a);toast(DITO[a]);desenha()}
+function acao(a,id,btn){if(DITO[a]&&/^(es|rc):/.test(id))return daVez(a,id.slice(3));const it=itens().find(x=>x.id===id),area=document.getElementById('rx-'+id);
   if(a==='ler'){const p=N.D.pubs[id.slice(3)];area.innerHTML=area.innerHTML?'':`<div class="rd-tx">${esc(p.texto)}</div>`;btn.textContent=area.innerHTML?'Recolher':'Ler publicação';return}
   if(!it&&a!=='data-ok')return desenha();
   if(a==='abrir')return abreProc(it.cnj);
@@ -140,7 +151,7 @@ function resumoTx(p,c){const l=[`Processo ${p.cnj}${p.classe?' ('+p.classe+')':'
 function briefing(p,c,peca,base){return `Redija a minuta de: ${peca}.\nProcesso: ${p.cnj} (${p.tribunal||''}${p.classe?', '+p.classe:''}${p.orgao?', '+p.orgao:''}).\nFase: ${p.fase||'—'}.\nÚltimo ato (${c.tipoUlt}): ${c.ult?((typeof resumoPub==='function'&&resumoPub(c.ult.texto))||cutT(c.ult.texto,300)):'—'}\nPrazo e fundamento: ${base}.\nRegras: não invente artigo, súmula nem jurisprudência; onde faltar informação escreva [CONFERIR]; não use nomes de partes, CPF/RG (use "o autor", "a ré"); estrutura: endereçamento, qualificação resumida, dos fatos, do direito, dos pedidos.`}
 function painelProc(p){const c=ctxProc(p),h=hoje(),cli=cliDe(p.clienteId),atencao=[];
   c.pend.forEach(x=>{const L=N.leitura(x);atencao.push(`<div class="rd-at"><div><b>${esc(x.sug.tipo)} de ${N.br(x.disp)} sem prazo lançado</b><small>${esc(L.acao)}${L.dias?' → possível data limite '+N.br(L.fatal)+(L.firme?'':' (presumida, confira)'):''}</small></div><div class="linha"><button type="button" class="mini" data-pp="lancar" data-id="${esc(x.id)}">Lançar prazo</button><button type="button" class="sec mini" data-pp="semprazo" data-id="${esc(x.id)}">Sem prazo</button></div></div>`)});
-  c.pz.forEach(z=>{const s=N.situacao(z);if(['vencido','hoje','urgente'].includes(s))atencao.push(`<div class="rd-at"><div><b>${esc(z.ato)} — ${s==='vencido'?'vencido há '+plural(dif(z.fatal,h),'dia','dias'):s==='hoje'?'vence HOJE':''+venceEm(dif(h,z.fatal),N.diasUteisAte(z.fatal),z.fatal).replace(/ · .*$/,'').toLowerCase()}</b><small>Data fatal ${N.br(z.fatal)} ${sitPill(z.status)}</small></div></div>`)});
+  c.pz.forEach(z=>{const s=N.situacao(z);if(['vencido','hoje','urgente'].includes(s))atencao.push(`<div class="rd-at"><div><b>${esc(z.ato)} — ${s==='vencido'?'vencido há '+plural(dif(z.fatal,h),'dia','dias'):s==='hoje'?'VENCE HOJE':''+venceEm(dif(h,z.fatal),N.diasUteisAte(z.fatal),z.fatal).replace(/ · .*$/,'').toLowerCase()}</b><small>Data fatal ${N.br(z.fatal)} ${sitPill(z.status)}</small></div></div>`)});
   if(c.du!=null&&c.du>=60&&!c.pz.length)atencao.push(`<div class="rd-at"><div><b>Sem movimentação há ${c.du} dias</b><small>Vale conferir o andamento direto no tribunal.</small></div></div>`);
   const pecas=pecasDe(p,c).map(([n,b],i)=>`<div class="rd-pc"><div><b>${esc(n)}</b><small>${esc(b)}</small></div><div class="linha"><button type="button" class="sec mini" data-pc="copia" data-i="${i}">Copiar pedido para a IA</button>${iaOk()?`<button type="button" class="mini" data-pc="ia" data-i="${i}">Rascunho com a IA</button>`:''}</div><div class="rd-ia" id="rdIa${i}"></div></div>`).join('');
   const LU=c.ult?N.leitura(c.ult):null;if(LU&&LU.tambem&&LU.tambem.fatal>=h&&LU.res&&LU.res.liminar)atencao.push(`<div class="rd-at"><div><b>${LU.res.liminar==='negada'?'Liminar negada':LU.res.liminar==='concedida'?'Liminar concedida':'Liminar concedida em parte'}</b><small>Se quiser embargar (omissão, contradição ou erro): até ${N.br(LU.tambem.fatal)}. Confira no tribunal.${LU.outraRegra?' O prazo de '+LU.dias+' dias do ato é da outra parte.':''}</small></div></div>`);
@@ -216,6 +227,6 @@ function decoraLista(){document.querySelectorAll('#lProc [data-p]').forEach(b=>{
   const bb=b.querySelector('b');if(bb&&!bb.querySelector('.rd-dot'))bb.insertAdjacentHTML('afterbegin',`<i class="rd-dot${u?' u'+u:''}" title="${u===4?'Prazo vencido ou vencendo hoje':u===3?'Pede atenção':'Em dia'}"></i>`);
   const sp=b.querySelector('span');if(sp&&txt&&!sp.querySelector('.rd-mini'))sp.insertAdjacentHTML('beforeend',`<br><small class="rd-mini">${esc(txt)}</small>`)})}
 const fp=$('#fProc');if(fp)fp.oninput=()=>window.desProcs();
-window.RADAR={itens,topo,ligaTopo,desenha:desHojeRadar,acao,ctxProc,pecasDe,briefing,copia,abreProc,nomeDe,telDe};
+window.RADAR={itens,esperas,daVez,topo,ligaTopo,desenha:desHojeRadar,acao,ctxProc,pecasDe,briefing,copia,abreProc,nomeDe,telDe};
 try{desenha()}catch(e){}
 })();

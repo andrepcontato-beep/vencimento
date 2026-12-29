@@ -108,9 +108,10 @@ function avisos(){
   try{if(N&&N.D){const D=N.D,ps=D.prazos||[];
     const hj=N.iso(new Date()),dd=(a,b)=>Math.round((N.dt(b)-N.dt(a))/864e5),nomeP=cnj=>{const pr=(D.procs||{})[cnj],d=pr&&(pr.partes||[])[0];return d&&d.nome||''};
     ps.filter(p=>p.status==='aprovado').forEach(p=>{const s=N.situacao(p);if(!['vencido','hoje','urgente'].includes(s))return;
-      const du=N.diasUteisAte(p.fatal),mt=s==='vencido'?'venceu há '+dd(p.fatal,hj)+(dd(p.fatal,hj)>1?' dias':' dia'):s==='hoje'?'vence hoje':'vence em '+du+(du>1?' dias úteis':' dia útil');
+      const du=N.diasUteisAte(p.fatal),mt=s==='vencido'?'venceu há '+dd(p.fatal,hj)+(dd(p.fatal,hj)>1?' dias':' dia'):s==='hoje'?'VENCE HOJE':dd(hj,p.fatal)===1?'vence amanhã':du<1?'vence em '+br(p.fatal):'vence em '+du+(du>1?' dias úteis':' dia útil');
       out.push({k:'pz:'+p.id+':'+s,c:s==='urgente'?'warn':'red',ic:'relogio',t:(p.ato||'Prazo')+' — '+mt,s:[nomeP(p.cnj),p.cnj,'fatal '+br(p.fatal)].filter(Boolean).join(' · '),w:s==='vencido'?'vencido':s==='hoje'?'hoje':'em breve',v:'proc'})});
-    const ap=ps.filter(p=>p.status==='a aprovar').length;
+    ps.forEach(p=>{const v=N.vez&&N.vez(p);if(!v||v.fase==='corre'||v.fase==='veio')return;out.push({k:'es:'+p.id+':'+v.fase,c:'warn',ic:'relogio',t:v.cont?'A outra parte contestou?':'A outra parte respondeu?',s:[nomeP(p.cnj),p.cnj,'confira nos autos'].filter(Boolean).join(' · '),w:'',v:'proc'})});
+    const ap=ps.filter(p=>p.status==='a aprovar'&&!(N.vez&&N.vez(p))).length;
     if(ap)out.push({k:'ap:'+ap,c:'blue',ic:'check',t:ap+(ap>1?' prazos aguardam':' prazo aguarda')+' a sua aprovação',s:'Confira o cálculo em Processos.',w:'',v:'proc'});
     const pubsP=Object.values(D.pubs||{}).filter(p=>p.status==='pendente').sort((a,b)=>String(b.disp).localeCompare(String(a.disp)));
     pubsP.slice(0,6).forEach(p=>{const sg=p.sug||{},nome=((p.dest||[])[0]||{}).nome||nomeP(p.cnj),idade=dd(p.disp,hj);let L=null;try{L=N.leitura(p)}catch(e){}
