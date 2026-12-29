@@ -75,7 +75,16 @@ async function boot(){
 
 /* ---------- menu / telas ---------- */
 const frames={fin:'#fr-fin',changelog:'#fr-cl',proc:'#fr-proc',casos:'#fr-casos',esc:'#fr-esc',pdf:'#fr-pdf',site:'#fr-site'};
+/* "Voltar": quem abre a ficha de um cliente a partir de outra tela volta para ela, na mesma altura da página */
+let volta=null;
+const telaAtual=()=>{const x=$('.view.on');return x?x.id.slice(2):''},telaNome=v=>({painel:'o Painel',fin:'o Financeiro',proc:'Processos',casos:'Casos',conv:'Conversas',docs:'Documentos',esc:'o Escritório',mais:'Mais'}[v]||'');
+function abreFicha(){const v=telaAtual();if(v==='clientes')return;const f=frames[v]&&$(frames[v]);let fy=0;try{fy=f?f.contentWindow.scrollY:0}catch(e){}const y=scrollY;ir('clientes');volta={v,y,fy};pintaVolta()}
+function pintaVolta(){let b=$('#bVolta');if(!volta){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.type='button';b.id='bVolta';b.onclick=()=>{const d=volta;if(!d)return;ir(d.v);const poe=()=>{window.scrollTo(0,d.y);try{const f=frames[d.v]&&$(frames[d.v]);if(f)f.contentWindow.scrollTo(0,d.fy)}catch(e){}};poe();requestAnimationFrame(poe);setTimeout(poe,250)};$('#v-clientes').prepend(b)}
+  const n=telaNome(volta.v);b.innerHTML='<span aria-hidden="true">←</span> Voltar'+(n?' para '+n:'')}
 function ir(v){
+  if(volta){volta=null;pintaVolta()}
+  if(v!=='clientes'&&window.CLI&&CLI.fechaIA)CLI.fechaIA();
   $$('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   $$('.topo button.m').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   const f=frames[v]&&$(frames[v]);if(f&&!f.getAttribute('src')){
@@ -341,6 +350,6 @@ function zapBadge(n){try{if(n==null&&window.NUCLEO)n=NUCLEO.zapSemResposta().len
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='esc.badge')zapBadge(e.data.n)});
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='proc.badge')procBadge(e.data.n)});
 if(window.NUCLEO){NUCLEO.ouvir(()=>{procBadge();try{if(noApp&&window.CLI&&CLI.cal)CLI.cal()}catch(e){}});setInterval(()=>{if(noApp)NUCLEO.autoCaptura().then(r=>{if(r&&r.novas)toast('DJEN: '+r.novas+' publicação(ões) nova(s)')}).catch(()=>{})},10*60e3)}
-window.SHELLAPI={ir,proc:irProc,casos:irCasos,esc:irEsc,gerador,async sair(){salvo=COFRE.demo||await COFRE.temDispositivo();novo=false;mostraLogin(false)},toast};
+window.SHELLAPI={ir,abreFicha,proc:irProc,casos:irCasos,esc:irEsc,gerador,async sair(){salvo=COFRE.demo||await COFRE.temDispositivo();novo=false;mostraLogin(false)},toast};
 boot();
 })();

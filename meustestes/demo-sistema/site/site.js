@@ -11,7 +11,7 @@ const CORES=[['#C6A253','Dourado'],['#1F3A5F','Azul-marinho'],['#1E6B52','Verde'
 const hoje=()=>new Date().toLocaleDateString('pt-BR');
 const padrao=()=>({v:1,
   nome:'André Locatelli — Advocacia',oab:'OAB/GO 73.211',frase:'Atendimento jurídico com clareza e proximidade.',
-  areas:[],desc:{...DESC0},cor:'#C6A253',logo:null,capa:null,
+  areas:[],desc:{...DESC0},cor:'#C6A253',logo:null,logoT:null,capa:null,
   sobre:'Texto de exemplo: apresente aqui o escritório, a forma de atendimento e as áreas em que atua. Evite promessas de resultado.',
   tit:{nome:'André Locatelli',cargo:'Advogado — OAB/GO 73.211',msg:'',foto:null},
   ct:{tel:'',zap:'',email:'',cnpj:'',horario:'',log:'Av. Dr. José Amym Daher',num:'',comp:'Q. 5, L. 12',bai:'Setor Boa Vista',cid:'Piracanjuba',uf:'GO',cep:'',coord:'',mapa:true},
@@ -107,7 +107,7 @@ function abaId(){
   +'<div class="card"><h2 class="t">Aparência</h2><label>Cor principal</label><div class="swatches" id="stCores">'
   +CORES.map(c=>'<button class="sw'+(S.cor.toLowerCase()===c[0].toLowerCase()?' on':'')+'" data-c="'+c[0]+'" title="'+c[1]+'" aria-label="'+c[1]+'" style="background:'+c[0]+';color:'+corTexto(c[0]).on+'">'+(S.cor.toLowerCase()===c[0].toLowerCase()?'✓':'')+'</button>').join('')
   +'<label style="margin:0 0 0 6px;display:flex;align-items:center;gap:6px">Personalizar <input type="color" id="stCor" value="'+S.cor+'" aria-label="Cor personalizada"></label></div><div class="contr" id="stContr"></div>'
-  +'<label>Logo</label><div class="up"><div class="pv"><img src="'+esc(logoSrc())+'" alt="Logo atual"></div><div class="nt">PNG com fundo transparente. Até 2 MB; a imagem é reduzida para ocupar pouco espaço no cofre.<br><button class="btn sec mini" id="stLogoB">Enviar logo</button> '+(S.logo?'<button class="btn sec mini" id="stLogoR">Usar a logo do sistema</button>':'<span class="peq mut">Usando a logo do sistema.</span>')+' <input type="file" id="stLogoF" hidden accept="image/png,image/jpeg,image/webp"></div></div>'
+  +'<label>Logo</label><div class="up"><div class="pv"><img src="'+esc(logoSrc())+'" alt="Logo atual"></div><div class="nt">PNG ou JPG, até 2 MB. O fundo de uma cor só sai sozinho. A logo aparece no topo do sistema, na tela de entrada e na página do escritório.<br><button class="btn sec mini" id="stLogoB">Enviar logo</button> '+(S.logo?'<button class="btn sec mini" id="stLogoR">Usar a logo do sistema</button>':'<span class="peq mut">Usando a logo do sistema.</span>')+' <input type="file" id="stLogoF" hidden accept="image/png,image/jpeg,image/webp"></div></div>'
   +'<label>Foto de capa</label><div class="up"><div class="pv capa">'+(S.capa?'<img src="'+S.capa+'" alt="Capa atual">':'')+'</div><div class="nt">Horizontal, 1920×1080 é o ideal. Até 5 MB; a imagem é reduzida para caber no cofre. Sem foto, a capa usa a cor principal.<br><button class="btn sec mini" id="stCapaB">Enviar foto</button> '+(S.capa?'<button class="btn sec mini" id="stCapaR">Remover</button>':'')+' <input type="file" id="stCapaF" hidden accept="image/png,image/jpeg,image/webp"></div></div></div>'
   +'<div class="card"><h2 class="t">Contato</h2><div class="g2c">'
   +'<label for="k_tel">Telefone</label><input type="text" id="k_tel" data-k="ct.tel" maxlength="30"><label for="k_zap">WhatsApp (vira botão no topo da página)</label><input type="text" id="k_zap" data-k="ct.zap" maxlength="30">'
@@ -157,6 +157,9 @@ function abaSol(){
     +'<div class="linha"><button class="btn sec mini" data-t="'+x.id+'">'+(x.nova?'Marcar como respondida':'Marcar como nova')+'</button>'+(x.teste?'<button class="btn perigo mini" data-del="'+x.id+'">Apagar teste</button>':'')+'</div></div>').join('')||'<p class="mut">Nenhuma solicitação.</p>')
   +'</div></div>'
 }
+/* a logo sem fundo vai para o topo do sistema e a tela de entrada; na página pública (fundo branco) só entra se não sumir no branco */
+const noSistema=u=>{try{const P=window.parent;if(P!==window&&P.LOGOX)P.LOGOX.aplica(u)}catch(e){}};
+async function poeLogo(uri){const X=window.LOGOX,r=X?await X.semFundo(uri):{uri,tirou:false,motivo:''};S.logoT=r.uri;S.logo=X&&r.tirou&&X.some(await X.tons(r.uri),1)?uri:r.uri;noSistema(r.uri);toast(r.motivo||(r.tirou?'Fundo removido. A logo já está no topo e na tela de entrada.':'A logo já está no topo e na tela de entrada.'))}
 function desenhaEd(){
   const box=$('#stEd');const f={id:abaId,cont:abaCont,docs:abaDocs,priv:abaPriv,sol:abaSol}[aba];box.innerHTML=f();liga(box);cabeca();desenhaContr();ligaCoord(box);
   const on=(s,fn)=>{const e=$(s,box);if(e)e.onclick=fn};
@@ -165,8 +168,8 @@ function desenhaEd(){
     $('#stCores',box).onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;S.cor=b.dataset.c;marcaSujo();desenhaEd();atualiza()};
     $('#stCor',box).oninput=e=>{S.cor=e.target.value;marcaSujo();$$('.sw',box).forEach(s=>{s.classList.remove('on');s.textContent=''});desenhaContr();atualiza()};
     const subir=(btn,inp,max,alvo,aviso)=>{on(btn,()=>$(inp,box).click());$(inp,box).onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;if(f.size>max*1048576){toast('Arquivo grande demais (máximo '+max+' MB).');return}
-      try{const r=await reduz(f,alvo==='logo'?{w:600,png:true}:{w:1600,q:.78});if(aviso&&r.larg0<1200)toast('A foto tem '+r.larg0+' px de largura: pode ficar pixelada. O ideal é 1920×1080.');set(alvo,r.uri);marcaSujo();desenhaEd();atualiza()}catch(e){toast(e.message||'Não consegui abrir essa imagem.')}}};
-    subir('#stLogoB','#stLogoF',2,'logo');on('#stLogoR',()=>{S.logo=null;marcaSujo();desenhaEd();atualiza()});
+      try{const r=await reduz(f,alvo==='logo'?{w:600,png:true}:{w:1600,q:.78});if(aviso&&r.larg0<1200)toast('A foto tem '+r.larg0+' px de largura: pode ficar pixelada. O ideal é 1920×1080.');if(alvo==='logo')await poeLogo(r.uri);else set(alvo,r.uri);marcaSujo();desenhaEd();atualiza()}catch(e){toast(e.message||'Não consegui abrir essa imagem.')}}};
+    subir('#stLogoB','#stLogoF',2,'logo');on('#stLogoR',()=>{S.logo=S.logoT=null;noSistema(null);marcaSujo();desenhaEd();atualiza()});
     subir('#stCapaB','#stCapaF',5,'capa',true);on('#stCapaR',()=>{S.capa=null;marcaSujo();desenhaEd();atualiza()});
   }
   if(aba==='cont'){const sf=(btn,inp)=>{on(btn,()=>$(inp,box).click());$(inp,box).onchange=ev=>{const f=ev.target.files[0];if(!f)return;if(f.size>5*1048576){toast('Foto grande demais (máximo 5 MB).');return}reduz(f,{w:500,q:.82}).then(r=>{S.tit.foto=r.uri;marcaSujo();desenhaEd();atualiza()}).catch(e=>toast(e.message||'Não consegui abrir essa imagem.'))}};sf('#stFotoB','#stFotoF');on('#stFotoR',()=>{S.tit.foto=null;marcaSujo();desenhaEd();atualiza()})}
@@ -352,7 +355,7 @@ function abreApagar(){
       apErros=0;const so=$('#apSo',m);
       if(no&&!(so&&so.checked)){msg.textContent='Tirando o site do ar…';try{await tiraSite()}catch(e){throw new Error('Não apaguei nada. Não consegui tirar o site do ar: '+(e.message||e)+' Resolva isso ou marque “Apagar só o rascunho”.')}}
       msg.textContent='Apagando do cofre…';clearTimeout(tmr);try{await emVoo}catch(e){}
-      await CF.apagarSite();
+      await CF.apagarSite();noSistema(null);
       S=padrao();salvoEm=null;sujo=false;ver++;hv=-1;aba='id';gTxt='';gErr=false;gConf=false;solFiltro='todas';ftab='atend';
       m.remove();desenhaEd();desenhaPrev();cabeca();toast('Site apagado: rascunho, imagens, testes e dados do GitHub foram removidos do cofre.')}
     catch(e){msg.className='gmsg erro';msg.textContent=e&&e.message||String(e)}

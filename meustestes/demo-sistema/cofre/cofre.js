@@ -58,7 +58,7 @@ function diff(a,b){
   {const ha=a.honorarios||{},hb=b.honorarios||{},m=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2});
    if((Number(ha.valor)||0)!==(Number(hb.valor)||0))r.push('Honorários: '+m(ha.valor)+' → '+m(hb.valor));
    if((ha.obs||'')!==(hb.obs||''))r.push('Honorários · observação: '+vz(ha.obs)+' → '+vz(hb.obs));
-   const PA=ha.pagamentos||[],PB=hb.pagamentos||[];PB.filter(x=>!PA.some(y=>y.id===x.id)).forEach(x=>r.push('Pagamento registrado: '+m(x.v)+(x.o?' ('+x.o+')':'')));PA.filter(x=>!PB.some(y=>y.id===x.id)).forEach(x=>r.push('Pagamento removido: '+m(x.v)))}
+   const PA=ha.pagamentos||[],PB=hb.pagamentos||[];PB.filter(x=>!PA.some(y=>y.id===x.id)).forEach(x=>r.push('Pagamento registrado: '+m(x.v)+(x.o?' ('+x.o+')':'')));PB.forEach(x=>{const y=PA.find(z=>z.id===x.id);if(y&&(Number(y.v)!==Number(x.v)||y.d!==x.d||(y.o||'')!==(x.o||'')))r.push('Pagamento alterado: '+m(y.v)+' em '+dtP(y.d)+' → '+m(x.v)+' em '+dtP(x.d)+(x.o?' ('+x.o+')':''))});PA.filter(x=>!PB.some(y=>y.id===x.id)).forEach(x=>r.push('Pagamento removido: '+m(x.v)))}
   if(!a.excluido!==!b.excluido)r.push(b.excluido?'Cliente excluído':'Cliente restaurado');
   return r}
 
@@ -66,6 +66,7 @@ function diff(a,b){
    'mudou' = gravado aqui (alguém precisa sincronizar) · 'nuvem' = chegou da nuvem (só reler) */
 const fora=[];let canal=null;try{canal=new BroadcastChannel('cofre:'+DB);canal.onmessage=e=>{const t=e.data&&e.data.t;if(t)fora.forEach(f=>{try{f(t)}catch(x){}})}}catch(e){}
 const diz=t=>{try{canal&&canal.postMessage({t})}catch(e){}};
+const dtP=d=>String(d||'').split('-').reverse().join('/');
 const avisa=()=>{try{COFRE.aoMudar&&COFRE.aoMudar()}catch(e){}diz('mudou')};
 const COFRE={
   ouvirFora:f=>{fora.push(f)},

@@ -30,7 +30,7 @@ const matDe=(c,sv)=>{const m=c.bmat&&c.bmat[sv];if(m&&MAT_NOME[m])return m;for(c
 const matsDe=c=>[...new Set((c.beneficios||[]).map(x=>matDe(c,x)))];
 const opcoesSrv=m=>`<option value="">Escolha o serviço…</option><optgroup label="${esc(MAT_NOME[m]||'')}">${servDe(m).map(b=>`<option>${esc(b)}</option>`).join('')}</optgroup><option value="__outro">Outro serviço (digitar)…</option>`;
 let abaM='todas',fSrvAberto=false,fSrv=new Set(),matSel='prev',centraAba=false;
-let fAberto=false,fMk=new Set(),clientes=[],sel=null,mostraSenha=false,verExcl=false,histAberto=false,andAberto=false,srvAberto=false;
+let chAberta=null,fAberto=false,fMk=new Set(),clientes=[],sel=null,mostraSenha=false,verExcl=false,histAberto=false,andAberto=false,srvAberto=false;
 const pn=s=>{const p=String(s||'').trim().split(/\s+/);return `<span class="pn1">${esc(p[0]||'(sem nome)')}</span>${p.length>1?`<span class="pnr"> ${esc(p.slice(1).join(' '))}</span>`:''}`};
 const visiveis=()=>clientes.filter(c=>!c.excluido);
 
@@ -71,7 +71,7 @@ function ligaNuvem(){ligaOlho();
   if(ligaNuvem.ok)return;ligaNuvem.ok=true;
   COFRE.aoMudar=()=>{if(autoSync())SYNC.agendar()};
   /* o que foi gravado numa tela interna (Financeiro, casos…) ou em outra aba também sobe para a nuvem e aparece aqui na hora */
-  let tFora;COFRE.ouvirFora(t=>{if(t==='mudou'&&autoSync()&&!document.hidden)SYNC.agendar();
+  let tFora;COFRE.ouvirFora(t=>{if(t==='nuvem'&&window.LOGOX)LOGOX.doCofre();if(t==='mudou'&&autoSync()&&!document.hidden)SYNC.agendar();
     clearTimeout(tFora);tFora=setTimeout(async()=>{if(!COFRE.aberto())return;clientes=await COFRE.listar();const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()},200)});
   SYNC.aoMudarEstado(async(tipo,x)=>{
     if(tipo==='inicio')statusNuvem('Sincronizando…');
@@ -86,6 +86,7 @@ function ligaNuvem(){ligaOlho();
         statusNuvem('⚠ '+F.length+' arquivo(s) não subiram (maior: '+big+' MB) — clique aqui','#ff8a80',L.join('\n')+'\n\n'+F[0].msg);
         console.warn('Arquivos que a nuvem recusou:',F,L);if(!window.__avF){window.__avF=1;toast('A nuvem recusou '+F.length+' arquivo(s): '+(L[0]||'')+'. O restante foi sincronizado. Clique no aviso vermelho para ver a lista.')}}
       else statusNuvem('☁ Sincronizado às '+hhmm(Date.now())+(x&&(x.subiu||x.baixou)?` (↑${x.subiu} ↓${x.baixou})`:'')+(x&&x.locais&&x.locais.length?' · '+x.locais.length+' arquivo(s) só neste aparelho':''),'',x&&x.locais&&x.locais.length?'Arquivos que você mandou manter só neste aparelho não estão na nuvem. Veja em ⚙ → Problemas de sincronização e arquivos.':'');
+      if(x&&x.baixou&&window.LOGOX)LOGOX.doCofre();
       if(x&&x.baixou){clientes=await COFRE.listar();try{if(window.NUCLEO)await NUCLEO.recarrega()}catch(e){}const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()}
     }});
   /* clicar no aviso vermelho abre a tela de sincronização (resolver erros e arquivos que não sobem) */
@@ -97,7 +98,7 @@ function ligaNuvem(){ligaOlho();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SYNC.configurado()&&autoSync()&&Date.now()-SYNC.ultima()>60000)SYNC.executar(false).catch(()=>{})});
 }
 async function entra(){
-  $('#trava').hidden=true;$('#barraCofre').hidden=false;$('#app').hidden=false;ligaNuvem();
+  $('#trava').hidden=true;$('#barraCofre').hidden=false;$('#app').hidden=false;ligaNuvem();if(window.LOGOX)LOGOX.doCofre();
   clientes=await COFRE.listar();
   for(const c of clientes){if(!c.repr&&(c.fnome||c.fcpf)){   /* cadastros antigos: passa o cadastro para o nome do(a) representado(a) */
     const r={};['nome','cpf','rg','tel','nac','ec','prof','sexo','end','cep','cid'].forEach(k=>{if(c[k])r[k]=c[k];delete c[k]});
@@ -610,12 +611,14 @@ async function painel(){
   const linhaCt=Tc?`<div class="rod" style="margin:0 0 8px">📄 Contrato gerado em ${brDia(Kc.d)} — ${esc(Kc.nome)}: ${esc(Tc.resumo)}.${podePuxar?' <button type="button" class="sec mini nolock" id="bPuxaCt">Puxar do contrato</button>':''}</div>`:'';
   const dica=(t,chip)=>(chip||t)?`<div style="font-size:11px;color:var(--mut);margin-top:4px;line-height:1.7">${chip||''}${chip&&t?' ':''}${t||''}</div>`:'';
   const pagLista=Pg.length?Pg.map((x,i)=>`<div class="arq"><div class="t"><b>${brl(x.v)}</b><span>${x.d?new Date(x.d+'T12:00:00').toLocaleDateString('pt-BR'):''}${x.o?' · '+esc(x.o):''}</span></div><button class="perigo mini" data-pagx="${i}" title="Remover pagamento">−</button></div>`).join(''):'<div class="vazio" style="padding:6px">Nenhum pagamento registrado.</div>';
-  const chatCard=`<div class="card" id="cChat"><h2>Agente de IA<span class="esp"></span>${chMsgs.length?'<button type="button" class="sec mini" id="chLimpa" title="Apagar esta conversa">Limpar</button>':''}</h2>
+  /* a conversa é confidencial: começa sempre fechada e só abre com um clique; trocar de cliente ou sair da tela fecha de novo */
+  if(chAberta!==c.id)chAberta=null;const chAb=chAberta===c.id;
+  const chatCard=`<div class="card${chAb?'':' fch'}" id="cChat"><h2><button type="button" id="chAbre" aria-expanded="${chAb}" aria-controls="chCorpo"><span>Agente de IA</span><small>${chMsgs.length?'conversa guardada':''}</small><i aria-hidden="true"></i></button>${chMsgs.length?'<button type="button" class="sec mini" id="chLimpa" title="Apagar esta conversa">Limpar</button>':''}</h2><div id="chCorpo"${chAb?'':' hidden'}>
     ${chOn?`<div class="chIa">✦ IA em uso: <b id="chRot">${esc(chRot)}</b><button type="button" class="sec mini" id="chTroca" title="Trocar a IA do agente">Trocar</button></div>`:''}
     <div class="chm" id="chMsgs">${chMsgs.length?chBolhas(chMsgs):`<div class="vazio" style="padding:14px 6px">${chOn?'Tire dúvidas ou peça ajuda sobre este caso. A conversa fica salva neste cliente.':'Conecte a sua IA no botão ✦ do topo, ou ligue a IA padrão em ⚙ → “Inteligência artificial”, para conversar com o agente sobre este caso.'}</div>`}</div>
     ${chOn?`<label style="display:flex;gap:8px;align-items:center;font-size:12px;cursor:pointer;margin:0 0 6px"><input type="checkbox" id="chDados" ${chFull.has(c.id)?'checked':''}> Incluir dados do cliente (nome, sexo, profissão, cidade, anotações)</label>
     <div class="linha"><textarea id="chTxt" maxlength="4000" placeholder="Pergunte sobre este caso… (Enter envia · Shift+Enter quebra a linha)"></textarea><button type="button" id="chEnv">Enviar</button></div>
-    <div class="rod" style="margin:6px 0 0">${chGr?'<b id="chAv" style="color:var(--red,#b3261e)">⚠ IA gratuita da NVIDIA:</b> tudo o que for enviado fica registrado pela NVIDIA e pode ser usado para melhorar os produtos dela. Se marcar “Incluir dados do cliente”, nome, sexo, profissão, cidade e anotações vão junto. Evite dados sigilosos e não escreva CPF/RG na pergunta. Para dados do cliente, prefira conectar a sua IA (botão ✦ do topo). ':'Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. '}A IA pode errar: confira na fonte oficial.</div>`:''}</div>`;
+    <div class="rod" style="margin:6px 0 0">${chGr?'<b id="chAv" style="color:var(--red,#b3261e)">⚠ IA gratuita da NVIDIA:</b> tudo o que for enviado fica registrado pela NVIDIA e pode ser usado para melhorar os produtos dela. Se marcar “Incluir dados do cliente”, nome, sexo, profissão, cidade e anotações vão junto. Evite dados sigilosos e não escreva CPF/RG na pergunta. Para dados do cliente, prefira conectar a sua IA (botão ✦ do topo). ':'Sem a caixa marcada, só vão o serviço, os andamentos e as datas — sem nome, CPF ou endereço. Não digite CPF/RG na pergunta. '}A IA pode errar: confira na fonte oficial.</div>`:''}</div></div>`;
   const Ls=[...(c.lembretes||[])].sort((a,b)=>(a.d||'')<(b.d||'')?-1:1);
   const prazos=[];Ls.filter(l=>!l.ok&&l.d).slice(0,6).forEach(l=>{const n=diasAte(l.d),q=n<0&&ehEvento(l);prazos.push(`<div class="arq"><div class="t"><b>${esc(l.t)}</b><span style="${n<0?'color:var(--red)':''}">${brDia(l.d)}${n===0?' · hoje':n<0?' · atrasado':' · em '+n+' dia(s)'}</span>${q?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:12px">Já aconteceu? ${ctlResp('lem',l.id,estLemb(l),'ev')}${zapBtnAg(c,l,28)}</div>`:''}</div></div>`)});
   if(c.dpp){const n=diasAte(c.dpp);prazos.unshift(`<div class="arq"><div class="t"><b>🤰 Parto previsto</b><span>${brDia(c.dpp)}${n>=0?' · em '+n+' dia(s)':' · há '+(-n)+' dia(s)'}${n>=0&&n<=30?' · pedido liberado desde '+brDia(somaDias(c.dpp,-28)):''}</span></div></div>`)}
@@ -761,6 +764,7 @@ async function painel(){
   $('#bTlAdd').onclick=async()=>{const t=$('#tlTxt').value.trim();if(!t)return toast('Escreva a anotação');dados();const dN=$('#tlData').value||hoje();(c.tlNotas=c.tlNotas||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,d:dN,...(dN>hoje()?{ag:1}:{})});await salvaCl()};
   $('#tlTxt').onkeydown=e=>{if(e.key==='Enter')$('#bTlAdd').click()};
   P.querySelectorAll('[data-tlx]').forEach(b=>b.onclick=async()=>{dados();c.tlNotas=(c.tlNotas||[]).filter(n=>n.id!==b.dataset.tlx);await salvaCl()});
+  {const ab=$('#chAbre');if(ab)ab.onclick=()=>poeChat(chAberta!==c.id?c.id:null,true)}
   {const box=$('#chMsgs');if(box)box.scrollTop=box.scrollHeight;
    if(box)box.onclick=async e=>{const b=e.target.closest('[data-chx],[data-chd]');if(!b||$('#chPens'))return;const cid=c.id,y=box.scrollTop,l=await COFRE.chat(cid);
      const mostra=(m,av)=>{const b2=$('#chMsgs');if(sel!==cid||!b2)return;b2.innerHTML=(m.length?chBolhas(m):'<div class="vazio" style="padding:14px 6px">Conversa vazia.</div>')+(av?'<div class="chd" role="status">'+av+' <button type="button" class="sec mini" data-chd="1">Desfazer</button></div>':'');b2.scrollTop=y;const lp=$('#chLimpa');if(lp)lp.hidden=!m.length};
@@ -879,8 +883,9 @@ $('#fImp').onchange=e=>importa(e.target.files[0]);$('#fImp0').onchange=e=>import
 $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();else location.href='index.html'};
 
 /* ---- ligação com a casca (index.html) ---- */
-const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.ir('clientes')}catch(e){}};
-window.CLI={atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,base:()=>({V:visiveis(),sel,zapDe,mkDe,matsDe,matDe,MAT_NOME,atualDe,honTotal,procAgenda,procSug,procParados,procCli,lembAtivos,notasAg,dppLista,agendaPassada,avisosDpp,estLemb,ehEvento,diasAte,somaDias,FINAIS,fmtCpf,primeiroNome,zapAgenda,brDia,isoD,isoDe,inad:inadimplentes(visiveis())}),lembResp,dppResp,novo:()=>novoFluxo(),entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+function poeChat(id,foco){chAberta=id;const k=$('#cChat'),b=$('#chAbre'),q=$('#chCorpo');if(!k||!b||!q)return;k.classList.toggle('fch',!id);b.setAttribute('aria-expanded',String(!!id));q.hidden=!id;if(id){const m=$('#chMsgs');if(m)m.scrollTop=m.scrollHeight;if(foco){const t=$('#chTxt');if(t&&!matchMedia('(pointer:coarse)').matches)t.focus({preventScroll:true})}}}
+const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.abreFicha()}catch(e){}};
+window.CLI={fechaIA:()=>poeChat(null),atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,base:()=>({V:visiveis(),sel,zapDe,mkDe,matsDe,matDe,MAT_NOME,atualDe,honTotal,procAgenda,procSug,procParados,procCli,lembAtivos,notasAg,dppLista,agendaPassada,avisosDpp,estLemb,ehEvento,diasAte,somaDias,FINAIS,fmtCpf,primeiroNome,zapAgenda,brDia,isoD,isoDe,inad:inadimplentes(visiveis())}),lembResp,dppResp,novo:()=>novoFluxo(),entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();
