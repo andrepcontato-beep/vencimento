@@ -52,7 +52,8 @@ function itens(){const out=[],h=hoje();
 /* ---------- 2) a tela ---------- */
 let fU=0,fT='',fD='';
 const abertoDet={};
-function desHojeRadar(){const root=$('#rdRoot');if(!root)return;
+/* o quadro do alto (níveis, tipos, semana) e a lista já filtrada; o layout novo usa o mesmo quadro */
+function topo(extra=''){
   const todos=itens(),h=hoje();
   const cont=u=>todos.filter(x=>x.urg===u).length,filtra=x=>(!fU||x.urg===fU)&&(!fT||x.tipo===fT)&&(!fD||x.dia===fD);
   const lista=todos.filter(filtra);
@@ -60,19 +61,22 @@ function desHojeRadar(){const root=$('#rdRoot');if(!root)return;
   const tipos=[...new Set(todos.map(x=>x.tipo))];
   /* semana: próximos 7 dias corridos, com o que tem data (prazo fatal, audiência) */
   const dias=[];for(let i=0;i<7;i++){const d=N.iso(N.mais(new Date(),i)),its=todos.filter(x=>x.dia===d),mx=its.reduce((m,x)=>Math.max(m,x.urg),0);dias.push({d,its,mx,dt:N.dt(d)})}
-  const semana=dias.map(x=>`<button type="button" class="rd-dia${x.its.length?' tem u'+x.mx:''}${fD===x.d?' on':''}" data-d="${x.d}" ${x.its.length?'':'disabled'} title="${x.its.length?plural(x.its.length,'item','itens')+' em '+N.br(x.d):'Nada com data neste dia'}"><small>${x.d===h?'hoje':N.sem[x.dt.getDay()].slice(0,3)}</small><b>${x.dt.getDate()}</b><i>${x.its.length||''}</i></button>`).join('');
+  const semana=dias.map(x=>`<button type="button" class="rd-dia${x.its.length?' tem u'+x.mx:''}${fD===x.d?' on':''}${/^[06]$/.test(x.dt.getDay())?' fds':''}" data-d="${x.d}" ${x.its.length?'':'disabled'} title="${x.its.length?plural(x.its.length,'item','itens')+' em '+N.br(x.d):'Nada com data neste dia'}"><small>${x.d===h?'hoje':N.sem[x.dt.getDay()].slice(0,3)}</small><b>${x.dt.getDate()}</b><i>${x.its.length||''}</i></button>`).join('');
+  return{todos,lista,total:todos.length,html:`<div class="card rd-topo"><div class="rd-linha"><h2 style="margin:0">Radar — o que fazer agora</h2><span class="esp" style="flex:1"></span><small style="color:var(--mut)">${todos.length?plural(todos.length,'item pede','itens pedem')+' ação':'tudo em dia'}</small>${extra}</div>
+   <div class="rd-chs"><button type="button" class="rd-ch${!fU?' on':''}" data-u="0" aria-pressed="${!fU}"><b>${todos.length}</b> Todos</button>${[4,3,2,1].map(u=>chipU(u,URG[u].t)).join('')}</div>
+   <div class="rd-chs rd-tipos">${tipos.map(t=>`<button type="button" class="rd-ch t${fT===t?' on':''}" data-t="${t}" aria-pressed="${fT===t}">${svg(t)} ${TIPO[t]}</button>`).join('')}${(fU||fT||fD)?'<button type="button" class="rd-limpa" id="rdLimpa">limpar filtros</button>':''}</div>
+   <div class="rd-sem" role="group" aria-label="Próximos 7 dias">${semana}</div></div>`}}
+function ligaTopo(root,re){
+  root.querySelectorAll('[data-u].rd-ch').forEach(b=>b.onclick=()=>{fU=+b.dataset.u===fU?0:+b.dataset.u;re()});
+  root.querySelectorAll('[data-t].rd-ch').forEach(b=>b.onclick=()=>{fT=fT===b.dataset.t?'':b.dataset.t;re()});
+  root.querySelectorAll('.rd-dia[data-d]').forEach(b=>b.onclick=()=>{fD=fD===b.dataset.d?'':b.dataset.d;re()});
+  const lm=root.querySelector('#rdLimpa');if(lm)lm.onclick=()=>{fU=0;fT='';fD='';re()}}
+function desHojeRadar(){const root=$('#rdRoot');if(!root)return;const{todos,lista,html}=topo();
   const sec=u=>{const l=lista.filter(x=>x.urg===u);if(!l.length)return '';const fecha=u<=2&&!fU&&!fT&&!fD&&(todos.some(x=>x.urg>=3));
     const aberta=abertoDet[u]!==undefined?abertoDet[u]:!fecha;
     return `<details class="rd-sec u${u}" data-u="${u}"${aberta?' open':''}><summary><span class="rd-bar"></span><b>${URG[u].t}</b> <span class="rd-n">${l.length}</span> <small>${URG[u].d}</small></summary>${l.map(card).join('')}</details>`};
-  root.innerHTML=`<div class="card rd-topo"><div class="rd-linha"><h2 style="margin:0">Radar — o que fazer agora</h2><span class="esp" style="flex:1"></span><small style="color:var(--mut)">${todos.length?plural(todos.length,'item pede','itens pedem')+' ação':'tudo em dia'}</small></div>
-   <div class="rd-chs"><button type="button" class="rd-ch${!fU?' on':''}" data-u="0" aria-pressed="${!fU}"><b>${todos.length}</b> Todos</button>${[4,3,2,1].map(u=>chipU(u,URG[u].t)).join('')}</div>
-   <div class="rd-chs rd-tipos">${tipos.map(t=>`<button type="button" class="rd-ch t${fT===t?' on':''}" data-t="${t}" aria-pressed="${fT===t}">${svg(t)} ${TIPO[t]}</button>`).join('')}${(fU||fT||fD)?'<button type="button" class="rd-limpa" id="rdLimpa">limpar filtros</button>':''}</div>
-   <div class="rd-sem" role="group" aria-label="Próximos 7 dias">${semana}</div></div>
-   ${lista.length?['4','3','2','1'].map(u=>sec(+u)).join(''):`<div class="card vazio rd-vazio">${todos.length?'Nada neste filtro.':'Nada pedindo ação agora. ✔'}<br><small>${todos.length?'Limpe os filtros para ver o resto.':'Quando chegar publicação nova ou um prazo se aproximar, ele aparece aqui.'}</small></div>`}`;
-  root.querySelectorAll('[data-u].rd-ch').forEach(b=>b.onclick=()=>{fU=+b.dataset.u===fU?0:+b.dataset.u;desHojeRadar()});
-  root.querySelectorAll('[data-t].rd-ch').forEach(b=>b.onclick=()=>{fT=fT===b.dataset.t?'':b.dataset.t;desHojeRadar()});
-  root.querySelectorAll('.rd-dia[data-d]').forEach(b=>b.onclick=()=>{fD=fD===b.dataset.d?'':b.dataset.d;desHojeRadar()});
-  const lm=$('#rdLimpa');if(lm)lm.onclick=()=>{fU=0;fT='';fD='';desHojeRadar()};
+  root.innerHTML=html+`${lista.length?['4','3','2','1'].map(u=>sec(+u)).join(''):`<div class="card vazio rd-vazio">${todos.length?'Nada neste filtro.':'Nada pedindo ação agora. ✔'}<br><small>${todos.length?'Limpe os filtros para ver o resto.':'Quando chegar publicação nova ou um prazo se aproximar, ele aparece aqui.'}</small></div>`}`;
+  ligaTopo(root,desHojeRadar);
   root.querySelectorAll('details.rd-sec').forEach(d=>d.addEventListener('toggle',()=>{abertoDet[d.dataset.u]=d.open}));
   root.querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>acao(b.dataset.rx,b.dataset.id,b))}
 
@@ -212,6 +216,6 @@ function decoraLista(){document.querySelectorAll('#lProc [data-p]').forEach(b=>{
   const bb=b.querySelector('b');if(bb&&!bb.querySelector('.rd-dot'))bb.insertAdjacentHTML('afterbegin',`<i class="rd-dot${u?' u'+u:''}" title="${u===4?'Prazo vencido ou vencendo hoje':u===3?'Pede atenção':'Em dia'}"></i>`);
   const sp=b.querySelector('span');if(sp&&txt&&!sp.querySelector('.rd-mini'))sp.insertAdjacentHTML('beforeend',`<br><small class="rd-mini">${esc(txt)}</small>`)})}
 const fp=$('#fProc');if(fp)fp.oninput=()=>window.desProcs();
-window.RADAR={itens,desenha:desHojeRadar,acao,ctxProc,pecasDe,briefing,copia,abreProc,nomeDe,telDe};
+window.RADAR={itens,topo,ligaTopo,desenha:desHojeRadar,acao,ctxProc,pecasDe,briefing,copia,abreProc,nomeDe,telDe};
 try{desenha()}catch(e){}
 })();

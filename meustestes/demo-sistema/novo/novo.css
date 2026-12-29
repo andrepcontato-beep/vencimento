@@ -49,6 +49,8 @@ html[data-ver=nova] .top .mark{background:none;border:0;width:38px}html[data-ver
  [data-nmenu=cima] #nvN{position:sticky;top:var(--hdrH,56px);order:-1;display:flex;gap:6px;padding:8px max(16px,calc((100% - 1468px)/2));border-bottom:1px solid var(--bd);overflow-x:auto;scrollbar-width:none}[data-nmenu=cima] #shell>.top{order:-2}[data-nmenu=cima] #nvN button{min-width:92px}
  #nvN button{flex:none;height:64px;border-radius:17px!important;font-size:13px;padding:0 4px!important}#nvN svg{width:27px;height:27px;stroke-width:2.1}#nvN button:hover{background:color-mix(in srgb,var(--ouro) 14%,var(--card))}#nvN .on{background:var(--ouro)!important;color:var(--on)}
  html[data-ver=nova][data-nmenu=cima] .win .fr{height:max(560px,calc(100vh - var(--topH) - 124px - var(--demoH,0px)))}
+ [data-nmal=centro] #nvN>:first-child{margin-left:auto}[data-nmal=centro] #nvN>:last-child{margin-right:auto}
+ [data-nmal=dir] #nvN{left:auto;right:0;border-right:0;border-left:1px solid var(--bd)}html[data-ver=nova][data-nmal=dir] .m3{padding-left:24px;padding-right:128px;margin-right:0;margin-left:auto}
  @media(max-height:720px){[data-nmenu=lado] #nvN button{height:54px}#nvN svg{width:23px;height:23px}}
 }
 /* Painel */
