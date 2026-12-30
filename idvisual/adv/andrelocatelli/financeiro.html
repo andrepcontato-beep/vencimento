@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612292334"><script src="shell-pal.js?v=202612292334"></script><script src="hscroll.js?v=202612292334" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="pt-BR"><head><link rel="stylesheet" href="shell-pal.css?v=202612292359"><script src="shell-pal.js?v=202612292359"></script><script src="hscroll.js?v=202612292359" defer></script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Financeiro · André Locatelli</title>
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e;--ok:#2e7d32;--on:#fff;--hdr:#1f1d16;--hdrtx:#e8e3d3;--tint:rgba(198,162,83,.14);--sh:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);--c-red:#b3261e;--c-redbg:#fdecea;--c-ok:#2e7d32;--c-okbg:#e8f4e5;--c-warn:#8a6b22;--c-warnbg:#f8efd2}
@@ -131,7 +131,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#222;color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:60}.toast.on{opacity:1}
 @media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g21,.g3{grid-template-columns:1fr}}
 @media(max-width:560px){.kpis{grid-template-columns:1fr}.g2{grid-template-columns:1fr}.mdl .g2{grid-template-columns:1fr 1fr}.mdl .g2>div{min-width:0}.mdl .g2 input,.mdl .g2 select{min-width:0;width:100%}.ph h1{font-size:22px}.ph .sub{display:block;margin:4px 0 0}.tb input[type=search]{margin-left:0;width:100%}}
-</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612292334"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612292334"></head>
+</style><script>if(/[?&]emb=1/.test(location.search))document.documentElement.classList.add("emb")</script><style>.emb header{display:none!important}.emb main{padding-top:6px}</style><script src="olho.js?v=202612292359"></script><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}</script><link rel="stylesheet" href="novo/toque.css?v=202612292359"></head>
 <body>
 <header>
  <img src="perfis/andrelocatelli/logo.png" alt="">
@@ -203,7 +203,7 @@ label{display:block;font-size:12px;color:var(--mut);margin:10px 0 3px;font-weigh
 </main>
 <div class="toast" id="toast" role="status"></div>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="cofre/cofre.js?v=202612292334"></script>
+<script src="cofre/cofre.js?v=202612292359"></script>
 <script>
 const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const brlK=v=>{v=Number(v||0);const a=Math.abs(v);if(a<1000)return brl(v);const k=a/1000,t=(k>=100?Math.round(k):Math.round(k*10)/10).toString().replace('.',',');return (v<0?'-':'')+'R$ '+t+' mil'};
@@ -438,9 +438,10 @@ function desPrv(){const h=hojeISO(),e=soma(FUT.filter(x=>x.fe)),q=soma(FUT.filte
 /* ---- lançamentos previstos: só entram nas contas quando você confirma ---- */
 /* ---- previsão: honorário combinado que ainda não tem data. Não é lançamento, não é "a receber" e não entra em nenhuma conta ---- */
 /* de onde vem o valor previsto, sem repetir o total que já está ao lado. Atrasados só aparecem quando o valor deles foi informado na ficha */
-const deOnde=x=>{const pc=p=>String(p).replace('.',',')+'%',b=x.pct>0.004&&x.hx&&x.hx.ben,a=x.pct>0.004&&x.hx&&x.hx.atr,o=[];
+const deOnde=x=>{const pc=p=>String(p).replace('.',',')+'%',b=x.pct>0.004&&x.hx&&x.hx.ben,a=x.pct>0.004&&x.hx&&x.hx.atr,q=x.pct>0.004&&x.hx&&x.hx.par,o=[];
   if(x.fixo>0.004){const c=x.tot-(x.hx?x.hx.v:0);o.push('valor fixo de '+brl(c)+(x.semIni?' em '+x.semIni+' parcelas':''))}
   if(b)o.push(pc(b.p)+' de '+(b.parc===1?'1 parcela':b.parc+' parcelas')+' do benefício ('+brl(b.v)+')');
+  if(q)o.push((q.n===1?'1 parcela':q.n+' parcelas')+' do benefício ('+brl(q.v)+')');
   if(a)o.push(a.v>a.q+0.004?'mínimo combinado sobre os atrasados ('+brl(a.v)+')':pc(a.p)+' dos atrasados ('+brl(a.v)+')');
   if(x.pago>0)o.push('já pagou '+brl(x.pago));return o.join(' · ')};
 function preCli(){const L=PRV.filter(x=>x.semData>0.004),S=PRV.filter(x=>x.sem.length),P=[...PRV.flatMap(x=>x.fut.map(y=>({...y,cid:x.cid,nome:x.nome}))),...FUT.filter(x=>x.longe).map(x=>({d:x.d,v:x.v,nome:x.titulo,sub:x.sub}))].sort((a,b)=>a.d.localeCompare(b.d)||a.nome.localeCompare(b.nome)),ms=[...new Set(P.map(x=>x.d.slice(0,7)))],n=k=>k+(k===1?' cliente':' clientes'),qt=l=>new Set(l.map(x=>x.cid)).size,sp=soma(P),sl=soma(L,x=>x.semData),kp=(t,v,s)=>'<div class="kpi"><span class="l">'+t+'</span><b>'+brlK(v)+'</b><small>'+s+'</small></div>';
@@ -453,7 +454,7 @@ function preCli(){const L=PRV.filter(x=>x.semData>0.004),S=PRV.filter(x=>x.sem.l
 /* mês a mês, daqui para a frente: o que está a receber, as próximas parcelas, a estimativa do benefício e os lançamentos dos dois tipos */
 let prevV='cli',prevS='';try{prevV=localStorage.getItem('fin.prv')==='mes'?'mes':'cli'}catch(e){}
 function preMes(){const h=hojeISO(),m0=h.slice(0,7),prox=(m,n)=>{const [y,k]=m.split('-').map(Number),d=new Date(y,k-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')},I=[],mm=d=>d<h?m0:d.slice(0,7);
-  if(amb!=='pf')QS.forEach(({cid,nome,q})=>{[...q.agora,...q.fut].forEach(x=>I.push({m:mm(x.d),d:x.d,v:x.v,e:1,cid,nome,sub:(x.n?'Parcela '+x.n+' de '+x.de:'Honorários')}));q.est.forEach(x=>I.push({m:x.m,d:'',v:x.v,e:1,cid,nome,sub:'Percentual do benefício, estimativa',est:1}))});
+  if(amb!=='pf')QS.forEach(({cid,nome,q})=>{[...q.agora,...q.fut].forEach(x=>I.push({m:mm(x.d),d:x.d,v:x.v,e:1,cid,nome,sub:(x.n?'Parcela '+x.n+' de '+x.de:'Honorários')}));q.est.forEach(x=>I.push({m:x.m,d:'',v:x.v,e:1,cid,nome,sub:(q.hx&&q.hx.par?'Benefício, estimativa':'Percentual do benefício, estimativa'),est:1}))});
   FUT.filter(x=>!x.ret&&!(x.fe&&x.cid&&amb!=='pf')).forEach(x=>I.push({m:mm(x.d),d:x.d,v:x.v,e:x.fe?1:0,cid:x.cid,nome:x.cid&&x.nome?x.nome:x.titulo,sub:x.cid&&x.nome?x.titulo:x.sub}));
   const ult=I.reduce((a,x)=>x.m>a?x.m:a,m0),ms=[];for(let i=0;i<36&&(i<6||prox(m0,i)<=ult);i++)ms.push(prox(m0,i));
   const V=ms.map(m=>{const g=I.filter(x=>x.m===m);return{m,g,e:soma(g.filter(x=>x.e)),s:soma(g.filter(x=>!x.e))}});if(!ms.includes(prevS))prevS=(V.find(x=>x.g.length)||V[0]).m;

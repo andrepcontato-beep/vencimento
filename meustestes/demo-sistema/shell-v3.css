@@ -326,3 +326,4 @@ button.nDx{position:absolute;right:-8px;top:-10px;width:36px;height:36px;padding
 .nSt{display:block;color:var(--mut);font-size:12.5px;margin-top:6px}.nRs{font-size:13.5px;margin-top:4px}
 details.nSep{margin:4px 0 10px}details.nSep>summary{cursor:pointer;color:var(--mut);font-size:13.5px;padding:8px 0}
 .nLido{border:1px solid var(--ouro);border-radius:12px;padding:12px 14px;margin-bottom:12px}.nLi{margin-top:8px;font-size:14px;overflow-wrap:anywhere}.nAv{color:color-mix(in srgb,#d9822b 72%,var(--ink,var(--tx,#333)));font-size:13px}
+.hol:has(.hpv){flex-wrap:wrap}#painel .hol .hpv input{width:130px;flex:none}.hol .hpv{display:inline-flex;align-items:center;gap:6px}.hol .hpv label{margin:0}.hol .hpv input{width:120px;min-width:0}.hol .hpv small{color:var(--mut)}
