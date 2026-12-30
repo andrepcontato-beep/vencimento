@@ -49,6 +49,8 @@ window.DEMO_SEED=async function(){
    {nome:'Cleonice Matos Barreto',cpf:'603.337.926-88',tel:'(62) 99351-8587',beneficios:['Reclamação trabalhista'],marcas:[],origem:'Captação',andamento:[{e:'Contrato assinado',t:ago(36)},{e:'Protocolado',t:ago(28)}],honorarios:{valor:3000,obs:'20% do valor recebido',pagamentos:[]},lembretes:[L('Audiência una',7)],docs:DOC(5),notas:'Empregada doméstica sem registro por 6 anos.'}
   ];
   /* data de cadastro = 1º andamento (senão todos nasceriam “criados hoje” e o bloco “Novos no mês” ficaria sem sentido) */
+  /* parcelado em Nx: parcelas com data a partir do 1º pagamento (é "a receber"). O resto fica sem data e aparece só na Previsão do Financeiro */
+  C.forEach(c=>{const h=c.honorarios||{},m=/parcelado em (\d)x/.exec(h.obs||'');if(m&&h.pagamentos&&h.pagamentos[0]){h.parcN=Number(m[1]);h.parcIni=h.pagamentos[0].d}});
   C.forEach(c=>{if(!c.criado){const ts=(c.andamento||[]).map(a=>+a.t||0).filter(Boolean);if(ts.length)c.criado=Math.min.apply(null,ts)}});
   for(const c of C){await COFRE.salvar(c,{semHistorico:true})}
   /* Meus casos (fictícios): um caso por benefício/demanda de cada cliente + casos antigos já encerrados, para o quadro, a lista e as análises terem o que mostrar */

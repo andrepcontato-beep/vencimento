@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>try{if(localStorage.getItem('ui.desk')==='1')document.querySelector('meta[name=viewport]').setAttribute('content','width=1280')}catch(e){}</script><link rel="stylesheet" href="shell-pal.css?v=202612291724"><script src="shell-pal.js?v=202612291724"></script><script src="olho.js?v=202612291724"></script>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script>try{if(localStorage.getItem('ui.desk')==='1')document.querySelector('meta[name=viewport]').setAttribute('content','width=1280')}catch(e){}</script><link rel="stylesheet" href="shell-pal.css?v=202612292212"><script src="shell-pal.js?v=202612292212"></script><script src="olho.js?v=202612292212"></script>
 <title>André Locatelli · Advocacia</title>
 <style>
 :root{--ouro:#C6A253;--ouro2:#8a6b22;--bg:#f3f1ec;--card:#fff;--tx:#222;--mut:#6b6b66;--bd:#ddd8cc;--up:#fffdf7;--okbg:#f4faf0;--sel:#fffbef;--warn:#fff3cd;--warnbd:#e6c55a;--red:#b3261e}
@@ -156,7 +156,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 .gh{display:flex;gap:6px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--bd);border-radius:0;cursor:pointer;color:var(--ouro2);font-weight:700;padding:8px 4px 5px;margin-top:6px}
 .gh.g1{text-transform:uppercase;letter-spacing:.05em;font-size:12px}.gh.g2{font-size:12px;padding-left:14px;color:var(--mut);margin-top:2px;border-bottom-style:dashed}
 .gh i{margin-left:auto;font-style:normal;background:var(--sel);color:var(--ouro2);border-radius:10px;padding:0 8px;font-size:11px}.gh .gs{width:12px;color:var(--mut)}
-</style><link rel="stylesheet" href="shell-v3.css?v=202612291724"><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}document.documentElement.dataset.cli='1'</script><link rel="stylesheet" href="novo/novo.css?v=202612291724"></head><script>try{if(/[?&]demo=1/.test(location.search)||sessionStorage.getItem("demo")==="1"){document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
+</style><link rel="stylesheet" href="shell-v3.css?v=202612292212"><script>try{document.documentElement.dataset.ver=localStorage.getItem('ui.versao')==='classica'?'classica':'nova'}catch(e){document.documentElement.dataset.ver='nova'}document.documentElement.dataset.cli='1'</script><link rel="stylesheet" href="novo/novo.css?v=202612292212"></head><script>try{if(/[?&]demo=1/.test(location.search)||sessionStorage.getItem("demo")==="1"){document.documentElement.classList.add("demo");if(sessionStorage.getItem("cofre.olho")===null)sessionStorage.setItem("cofre.olho","0")}}catch(e){}try{if(localStorage.getItem("test.alltabs"))document.documentElement.classList.add("alltabs")}catch(e){}</script>
 <body>
 
 <section id="login" hidden>
@@ -309,7 +309,7 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
  <div class="sepa"><b class="lb">Alterar senha mestra</b><label>Senha atual</label><input type="password" id="pa" autocomplete="current-password"><label>Nova senha (mínimo 8 caracteres)</label><input type="password" id="pn1" autocomplete="new-password"><label>Repita a nova senha</label><input type="password" id="pn2" autocomplete="new-password"><div class="linha" style="margin-top:8px"><button id="bSenhaM">Alterar senha</button></div><small style="color:var(--mut)">Sem a senha mestra não há como recuperar os dados.</small><div class="erro" id="erroCfg"></div></div>
  <div class="sepa"><b class="lb">Sincronizar (nuvem)</b><div class="linha"><button id="cfgSinc">☁ Sincronizar agora</button><button class="sec" id="cfgSincTela">Problemas de sincronização e arquivos…</button></div><label style="display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer"><input type="checkbox" id="auto"> Sincronizar automaticamente (ao salvar e ao abrir)</label><small style="color:var(--mut)" id="ult"></small></div>
  <div class="sepa"><b class="lb">Inteligência artificial (opcional)</b>
-  <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:6px"><input type="checkbox" id="iaOn" style="margin-top:3px"><span>Ativar a IA: completa os campos que o leitor automático não conseguir ler (RG/CNH, comprovante de endereço, certidão) e liga o <b>agente de IA</b> no Resumo de cada cliente.</span></label>
+  <label style="display:flex;gap:8px;align-items:flex-start;cursor:pointer;margin-top:6px"><input type="checkbox" id="iaOn" style="margin-top:3px"><span>Usar a IA na leitura dos documentos <b>neste aparelho</b>: ela lê junto com o leitor automático e um confere o outro. Só funciona com a permissão marcada em <b>Conectar sua IA</b>.</span></label>
   <label>Modelo</label><select id="iaModelo"><option value="">Padrão: agente = NVIDIA Nemotron 3 Ultra (gratuita) · leitura de documentos = Claude Sonnet 5.5</option><option value="anthropic/claude-sonnet-5.5">Claude Sonnet 5.5 — pago, mais barato (agente e leitura)</option><option value="anthropic/claude-fable-5.2">Claude Fable 5.2 — pago, mais forte e mais caro (agente e leitura)</option></select>
   <div class="linha" style="margin-top:8px"><button class="sec" id="iaTesta">Testar conexão com a IA</button><span id="iaRes" style="font-size:12px"></span></div>
   <small style="color:var(--mut);display:block;margin-top:6px">Leitura de documentos: só a imagem do documento em leitura é enviada, e só quando falta algum campo. Agente: vão a sua pergunta, as últimas mensagens e o contexto do caso — por padrão só serviço, andamentos e datas, sem nome, CPF ou endereço. Tudo passa pelo OpenRouter até o provedor do modelo, que pode guardar por um período (a Anthropic informa 30 dias). Avise o cliente no contrato. Exige a nuvem conectada (☁) e a função publicada no Supabase.</small></div>
@@ -330,24 +330,24 @@ html.demo #lgBox .lemL,html.demo #lemL{display:none!important}
 <script src="gerador/ocr/tesseract.min.js"></script>
 <script src="gerador/ocr/pdf.min.js"></script>
 <script>const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));</script>
-<script src="gerador/sexo.js?v=202612291724"></script>
-<script src="gerador/extrair.js?v=202612291724"></script>
-<script src="cofre/cofre.js?v=202612291724"></script>
-<script src="ui/logo.js?v=202612291724"></script>
-<script src="casos/casos.js?v=202612291724"></script>
-<script src="cofre/supabase-config.js?v=202612291724"></script>
-<script src="cofre/sync.js?v=202612291724"></script>
-<script src="ia/ia.js?v=202612291724"></script>
-<script src="ia/anexo.js?v=202612291724"></script>
-<script src="clientes/marcas.js?v=202612291724"></script>
+<script src="gerador/sexo.js?v=202612292212"></script>
+<script src="gerador/extrair.js?v=202612292212"></script>
+<script src="cofre/cofre.js?v=202612292212"></script>
+<script src="ui/logo.js?v=202612292212"></script>
+<script src="casos/casos.js?v=202612292212"></script>
+<script src="cofre/supabase-config.js?v=202612292212"></script>
+<script src="cofre/sync.js?v=202612292212"></script>
+<script src="ia/ia.js?v=202612292212"></script>
+<script src="ia/anexo.js?v=202612292212"></script>
+<script src="clientes/marcas.js?v=202612292212"></script>
 <script>window.SHELL=true</script>
-<script src="clientes/clientes.js?v=202612291724"></script>
-<script src="clientes/slide.js?v=202612291724"></script>
+<script src="clientes/clientes.js?v=202612292212"></script>
+<script src="clientes/slide.js?v=202612292212"></script>
 <div id="demoBar"><span>🧪 <b>DEMONSTRAÇÃO</b> — todos os dados são fictícios; nada é enviado a lugar nenhum.</span><button type="button" id="demoReset">Reiniciar demonstração</button></div>
 <script src="demo.js"></script>
-<script src="processos/nucleo.js?v=202612291724"></script>
-<script src="processos/leitor.js?v=202612291724"></script>
-<script src="shell.js?v=202612291724"></script>
-<script src="shell-v3.js?v=202612291724"></script>
-<script src="novo/novo.js?v=202612291724"></script>
+<script src="processos/nucleo.js?v=202612292212"></script>
+<script src="processos/leitor.js?v=202612292212"></script>
+<script src="shell.js?v=202612292212"></script>
+<script src="shell-v3.js?v=202612292212"></script>
+<script src="novo/novo.js?v=202612292212"></script>
 </body></html>

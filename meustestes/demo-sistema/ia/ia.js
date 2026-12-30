@@ -155,7 +155,7 @@ function monta(){
   $q('#iaGOn').onchange=e=>{ls('ia.chat',e.target.checked?'1':'0');if(window.iaMarca)try{iaMarca()}catch(x){}painel();if(typeof window.toast==='function')toast(e.target.checked?'IA padrão ligada':'IA padrão desligada')};
   $q('#iaCon').onclick=conecta;
   $q('#iaDcT').textContent=ANEXO.ACEITE.t;
-  $q('#iaDc').onchange=async e=>{const x=e.target,v=x.checked;x.disabled=true;try{await ANEXO.gravaAceite(v);if(typeof window.toast==='function')toast(v?'Pronto: já dá para anexar documentos no agente':'Anexos desligados no agente')}catch(er){msg('✖ Não consegui registrar: '+er.message,'erro')}x.disabled=false;docs()};
+  $q('#iaDc').onchange=async e=>{const x=e.target,v=x.checked;x.disabled=true;try{await ANEXO.gravaAceite(v);if(typeof window.toast==='function')toast(v?'Pronto: a IA já pode ler os documentos':'Leitura de documentos pela IA desligada')}catch(er){msg('✖ Não consegui registrar: '+er.message,'erro')}x.disabled=false;docs()};
   $q('#iaVolta').onclick=volta}
 
 /* aceite do envio de documentos: mostra se está marcado e desde quando */

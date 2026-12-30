@@ -1,8 +1,8 @@
 /* Anexos do Agente de IA: lê foto ou PDF NO APARELHO, tira os identificadores e entrega o texto em partes que cabem no servidor.
-   A imagem/PDF em si nunca sai daqui: só o texto, e só depois do aceite (um checkbox em Conectar sua IA, uma vez por escritório). */
+   No agente, a imagem/PDF em si não sai daqui (a leitura do cadastro, em gerador/extrair.js, envia a imagem à IA paga): só o texto, e só depois do aceite (um checkbox em Conectar sua IA, uma vez por escritório). */
 (function(){
 const MAX_PAG=15,MAX_OCR=8,PARTE=3700,TETO=14800;
-const ACEITE={v:1,t:'Permitir anexar documentos no agente. Estou ciente de que o texto deles é enviado à IA em uso. A IA gratuita é da NVIDIA, que registra o que recebe e pode usar para melhorar os produtos dela. Assumo a responsabilidade pelo que eu enviar e por ter autorização do cliente.'};
+const ACEITE={v:2,t:'Permitir que a IA leia os documentos que eu enviar. No cadastro e nos arquivos do cliente, a imagem inteira do documento (com nome, CPF e endereço) vai para a IA paga do sistema (Claude, da Anthropic, pelo OpenRouter). No agente, vai só o texto, sem nome nem CPF, para a IA em uso; a gratuita é da NVIDIA, que registra o que recebe e pode usar para melhorar os produtos dela. Assumo a responsabilidade pelo que eu enviar e por ter autorização do cliente.'};
 const demo=()=>!!(window.COFRE&&COFRE.demo),ehPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name);
 const arruma=t=>String(t).replace(/\r/g,'').replace(/[ \t\u00a0]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
 async function ocr(cv,diz){

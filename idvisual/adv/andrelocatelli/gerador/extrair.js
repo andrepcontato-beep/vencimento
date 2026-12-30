@@ -1,6 +1,6 @@
 /* Leitura dos documentos do cliente (OCR no navegador) e extração dos dados */
 /* ---------- extração ---------- */
-function limpa(t){return t.replace(/[|]/g,'I').replace(/\r/g,'')}
+function limpa(t){return t.replace(/[|]/g,'I').replace(/\r/g,'').replace(/(?<!\d)(\d{3}) ?\. ?(\d{3}) ?\. ?(\d{3}) ?- ?(\d{2})(?!\d)/g,'$1.$2.$3-$4')}   /* "529.982 .247-25" → CPF inteiro */
 function cpfOk(c){c=String(c).replace(/\D/g,'');if(c.length!==11||/^(\d)\1+$/.test(c))return false;const d=[...c].map(Number);
   const f=n=>{let s=0;for(let i=0;i<n;i++)s+=d[i]*(n+1-i);return (s*10)%11%10};return f(9)===d[9]&&f(10)===d[10]}
 function extrairId(t){
@@ -288,9 +288,9 @@ async function completaCidade(o,extrator){
     const r=await fetch('https://viacep.com.br/ws/'+o.cep.replace(/\D/g,'')+'/json/',{signal:c.signal});clearTimeout(t);
     const j=await r.json();if(j&&j.localidade&&j.uf)o.cid=j.localidade+'/'+j.uf;
   }catch(e){console.warn('viacep',e)}}
-function ler(files,st,extrator,mapa,box){(window.__uploads=window.__uploads||[]).push(...[...files].map(f=>({f,rot:{'#s1':'Identidade','#s2':'Comprovante de endereço','#s3':'Certidão de nascimento'}[st]||'Documento',salvo:false})));$(st).textContent='Na fila…';_fila=_fila.then(()=>lerUm(files,st,extrator,mapa,box));return _fila}   /* um documento por vez */
-async function lerUm(files,st,extrator,mapa,box){
-  const S=$(st);S.textContent='Preparando…';
+function ler(files,st,extrator,mapa,box){(window.__uploads=window.__uploads||[]).push(...[...files].map(f=>({f,rot:{'#s1':'Identidade','#s2':'Comprovante de endereço','#s3':'Certidão de nascimento'}[st]||'Documento',salvo:false})));$(st).textContent='Na fila…';const iaH=iaInicia(files,extrator);_fila=_fila.then(()=>lerUm(files,st,extrator,mapa,box,iaH));return _fila}   /* um documento por vez */
+async function lerUm(files,st,extrator,mapa,box,iaH){
+  const S=$(st),h=iaH||iaInicia(files,extrator);S.textContent='Preparando…';
   try{
     if(!window.Tesseract)throw new Error('motor de OCR não carregou — recarregue a página');
     const w=await getWorker(S);let txt='';
@@ -302,71 +302,150 @@ async function lerUm(files,st,extrator,mapa,box){
         let last=null;
         /* 1 passada (rápida); só repete com outro modo se ainda faltar algum campo */
         for(const psm of ['4','6']){
-          if(esperados.every(k=>o[k]))break;
+          if(esperados.every(k=>o[k])||(txt&&iaCobre(h,o,esperados)))break;
           await w.setParameters({tessedit_pageseg_mode:psm});S.textContent='Lendo…'+(psm==='6'?' (conferindo o que faltou)':'');
           const rr=(await w.recognize(cv)).data;last=rr;const t=rr.text;txt+='\n'+t;
           const x=extrator(t);for(const k in x)if(x[k]&&!o[k])o[k]=x[k];
         }
-        if(extrator.refina&&last&&esperados.some(k=>!o[k])){S.textContent='Lendo as caixas de data e sexo…';try{await extrator.refina(w,cv,last,o)}catch(e){console.warn('refina',e)}}
+        if(last&&!ocrCobre(o,esperados)&&h.r===undefined){S.textContent='🤖 A IA está conferindo…';await h.p}
+        if(extrator.refina&&last&&esperados.some(k=>!o[k])&&!iaCobre(h,o,esperados)){S.textContent='Lendo as caixas de data e sexo…';try{await extrator.refina(w,cv,last,o)}catch(e){console.warn('refina',e)}}
       }
     }
     window.__ocr=(window.__ocr||'')+txt;
     if(o._tipo==='id')(window.__uploads||[]).forEach(u=>{if(files.includes(u.f)&&u.rot==='Certidão de nascimento')u.rot='Documento do(a) beneficiário(a)'});
-    await completaComIA(files,extrator,o,esperados,t=>{S.textContent=t});
-    await completaCidade(o,extrator);
+    await juntaIA(h,o,esperados,t=>{S.textContent=t});
+    await completaCidade(o,extrator);suspeita(o,esperados);
     aplica(o,mapa);window.__o=o;(o._ia||[]).forEach(k=>{const el=$('#'+mapa[k]);if(el)el.title='Lido por IA — confira com o documento'});
     const ia=o._ia||[],achou=esperados.filter(k=>o[k]&&!ia.includes(k)),falta=esperados.filter(k=>!o[k]);
     S.innerHTML=((achou.length?`✔ Li: ${achou.map(k=>NOMES[k]).join(', ')}`+(o._padrao?' (padrão '+o._padrao+')':''):'')+(falta.length?`${achou.length?'<br>':''}⚠ <b>Não consegui ler:</b> ${falta.map(k=>NOMES[k]).join(', ')} — preencha na etapa 2`:'')+(achou.length?'<br><small>confira os campos em amarelo</small>':'')+iaNota(o,NOMES)).replace(/^<br>/,'');
     $(box).classList.add('ok');liberaSeguir();
   }catch(e){S.textContent='⚠ '+e.message;console.error(e)}
 }
-/* ---------- IA (opcional, desligada por padrão): completa o que o OCR não leu ---------- */
-const iaSync=()=>{try{return window.SYNC||(window.parent!==window?window.parent.SYNC:null)}catch(e){return null}};
-const iaLigada=()=>{try{return localStorage.getItem('ia.on')==='1'&&!(window.COFRE&&COFRE.demo)}catch(e){return false}};
+/* ---------- IA na leitura dos documentos ----------
+   A IA lê a imagem AO MESMO TEMPO que o leitor do aparelho (OCR); depois um confere o outro.
+   Só roda com o aceite de "Conectar sua IA" (vale para o escritório) e se não foi desligada neste aparelho (⚙ → ia.on='0'). */
+const deCima=k=>{try{return window[k]||(window.parent!==window?window.parent[k]:null)||null}catch(e){return window[k]||null}};
+const iaSync=()=>deCima('SYNC');
+const iaLigada=()=>{try{return localStorage.getItem('ia.on')!=='0'&&!(window.COFRE&&COFRE.demo)}catch(e){return false}};
 window.IA_LIGADA=iaLigada;
-const iaModelo=()=>{try{return localStorage.getItem('ia.modelo')||''}catch(e){return ''}};
+const iaPode=async()=>{const A=deCima('ANEXO'),S=iaSync();if(!iaLigada()||!A||!S||!S.chamarFuncao)return false;try{return await A.aceito()}catch(e){return false}};
+window.IA_LEITURA=iaPode;
+const iaModelo=()=>{try{const m=localStorage.getItem('ia.modelo')||'';return /:free$/.test(m)?'':m}catch(e){return ''}};   /* imagem com nome e CPF nunca vai para modelo gratuito */
+const MAXIMG=1700000;
+function paraJpeg(cv){let q=.88,u=cv.toDataURL('image/jpeg',q);while(u.length>MAXIMG&&q>.4){q-=.14;u=cv.toDataURL('image/jpeg',q)}
+  if(u.length>MAXIMG){const c=document.createElement('canvas');c.width=cv.width*.6|0;c.height=cv.height*.6|0;c.getContext('2d').drawImage(cv,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',.7)}return u}
 async function imagensParaIA(file){
-  let cvs;
-  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name))cvs=await paraImagens(file,1600);
-  else{const im=await carregaImg(file),w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,1600/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*k);cv.height=Math.round(h*k);
-    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(im,0,0,cv.width,cv.height);cvs=[cv]}
-  return cvs.map(c=>c.toDataURL('image/jpeg',.85))}
-const IA_VALIDA={cpf:v=>cpfOk(v),fcpf:v=>cpfOk(v),fnasc:v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v)),fsexo:v=>/^[FM]$/.test(v),cep:v=>/^\d{5}-\d{3}$/.test(v)};
-/* só chama a IA se faltar campo (ou o CPF lido não fechar o dígito verificador); só preenche o que o OCR não leu */
-async function completaComIA(files,extrator,o,keys,status){
-  const tipo=extrator===extrairId?'ident':extrator===extrairEnd?'end':extrator===extrairBenef?'benef':'';
-  const SY=iaSync();if(!tipo||!iaLigada()||!SY||!SY.chamarFuncao)return;
-  const ruim=k=>!o[k]||((k==='cpf'||k==='fcpf')&&!cpfOk(o[k]));
-  if(!keys.some(ruim))return;
-  try{
-    status&&status('🤖 Conferindo com IA o que faltou…');
-    let imgs=[];for(const f of files){imgs.push(...await imagensParaIA(f));if(imgs.length>=3)break}
-    imgs=imgs.slice(0,3);if(!imgs.length)return;
-    const r=await SY.chamarFuncao('ler-documento',{tipo,imagens:imgs,modelo:iaModelo()||undefined}),d=(r&&r.dados)||{},us=[];
-    for(const k of keys){const v=d[k];if(typeof v!=='string'||!v||!ruim(k))continue;if(IA_VALIDA[k]&&!IA_VALIDA[k](v))continue;o[k]=v;us.push(k)}
-    if(us.length)o._ia=us;
-  }catch(e){o._iaErro=e.message||String(e);console.warn('IA',e)}}
-const iaNota=(o,NOMES)=>(o._ia&&o._ia.length?'<br>🤖 <b>Preenchido por IA — confira com o documento:</b> '+o._ia.map(k=>NOMES[k]||k).join(', '):'')+(o._iaErro?'<br><small>IA indisponível: '+String(o._iaErro).replace(/[<>&]/g,'')+'</small>':'');
-window.OCR_IA_NOTA=iaNota;window.OCR_IA_COMPLETA=completaComIA;
+  const lado=2000,novo=(w,h)=>{const c=document.createElement('canvas');c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);return c};
+  if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){   /* em cores e sem tratamento: a IA lê melhor assim */
+    pdfjsLib.GlobalWorkerOptions.workerSrc=window.PDF_WORKER?window.PDF_WORKER():'gerador/ocr/pdf.worker.min.js';
+    const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise,out=[];
+    for(let i=1;i<=Math.min(pdf.numPages,3);i++){const pg=await pdf.getPage(i),v=pg.getViewport({scale:1}),vp=pg.getViewport({scale:Math.min(3,lado/Math.max(v.width,v.height))}),c=novo(vp.width,vp.height);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(paraJpeg(c))}
+    try{pdf.destroy()}catch(e){}return out}
+  const im=await carregaImg(file),w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,lado/Math.max(w,h)),c=novo(w*k,h*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return [paraJpeg(c)]}
+
+const semAcento=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim(),soDig=s=>String(s||'').replace(/\D/g,'');
+/* nome que não pode ser nome: barra, número, minúscula no meio de maiúsculas, letra solta */
+const nomeRuim=n=>{n=String(n||'').trim();return !n||n.split(/\s+/).length<2||/[^A-Za-zÀ-ÖØ-öø-ÿ'’.\- ]/.test(n)||/[A-ZÀ-Ý]{2}[a-zà-ÿ]|[A-ZÀ-Ý][a-zà-ÿ]+[A-ZÀ-Ý]{2}/.test(n)||n.split(/\s+/).some(p=>p.length===1&&!/^[eyEYÉé]$/.test(p))};
+window.NOME_RUIM=nomeRuim;
+const DATA_OK=v=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(new Date(v));
+const IA_VALIDA={cpf:v=>cpfOk(v),fcpf:v=>cpfOk(v),nome:v=>!nomeRuim(v),fnome:v=>!nomeRuim(v),fnasc:DATA_OK,nasc:DATA_OK,fsexo:v=>/^[FM]$/.test(v),sexo:v=>/^[FM]$/.test(v),cep:v=>/^\d{5}-\d{3}$/.test(v),rg:v=>soDig(v).length>=4,cid:v=>/^[^\/]{2,}\/[A-Z]{2}$/i.test(v)};
+const vale=(k,v)=>typeof v==='string'&&!!v.trim()&&(!IA_VALIDA[k]||IA_VALIDA[k](v));
+const IGUAL={nome:(a,b)=>semAcento(a)===semAcento(b),cpf:(a,b)=>soDig(a)===soDig(b),cep:(a,b)=>soDig(a)===soDig(b),rg:(a,b)=>soDig(a)===soDig(b),cid:(a,b)=>semAcento(a)===semAcento(b)};
+IGUAL.fnome=IGUAL.nome;IGUAL.fcpf=IGUAL.cpf;
+/* junta as duas leituras. _conf: as duas deram igual · _ia: só a IA leu (ou a do aparelho era inválida) · _duv: discordaram → {campo: o que o aparelho leu} */
+function confere(o,d,keys){
+  const conf=[],ia=[],duv={};
+  for(const k of keys){const a=o[k],b=d&&d[k];if(!vale(k,b)){if(a&&!vale(k,a)&&d)duv[k]='';continue}
+    if(!a||!vale(k,a)){o[k]=b;ia.push(k);continue}
+    if(k==='end'){o[k]=b;ia.push(k);continue}   /* endereço: a escrita sempre varia; fica a da IA, que não traz pedaços da empresa */
+    if((IGUAL[k]||((x,y)=>x===y))(a,b)){if(k==='nome'||k==='fnome'||(k==='rg'&&b.length>a.length))o[k]=b;conf.push(k)}
+    else{duv[k]=a;o[k]=b}}
+  if(conf.length)o._conf=conf;if(ia.length)o._ia=ia;if(Object.keys(duv).length)o._duv=duv;return o}
+window.OCR_CONFERE=confere;
+/* sem a IA, um nome impossível (barra, número, minúscula no meio) também vira aviso */
+const suspeita=(o,keys)=>{for(const k of ['nome','fnome'])if(keys.includes(k)&&o[k]&&nomeRuim(o[k]))(o._duv=o._duv||{})[k]=(o._duv&&o._duv[k])||'';return o};
+
+const tipoIA=x=>x===extrairId?'ident':x===extrairEnd?'end':x===extrairBenef||x===extrairCert?'benef':'';
+/* começa a leitura da IA na hora do envio (não espera a fila do leitor do aparelho). Sempre resolve: {d} · {erro} · null (desligada) */
+async function iaLe(files,tipo){
+  if(!tipo||!await iaPode())return null;let t;
+  try{const imgs=[];for(const f of files){imgs.push(...await imagensParaIA(f));if(imgs.length>=3)break}
+    if(!imgs.length)return null;
+    const r=await Promise.race([iaSync().chamarFuncao('ler-documento',{tipo,imagens:imgs.slice(0,3),modelo:iaModelo()||undefined}),new Promise((_,er)=>{t=setTimeout(()=>er(new Error('demorou demais para responder')),35000)})]);
+    return{d:(r&&r.dados)||{}}
+  }catch(e){console.warn('IA',e);return{erro:e.message||String(e)}}finally{clearTimeout(t)}}
+const iaInicia=(files,ext)=>{const p=iaLe([...files],tipoIA(ext)),h={p,r:undefined};p.then(r=>{h.r=r});return h};
+window.OCR_IA_INICIA=(files,ext)=>iaInicia(files,OCR_EXTRATORES[ext]);
+/* a IA já respondeu tudo que faltava? então dispensa as releituras demoradas */
+const iaCobre=(h,o,keys)=>!!(h&&h.r&&h.r.d&&keys.every(k=>vale(k,o[k])||vale(k,h.r.d[k])));
+const ocrCobre=(o,keys)=>keys.every(k=>o[k]);
+async function juntaIA(h,o,keys,status){if(!h)return o;if(h.r===undefined)status&&status('🤖 A IA está conferindo…');const r=await h.p;if(!r)return o;if(r.erro){o._iaErro=r.erro;return o}return confere(o,r.d,keys)}
+
+const escN=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iaNota=(o,NOMES)=>{const n=L=>L.map(k=>NOMES[k]||k).join(', '),d=Object.entries(o._duv||{});
+  return (o._conf?'<br>✔✔ <b>Conferido pela IA:</b> '+n(o._conf):'')+(o._ia?'<br>🤖 Lido pela IA: '+n(o._ia):'')+
+    d.map(([k,v])=>'<br>⚠ <b>Confira '+escN(NOMES[k]||k)+':</b> '+(v?'ficou “'+escN(o[k])+'”, mas o leitor do aparelho leu “'+escN(v)+'”':'a leitura não ficou segura')).join('')+
+    (o._iaErro?'<br><small>IA indisponível agora: '+escN(o._iaErro)+'. Usei só o leitor do aparelho.</small>':'')};
+window.OCR_IA_NOTA=iaNota;
+
 /* leitura sem tela do gerador (usada pela página Clientes): devolve só os dados lidos */
-async function ocrLer(files,extrator,keys,status){
-  const S={set textContent(v){status&&status(v)},set innerHTML(v){}},w=await getWorker(S),o={};
-  for(const f of files){
-    const imgs=await paraImagens(f,extrator.maxLado);
-    for(const cv of imgs){
-      let last=null;
-      for(const psm of ['4','6']){
-        if(keys.every(k=>o[k]))break;
-        await w.setParameters({tessedit_pageseg_mode:psm});status&&status('Lendo…'+(psm==='6'?' (conferindo o que faltou)':''));
-        const rr=(await w.recognize(cv)).data;last=rr;const x=extrator(rr.text);for(const k in x)if(x[k]&&!o[k])o[k]=x[k];
+async function ocrLer(files,extrator,keys,status,h){
+  if(h===undefined)h=iaInicia(files,extrator);
+  const o={};let falhou=null;
+  try{
+    const S={set textContent(v){status&&status(v)},set innerHTML(v){}},w=await getWorker(S);let passes=0;
+    for(const f of files){
+      if(passes&&iaCobre(h,o,keys))break;
+      const imgs=await paraImagens(f,extrator.maxLado);
+      for(const cv of imgs){
+        let last=null;
+        for(const psm of ['4','6']){
+          if(ocrCobre(o,keys)||(passes&&iaCobre(h,o,keys)))break;
+          await w.setParameters({tessedit_pageseg_mode:psm});status&&status('Lendo…'+(psm==='6'?' (conferindo o que faltou)':''));
+          const rr=(await w.recognize(cv)).data;passes++;last=rr;const x=extrator(rr.text);for(const k in x)if(x[k]&&!o[k])o[k]=x[k];
+        }
+        if(h&&last&&!ocrCobre(o,keys)&&h.r===undefined){status&&status('🤖 A IA está conferindo…');await h.p}   /* esperar a IA é mais rápido que reler em pedaços */
+        if(extrator.refina&&last&&!ocrCobre(o,keys)&&!iaCobre(h,o,keys)){status&&status('Lendo as caixas de data e sexo…');try{await extrator.refina(w,cv,last,o)}catch(e){console.warn('refina',e)}}
       }
-      if(extrator.refina&&last&&keys.some(k=>!o[k])){status&&status('Lendo as caixas de data e sexo…');try{await extrator.refina(w,cv,last,o)}catch(e){console.warn('refina',e)}}
     }
-  }
-  await completaComIA(files,extrator,o,keys,status);
+  }catch(e){falhou=e;console.warn('ocr',e)}
+  await juntaIA(h,o,keys,status);
+  if(falhou&&!keys.some(k=>o[k]))throw falhou;
   await completaCidade(o,extrator);
-  return o;
+  return suspeita(o,keys);
 }
+
+/* ---------- envio de tudo de uma vez: descobre o que é cada documento e lê ---------- */
+const TITULO={ident:'Identidade',end:'Comprovante de endereço',benef:'Certidão de nascimento',outro:'Outro'};
+function tipoPeloTexto(t){
+  if(ehCertTxt(t))return'benef';
+  if(/HABILITA[ÇC]|CARTEIRA\s+DE\s+IDENTIDADE|C[ÉE]DULA\s+DE\s+IDENTIDADE|REGISTRO\s+GERAL|NOME\s+E\s+SOBRENOME|PERSONAL\s+NUMBER/i.test(t)&&!/PETI[ÇC][ÃA]O|PROCURA[ÇC][ÃA]O|LAUDO|CONTRATO/i.test(t))return'ident';
+  if(PADROES.some(p=>p.detecta(t))||/\bCEP\b/i.test(t)&&/FATURA|kWh|CONSUMO|VENCIMENTO|CONTA\s+DE|2[ªa]\s*VIA/i.test(t))return'end';
+  return'outro'}
+const EXT={ident:()=>extrairId,end:()=>extrairEnd,benef:()=>extrairBenef},CAMPOS={ident:['nome','cpf','rg'],end:['end','cep','cid'],benef:['fnome','fcpf','fnasc','fsexo']};
+let _semAuto=false;   /* servidor ainda sem o tipo "auto": lê em duas etapas */
+async function lerAuto(f,status,filaOcr){
+  const auto=iaInicia([f],null);auto.p=(_semAuto?Promise.resolve(null):iaLe([f],'auto')).then(r=>{if(r&&/tipo de documento/i.test(r.erro||'')){_semAuto=true;r=null}auto.r=r;return r});
+  let txt='',erro=null;
+  /* leitor do aparelho: uma passada só, para conferir */
+  const ocr=filaOcr(async()=>{if(auto.r&&auto.r.d&&auto.r.d.tipo==='outro')return;
+    try{const S={set textContent(v){status(v)},set innerHTML(v){}},w=await getWorker(S),im=(await paraImagens(f)).slice(0,2);await w.setParameters({tessedit_pageseg_mode:'4'});for(const cv of im){txt+='\n'+(await w.recognize(cv)).data.text;if(/\S{4}/.test(txt)&&auto.r&&auto.r.d&&auto.r.d.tipo==='outro')break}}catch(e){erro=e}});
+  const a=await auto.p,ad=a&&a.d;
+  if(ad&&ad.tipo==='outro')return{tipo:'outro',titulo:ad.titulo||'Outro',resumo:ad.resumo||'',o:{},keys:[]};
+  await ocr;
+  if(!ad&&erro&&!txt.trim())throw erro;
+  const tipo=ad&&CAMPOS[ad.tipo]?ad.tipo:tipoPeloTexto(txt);
+  if(tipo==='outro')return{tipo,titulo:'Outro',resumo:'',o:{},keys:[]};
+  const keys=CAMPOS[tipo],ex=EXT[tipo]();let o={};const x=ex(txt);for(const k of keys)if(x[k])o[k]=x[k];
+  let d=ad;if(ad&&tipo==='benef')d={...ad,fnome:ad.nome,fcpf:ad.cpf,fnasc:ad.nasc,fsexo:ad.sexo};
+  if(d){confere(o,d,keys);await completaCidade(o,ex)}
+  else if(!ocrCobre(o,keys)||await iaPode()){const h=iaInicia([f],ex);const y=await filaOcr(()=>ocrLer([f],ex,keys,status,h));o={...o,...y}}
+  if(a&&a.erro&&!o._iaErro)o._iaErro=a.erro;
+  suspeita(o,keys);
+  const extra={};if(ad&&tipo==='ident')for(const k of ['nasc','sexo'])if(vale(k,ad[k]))extra[k]=ad[k];
+  if(tipo==='ident'&&!extra.nasc){const n=nascDoc(txt);if(n)extra.nasc=n}
+  return{tipo,titulo:(ad&&ad.titulo)||(tipo==='benef'&&!ehCertTxt(txt)?'Documento do(a) beneficiário(a)':TITULO[tipo]),resumo:(ad&&ad.resumo)||'',o,extra,keys}}
+window.OCR_AUTO=lerAuto;window.OCR_CAMPOS=CAMPOS;
 window.OCR_LER=ocrLer;window.OCR_EXTRATORES={ident:extrairId,end:extrairEnd,cert:extrairBenef};
 if($('#f1')){
 $('#f1').onchange=e=>ler([...e.target.files],'#s1',extrairId,{nome:'nome',cpf:'cpf',rg:'rg'},'#u1');

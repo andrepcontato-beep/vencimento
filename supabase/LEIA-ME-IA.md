@@ -2,7 +2,7 @@
 
 Uma única função (`ler-documento`) atende dois recursos:
 
-1. **Leitura de documentos:** o site lê RG/CNH, comprovante de endereço e certidão primeiro com o **leitor local (OCR, grátis)**. Só quando falta algum campo — ou o CPF lido não fecha o dígito verificador — ele chama a IA.
+1. **Leitura de documentos:** a IA lê a imagem **junto** com o leitor do aparelho (OCR) e um confere o outro; onde discordam, o site pergunta. Só roda com a permissão marcada em **Conectar sua IA**. No envio de tudo de uma vez (`tipo: "auto"`), ela também diz o que é cada documento.
 2. **Agente de IA no Resumo de cada cliente:** um chat para tirar dúvidas sobre o caso. A conversa fica salva, criptografada, no registro do cliente (`sys-chat-…`), sincroniza com a nuvem e entra no backup. "Apagar cliente definitivamente" apaga a conversa junto.
 
 A chave do OpenRouter **fica só no Supabase** (segredo). Ela nunca vai para o repositório, que é público, nem para o navegador.
@@ -50,7 +50,7 @@ supabase functions deploy ler-documento
 ## 4. Ligar no site
 
 1. Entre no site e conecte a nuvem (☁).
-2. ⚙ → **Inteligência artificial** → marque a caixa (vem **desligada**) e escolha o modelo. Ela liga os dois recursos.
+2. **Conectar sua IA** → marque a permissão de leitura de documentos. Em ⚙ → **Inteligência artificial** dá para desligar só neste aparelho e escolher o modelo.
 3. Clique em **Testar conexão com a IA**. Deve aparecer "✔ Conectado" e a chave como configurada.
 4. Envie um documento fictício no *Novo cliente*. Campos preenchidos por IA aparecem marcados — **sempre confira com o documento**.
 5. Abra um cliente → aba **Resumo** → **Agente de IA** e faça uma pergunta.
@@ -66,7 +66,7 @@ A opção é por aparelho (fica no navegador). Na demonstração ela fica indisp
 
 ## Privacidade (LGPD)
 
-- A imagem do documento (e, no agente, a sua pergunta e o contexto do caso) sai do seu navegador → função no Supabase → OpenRouter → provedor do modelo. Ela só é enviada quando algum campo faltou.
+- A imagem do documento (e, no agente, a sua pergunta e o contexto do caso) sai do seu navegador → função no Supabase → OpenRouter → provedor do modelo. Com a permissão marcada, toda imagem enviada no cadastro ou nos arquivos do cliente vai para a IA paga (nunca para modelo gratuito).
 - A Anthropic informa reter as entradas por até 30 dias; o Fable 5.2 não tem retenção zero. Considere avisar o cliente no contrato de honorários (tratamento de dados por serviço de IA).
 - A função só devolve os campos pedidos, descarta CPF com dígito inválido, datas impossíveis e texto com marcação.
 - O texto lido do documento é tratado como dado, nunca como instrução.

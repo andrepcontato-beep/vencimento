@@ -72,7 +72,7 @@ function ligaNuvem(){ligaOlho();
   COFRE.aoMudar=()=>{if(autoSync())SYNC.agendar()};
   /* o que foi gravado numa tela interna (Financeiro, casos…) ou em outra aba também sobe para a nuvem e aparece aqui na hora */
   let tFora;COFRE.ouvirFora(t=>{if(t==='nuvem'&&window.LOGOX)LOGOX.doCofre();if(t==='mudou'&&autoSync()&&!document.hidden)SYNC.agendar();
-    clearTimeout(tFora);tFora=setTimeout(async()=>{if(!COFRE.aberto())return;clientes=await COFRE.listar();const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()},200)});
+    clearTimeout(tFora);tFora=setTimeout(async()=>{if(!COFRE.aberto())return;clientes=await lerCli();const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()},200)});
   SYNC.aoMudarEstado(async(tipo,x)=>{
     if(tipo==='inicio')statusNuvem('Sincronizando…');
     else if(tipo==='prog')statusNuvem('Sincronizando… '+x);
@@ -87,7 +87,7 @@ function ligaNuvem(){ligaOlho();
         console.warn('Arquivos que a nuvem recusou:',F,L);if(!window.__avF){window.__avF=1;toast('A nuvem recusou '+F.length+' arquivo(s): '+(L[0]||'')+'. O restante foi sincronizado. Clique no aviso vermelho para ver a lista.')}}
       else statusNuvem('☁ Sincronizado às '+hhmm(Date.now())+(x&&(x.subiu||x.baixou)?` (↑${x.subiu} ↓${x.baixou})`:'')+(x&&x.locais&&x.locais.length?' · '+x.locais.length+' arquivo(s) só neste aparelho':''),'',x&&x.locais&&x.locais.length?'Arquivos que você mandou manter só neste aparelho não estão na nuvem. Veja em ⚙ → Problemas de sincronização e arquivos.':'');
       if(x&&x.baixou&&window.LOGOX)LOGOX.doCofre();
-      if(x&&x.baixou){clientes=await COFRE.listar();try{if(window.NUCLEO)await NUCLEO.recarrega()}catch(e){}const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()}
+      if(x&&x.baixou){clientes=await lerCli();try{if(window.NUCLEO)await NUCLEO.recarrega()}catch(e){}const a=document.activeElement;lista();if(!a||!/INPUT|TEXTAREA|SELECT/.test(a.tagName))painel()}
     }});
   /* clicar no aviso vermelho abre a tela de sincronização (resolver erros e arquivos que não sobem) */
   {const e=$('#stNuvem');if(e){e.style.cursor='pointer';e.onclick=()=>{if(/^⚠/.test(e.textContent)&&window.abreSinc)window.abreSinc()}}}
@@ -99,7 +99,7 @@ function ligaNuvem(){ligaOlho();
 }
 async function entra(){
   $('#trava').hidden=true;$('#barraCofre').hidden=false;$('#app').hidden=false;ligaNuvem();if(window.LOGOX)LOGOX.doCofre();
-  clientes=await COFRE.listar();
+  clientes=await lerCli();
   for(const c of clientes){if(!c.repr&&(c.fnome||c.fcpf)){   /* cadastros antigos: passa o cadastro para o nome do(a) representado(a) */
     const r={};['nome','cpf','rg','tel','nac','ec','prof','sexo','end','cep','cid'].forEach(k=>{if(c[k])r[k]=c[k];delete c[k]});
     Object.assign(c,{repr:true,rep:r,nome:c.fnome||'',cpf:c.fcpf||'',nasc:c.fnasc||'',sexo:c.fsexo||'',cond:c.fcond||'menor'});['fnome','fcpf','fnasc','fsexo','fcond'].forEach(k=>delete c[k]);await COFRE.salvar(c,{semHistorico:true})}}
@@ -107,7 +107,7 @@ async function entra(){
   /* juntada de documento não é andamento: tira dos andamentos já gravados (fica no histórico de alterações) */
   for(const c of clientes){if((c.andamento||[]).some(x=>ehJuntada(x.e))){c.andamento=c.andamento.filter(x=>!ehJuntada(x.e));await COFRE.salvar(c)}}
   for(const c of clientes){let mud=false;(c.andamento||[]).forEach(x=>{const pd=padronizaAnd(x.e);if(pd.mapped&&pd.e!==x.e){x.e=pd.e;mud=true}});if(mud)await COFRE.salvar(c,{semHistorico:true})}
-  clientes=await COFRE.listar();
+  clientes=await lerCli();
   const q=new URLSearchParams(location.search).get('id');
   sel=q&&clientes.find(c=>c.id===q)?q:null;
   lista();painel();notificaDpp();popupDpp();
@@ -196,11 +196,11 @@ const estLemb=l=>l.ok?'sim':l.nao?'nao':'';
 /* resposta do lembrete: 'sim' (feito) · 'nao' (ainda não) · '' (volta a perguntar) */
 async function lembResp(id,est){const x=achaLemb(id);if(!x)return null;const c=clientes.find(z=>z.id===x.c.id),l=c&&(c.lembretes||[]).find(z=>z.id===id);if(!l)return null;
   if(est==='sim'){l.ok=true;l.feitoEm=Date.now();delete l.nao}else if(est==='nao'){l.ok=false;delete l.feitoEm;l.nao=Date.now()}else{l.ok=false;delete l.feitoEm;delete l.nao}
-  await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();try{calendario()}catch(e){}avSync();return c}
+  await COFRE.salvar(c,{semHistorico:true});clientes=await lerCli();try{calendario()}catch(e){}avSync();return c}
 const agendaFeita=id=>lembResp(id,'sim');
 async function dppResp(id,est){const c=clientes.find(x=>x.id===id);if(!c)return null;
   if(est==='sim'){c.dppVisto=c.dpp;c.dppVistoEm=Date.now();delete c.dppNao}else if(est==='nao'){delete c.dppVisto;delete c.dppVistoEm;c.dppNao=c.dpp}else{delete c.dppVisto;delete c.dppVistoEm;delete c.dppNao}
-  await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();try{calendario()}catch(e){}avSync();return c}
+  await COFRE.salvar(c,{semHistorico:true});clientes=await lerCli();try{calendario()}catch(e){}avSync();return c}
 /* controle (Sim) (Não): depois de responder vira um botão colorido (verde = feito); clicar nele desfaz e volta a perguntar */
 const RSP_F="-apple-system,BlinkMacSystemFont,'SF Pro Text','Helvetica Neue',Arial,sans-serif";
 const RSP_B="display:inline-flex;align-items:center;gap:6px;border:0;border-radius:14px;font:600 13px "+RSP_F+";padding:7px 12px;cursor:pointer;";
@@ -242,14 +242,10 @@ function procParados(){
   const N=window.NUCLEO;if(!N||!N.D)return[];
   const ab=new Set(N.D.prazos.filter(p=>p.status==='a aprovar'||p.status==='aprovado').map(p=>p.cnj)),au=new Set(procAgenda().filter(x=>x.k==='aud'&&x.cnj).map(x=>x.cnj));
   return Object.values(N.D.procs).filter(p=>p.status==='assumido'&&p.ultimaPub&&!ab.has(p.cnj)&&!au.has(p.cnj)).map(p=>({p,d:-diasAte(String(p.ultimaPub).slice(0,10))})).filter(x=>x.d>30).sort((a,b)=>b.d-a.d)}
-/* inadimplentes = honorários combinados em aberto e sem pagamento há mais de 30 dias (êxito/percentual não entram) — usado no widget e no resumo do topo */
+/* inadimplentes = parcela com data vencida há mais de 30 dias. Combinado sem data é previsão: ninguém deve o que não tem vencimento */
 function inadimplentes(V){
-  const ult=c=>{const P=pagosDe(c.honorarios),d=P.map(x=>x.d).filter(Boolean).sort().pop();return d||isoDe(((c.andamento||[])[0]||{}).t||c.criado||Date.now())};
-  const pago=c=>pagosDe(c.honorarios).reduce((a,x)=>a+(Number(x.v)||0),0);
-  /* com parcelas datadas, só conta a parcela vencida há mais de 30 dias */
-  const venc=c=>{const p=parcelasDe(c);return p.length&&p[0].d?p.filter(x=>x.falta>0&&-diasAte(x.d)>30).reduce((a,x)=>a+x.falta,0):null};
-  const ina=V.filter(c=>{const H=c.honorarios||{},vp=venc(c);if(vp!==null)return vp>0.004;return (Number(H.valor)||0)-pago(c)>0.004&&!/[êe]xito|%/i.test(H.obs||'')&&-diasAte(ult(c))>30});
-  return{ina,tot:ina.reduce((a,c)=>{const vp=venc(c);return a+(vp!==null?vp:Math.max(0,(Number(c.honorarios.valor)||0)-pago(c)))},0)}}
+  const venc=c=>parcelasDe(c).filter(x=>x.d&&x.falta>0&&-diasAte(x.d)>30).reduce((a,x)=>a+x.falta,0),ina=V.filter(c=>venc(c)>0.004);
+  return{ina,tot:ina.reduce((a,c)=>a+venc(c),0)}}
 const procTxt=x=>esc(x.t)+(x.cnj?' — '+esc(x.cnj):'')+(x.cli?' · '+esc(x.cli):'');
 /* Resumo do topo do Painel: lista só o que importa, do mais urgente ao menos, com nome e data (sem zeros); cada item é clicável.
    Publicações do DJEN, prazos (3 dias) e honorários só entram se o widget correspondente NÃO estiver no painel; prazo vencido/hoje/amanhã e compromissos de hoje ficam sempre. */
@@ -322,7 +318,7 @@ function kpisRender(){
       set('kEncN',enc.length);set('kEncL','Encerrados');set('kEncS',tx==null?'nenhum encerrado ainda':tx+'% com êxito ou acordo');
       const pp=C.prosp();set('kProN',pp.length);set('kProL','Prospecção');set('kProS',pp.length?'ainda sem contrato':'nenhum em prospecção')}
     else{['kCasN','kEncN','kProN'].forEach(i=>set(i,'–'))}
-    /* inadimplentes = honorários combinados em aberto e sem pagamento há mais de 30 dias (êxito/percentual não entram) */
+    /* inadimplentes = parcela com data vencida há mais de 30 dias */
     const {ina,tot}=inadimplentes(V);
     set('kInaN',ina.length);set('kInaL','Honorários em aberto');set('kInaS',ina.length?brl2(tot)+' a receber':'nenhum atrasado',ina.length>0);
     /* prazos urgentes = data fatal em até 2 dias (inclui vencidos) */
@@ -342,9 +338,9 @@ async function homeRender(){
   const V=visiveis(),hj=isoD(new Date()),mes=hj.slice(0,7),nm=c=>esc(c.nome||'(sem nome)');
   const at=c=>{const a=atualDe(c);return !a||!FINAIS.includes(a.e)};
   const ativos=V.filter(at),aguard=V.filter(c=>{const a=atualDe(c);return a&&a.e==='Aguardando docs do cliente'});
-  let rec=0,aberto=0;V.forEach(c=>{const P=pagosDe(c.honorarios);P.forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0});aberto+=Math.max(0,honTotal(c)-P.reduce((a,x)=>a+(Number(x.v)||0),0))});
+  let rec=0,aberto=0,prevT=0;V.forEach(c=>{const P=pagosDe(c.honorarios);P.forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0});const q=aReceber(c);aberto+=q.conf;prevT+=q.prev});
   try{(await COFRE.avulsos()).forEach(x=>{if((x.d||'').startsWith(mes))rec+=Number(x.v)||0})}catch(e){}
-  $('#hKpis').innerHTML=`<div class="card kpi"><b>${ativos.length}</b><span>casos ativos</span></div><div class="card kpi warn"><b>${aguard.length}</b><span>aguardando documentos</span></div><div class="card kpi ok"><b>${brl(rec)}</b><span>recebido neste mês</span></div><div class="card kpi red" id="kAberto" style="cursor:pointer" title="Clique para ver por cliente e a projeção por mês"><b>${brl(aberto)}</b><span>TOTAL a receber (honorários) · ver projeção ›</span></div>`;
+  $('#hKpis').innerHTML=`<div class="card kpi"><b>${ativos.length}</b><span>casos ativos</span></div><div class="card kpi warn"><b>${aguard.length}</b><span>aguardando documentos</span></div><div class="card kpi ok"><b>${brl(rec)}</b><span>recebido neste mês</span></div><div class="card kpi red" id="kAberto" style="cursor:pointer" title="Clique para ver por cliente e a projeção por mês"><b>${brl(aberto)}</b><span>a receber, com data marcada${prevT>0.004?` · previsão sem data: ${brl(prevT)}`:''} ›</span></div>`;
   $('#kAberto').onclick=()=>abreReceber(V);
   const ag=[];dppLista().filter(c=>c.dpp===hj).forEach(c=>ag.push({c,t:'Parto previsto hoje',cor:'d-r'}));lembAtivos().filter(x=>!x.l.ok&&x.l.d===hj).forEach(x=>ag.push({c:x.c,t:x.l.t,cor:'d-w'}));
   lembAtivos().filter(x=>!x.l.ok&&x.l.d&&x.l.d<hj).forEach(x=>ag.push({c:x.c,t:x.l.t+' (atrasado)',cor:'d-r'}));
@@ -540,6 +536,17 @@ const atrDe=c=>{const H=c.honorarios||{};if(!H.atrOn)return null;const p=pctNum(
 const honExtra=c=>{const b=benDe(c),a=atrDe(c),ben=b&&b.conta?b:null,atr=a&&a.conta?a:null;return ben||atr?{v:Math.round(((ben?ben.v:0)+(atr?atr.v:0))*100)/100,ben,atr}:null};
 const honTotal=c=>{const x=honExtra(c);return (Number((c.honorarios||{}).valor)||0)+(x?x.v:0)};
 
+/* entradas com data marcada em Financeiro → Lançamentos, por cliente: n = parte do combinado · x = marcadas a partir da Previsão */
+let PVK={};
+const poePV=l=>{PVK={};(l||[]).forEach(x=>{if(x.t==='e'&&x.cid&&x.d){const k=PVK[x.cid]=PVK[x.cid]||{n:0,x:0};k[x.pv?'x':'n']+=Number(x.v)||0}})};
+async function lerCli(){try{poePV((await COFRE.previstos()).itens)}catch(e){}return COFRE.listar()}
+/* só é "a receber" o que tem data (parcela com data ou lançamento marcado). Combinado sem data é previsão: fica fora de "a receber" e das contas */
+const aReceber=c=>{const H=c.honorarios||{},pago=pagosDe(H).reduce((a,x)=>a+(Number(x.v)||0),0),val=Number(H.valor)||0,hx=honExtra(c),falta=Math.max(0,honTotal(c)-pago),k=PVK[c.id]||{n:0,x:0},r2=v=>Math.round(v*100)/100;
+  const pcs=parcelasDe(c),pc=pcs.length&&pcs[0].d?pcs.filter(x=>x.falta>0):[],parc=pc.reduce((a,x)=>a+x.falta,0),marc=k.n+k.x+(H.pagamentos||[]).filter(x=>!caiu(x)).reduce((a,x)=>a+(Number(x.v)||0),0);
+  const conf=r2(Math.min(falta,Math.max(parc,marc-k.x)+k.x)),prev=r2(falta-conf),fixo=r2(Math.min(prev,Math.max(0,val-Math.min(pago,val)-conf))),b=benDe(c),a=atrDe(c),sem=[];
+  if(b&&!b.conta)sem.push(pcT(b.p)+' do benefício');if(a&&!a.conta)sem.push(pcT(a.p)+' dos atrasados'+(a.min?', mínimo de '+brl(a.min):''));
+  return{falta:r2(falta),conf,prev,fixo,pct:r2(prev-fixo),lanc:r2(marc),pc,sem,hx,semIni:pcs.length&&!pcs[0].d?pcs.length:0}};
+
 /* valor combinado dividido em parcelas mensais; os pagamentos quitam da primeira para a última; a última leva os centavos da divisão */
 const parcelasDe=c=>{const H=c.honorarios||{},n=Math.min(120,Math.floor(Number(H.parcN)||0)),val=Number(H.valor)||0;if(n<2||!(val>0))return[];
   const cent=Math.round(val*100),um=Math.floor(cent/n),m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(H.parcIni||'');let pg=Math.round(pagosDe(H).reduce((a,x)=>a+(Number(x.v)||0),0)*100);
@@ -555,11 +562,12 @@ const projecaoCli=c=>{
   if(hx&&hx.atr)semData+=Math.max(0,Math.round((hx.atr.v-abate)*100)/100);
   return{c,val,pago,hx,semData,meses,falta:semData+extraFalta}};
 function abreReceber(V){
-  const L=V.map(projecaoCli).filter(x=>x.falta>0.004).sort((a,b)=>b.falta-a.falta);
+  const L=V.map(projecaoCli).filter(x=>x.falta>0.004).sort((a,b)=>b.falta-a.falta),cf=V.reduce((a,c)=>a+aReceber(c).conf,0);
   const tot=L.reduce((a,x)=>a+x.falta,0),M={};let sd=0;L.forEach(x=>{sd+=x.semData;for(const k in x.meses)M[k]=(M[k]||0)+x.meses[k]});
   const ks=Object.keys(M).sort(),mn=k=>{const [y,m]=k.split('-');return new Date(+y,+m-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})};
   const m=document.createElement('div');m.className='hmod';m.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto';
-  m.innerHTML=`<div class="card" style="max-width:760px;width:100%;background:var(--card,#fff)"><div style="display:flex;gap:10px;align-items:center"><h2 style="flex:1;margin:0">Honorários a receber — total ${brl(tot)}</h2><button id="rcFecha">Fechar ✕</button></div>
+  m.innerHTML=`<div class="card" style="max-width:760px;width:100%;background:var(--card,#fff)"><div style="display:flex;gap:10px;align-items:center"><h2 style="flex:1;margin:0">Honorários combinados que faltam</h2><button id="rcFecha">Fechar ✕</button></div>
+   <p style="margin:8px 0 0"><b>${brl(cf)}</b> a receber, com data marcada · <b>${brl(Math.max(0,tot-cf))}</b> de previsão, ainda sem data</p>
    <div class="tabs" style="margin-top:10px"><button class="tab on" data-rc="cli">Por cliente</button><button class="tab" data-rc="mes">Projeção por mês</button></div>
    <div data-rcp="cli">${L.length?`<table class="ent" style="width:100%"><tr><th>Cliente</th><th class="v">Combinado</th><th class="v">Percentual</th><th class="v">Pago</th><th class="v">Falta</th></tr>${L.map(x=>`<tr><td class="sens" style="text-transform:uppercase">${esc(x.c.nome||'(sem nome)')}</td><td class="v sens">${brl(x.val)}</td><td class="v sens">${x.hx?brl(x.hx.v):'—'}</td><td class="v sens">${brl(x.pago)}</td><td class="v sens"><b>${brl(x.falta)}</b></td></tr>`).join('')}<tr><td colspan="4"><b>Total</b></td><td class="v sens"><b>${brl(tot)}</b></td></tr></table>`:'<div class="vazio">Nada a receber.</div>'}</div>
    <div data-rcp="mes" hidden><table class="ent" style="width:100%"><tr><th>Mês</th><th class="v">Previsto</th></tr>${ks.map(k=>`<tr><td>${mn(k)}</td><td class="v sens">${brl(M[k])}</td></tr>`).join('')}${sd>0.004?`<tr><td>Sem data prevista (valor fixo sem parcelas e atrasados)</td><td class="v sens">${brl(sd)}</td></tr>`:''}<tr><td><b>Total</b></td><td class="v sens"><b>${brl(tot)}</b></td></tr></table>
@@ -622,7 +630,7 @@ async function painel(){
   const resHon=c=>{const Hn=c.honorarios||{},pago=pagosDe(Hn).reduce((a,x)=>a+(Number(x.v)||0),0),fu=[...(Hn.pagamentos||[]).filter(x=>!caiu(x)),...PVc].sort((a,b)=>a.d.localeCompare(b.d)),hx=honExtra(c),tot=honTotal(c),falta=tot-pago,pcs=parcelasDe(c);const B=benDe(c),X=atrDe(c),mesN=t=>new Date(t).toLocaleDateString('pt-BR',{month:'long',year:'numeric'}),nota=[];
     if(B)nota.push(!B.parc?'<b>% do benefício:</b> informe quantas parcelas do benefício entram na conta.':`<b>${pcT(B.p)} do benefício:</b> ${B.parc} × ${brl(B.base)} = ${brl(B.base*B.parc)}; ${pcT(B.p)} disso = <b>${brl(B.v)}</b>. ${B.dig?'Base: o valor mensal digitado.':'Base: salário mínimo de '+mesN(B.ref)+'.'}${B.dig&&B.dig<B.sm?` <span class="hal">O valor digitado é menor que o salário mínimo (${brl(B.sm)}).</span> <button type="button" class="hlk nolock" data-usasm>Usar o salário mínimo</button>`:''}${B.conta?'':' Entra na conta quando o andamento tiver Protocolado, Aguardando parto ou Guia paga.'}`);
     if(X)nota.push(X.conta?`<b>${pcT(X.p)} dos atrasados:</b> ${pcT(X.p)} de ${brl(X.val)} = ${brl(X.q)}${X.q<X.min?`; vale o mínimo de <b>${brl(X.min)}</b>`:''}.`:`<b>${pcT(X.p)} dos atrasados</b>${X.min?', mínimo de '+brl(X.min):''}: entra na conta quando você informar o valor dos atrasados.`);
-    return `<div class="hsm"><span>Valor fixo: <b>${brl(Hn.valor)}</b></span>${hx&&hx.ben?`<span>+ Benefício: <b>${brl(hx.ben.v)}</b></span>`:''}${hx&&hx.atr?`<span>+ Atrasados: <b>${brl(hx.atr.v)}</b></span>`:''}${hx?`<span>Total: <b>${brl(tot)}</b></span>`:''}<span>Pago: <b>${brl(pago)}</b></span><span style="color:${tot&&falta<=0?'#2e7d32':'var(--ouro2)'}">${tot?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span>${fu.map(x=>`<span class="arec">A receber em ${brDia(x.d)}: <b>${brl(x.v)}</b></span>`).join('')}</div>${nota.map(t=>`<div class="hnt">${t}</div>`).join('')}${pcs.length?`<div class="hpc">${pcs.map(x=>`<div class="${x.falta<=0?'ok':x.d&&diasAte(x.d)<0?'at':''}"><span>${x.n}ª parcela${x.d?' · '+brDia(x.d):''}</span><b>${brl(x.v)}</b><small${x.falta<=0||x.falta<x.v||(x.d&&diasAte(x.d)<0)?'':' class="arec"'}>${x.falta<=0?'paga':x.falta<x.v?'falta '+brl(x.falta):x.d&&diasAte(x.d)<0?'atrasada':'a receber'}</small></div>`).join('')}</div>`:''}`};
+    return `<div class="hsm"><span>Valor fixo: <b>${brl(Hn.valor)}</b></span>${hx&&hx.ben?`<span>+ Benefício: <b>${brl(hx.ben.v)}</b></span>`:''}${hx&&hx.atr?`<span>+ Atrasados: <b>${brl(hx.atr.v)}</b></span>`:''}${hx?`<span>Total: <b>${brl(tot)}</b></span>`:''}<span>Pago: <b>${brl(pago)}</b></span><span style="color:${tot&&falta<=0?'#2e7d32':'var(--ouro2)'}">${tot?(falta<=0?'<b>Quitado</b>'+(falta<0?' (pago a mais: '+brl(-falta)+')':''):'Falta: <b>'+brl(falta)+'</b>'):''}</span>${aReceber(c).prev>0.004?`<span title="Fica em Financeiro, na aba Previsão, até ter data">Sem data, só previsão: <b>${brl(aReceber(c).prev)}</b></span>`:''}${fu.map(x=>`<span class="arec">A receber em ${brDia(x.d)}: <b>${brl(x.v)}</b></span>`).join('')}</div>${nota.map(t=>`<div class="hnt">${t}</div>`).join('')}${pcs.length?`<div class="hpc">${pcs.map(x=>`<div class="${x.falta<=0?'ok':x.d&&diasAte(x.d)<0?'at':''}"><span>${x.n}ª parcela${x.d?' · '+brDia(x.d):''}</span><b>${brl(x.v)}</b><small${x.falta<=0||x.falta<x.v||(x.d&&diasAte(x.d)<0)?'':' class="arec"'}>${x.falta<=0?'paga':x.falta<x.v?'falta '+brl(x.falta):x.d&&diasAte(x.d)<0?'atrasada':'a receber'}</small></div>`).join('')}</div>`:''}`};
   const sumHon=resHon(c),bOn=benLig(c),nBR=v=>Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2});
   if(hnAberta!==c.id)hnAberta=null;const hnAb=hnAberta===c.id;
   /* Informações contratuais: cada campo mostra "do contrato" (veio do contrato gerado) ou "a preencher", e continua editável */
@@ -727,7 +735,7 @@ async function painel(){
    <div class="card" id="cGerar"><h2>Gerar documentos</h2>
     <div class="linha"><select id="selDoc" style="flex:1;min-width:220px">${docs.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button id="bGerar">Abrir no gerador →</button></div>
     <div class="rod" style="margin:8px 0 0">Os dados do cliente entram preenchidos; você só escolhe a data.</div></div>
-  <div class="card"><h2>Arquivos <span class="esp"></span><label class="btn mini" style="margin:0;cursor:pointer">+ Adicionar<input type="file" id="fAdd" multiple hidden></label></h2>
+  <div class="card"><div id="cLido"></div><h2>Arquivos <span class="esp"></span><label class="btn mini" style="margin:0;cursor:pointer">+ Adicionar<input type="file" id="fAdd" multiple hidden></label></h2>
     ${arqs.length?arqs.map(a=>`<div class="arq">${icone(a.nome)}<div class="t"><b>${esc(a.nome)}</b><span>${a.origem?`<span class="tag">${esc(a.origem)}</span>`:''}${fmtData(a.data)} · ${fmtTam(a.tamanho)}</span></div>${/\.(pdf|jpe?g|png|webp|gif)$/i.test(a.nome)?`<button class="sec mini" data-ver="${a.id}">Ver</button>`:''}<button class="sec mini" data-baixar="${a.id}">Baixar</button><button class="perigo mini" data-del="${a.id}">Excluir</button></div>`).join(''):'<div class="vazio">Nenhum arquivo guardado.</div>'}
   </div></div></div>
 
@@ -765,33 +773,33 @@ async function painel(){
   const abreAba=k=>{const b=P.querySelector(`[data-aba="${k}"]`);if(b)b.click()};
   $('#fNome').onclick=()=>{dadosAb=!dadosAb;$('#pDados').hidden=!dadosAb};$('#fNome').onkeydown=e=>{if(e.key==='Enter')$('#fNome').click()};
   P.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{dados();const k=b.dataset.edit;ed.has(k)?ed.delete(k):ed.add(k);if(k==='serv')srvAberto=ed.has('serv');painel()});
-  $('#bSalvar').onclick=async()=>{const hv=$('#honVal');if(hv&&hv.value.trim()&&!(numBR(hv.value)>=0))return toast('Valor inválido nos honorários');dados();await COFRE.salvar(c);clientes=await COFRE.listar();ed.clear();mod=false;lista();painel();toast('Cliente salvo')};
-  $('#bDescarta').onclick=async()=>{ed.clear();mod=false;clientes=await COFRE.listar();painel();toast('Alterações descartadas')};
+  $('#bSalvar').onclick=async()=>{const hv=$('#honVal');if(hv&&hv.value.trim()&&!(numBR(hv.value)>=0))return toast('Valor inválido nos honorários');dados();await COFRE.salvar(c);clientes=await lerCli();ed.clear();mod=false;lista();painel();toast('Cliente salvo')};
+  $('#bDescarta').onclick=async()=>{ed.clear();mod=false;clientes=await lerCli();painel();toast('Alterações descartadas')};
   $('#bGovTop').onclick=()=>{const b=$('#bGovAbre');if(b)b.click()};
   $('#bContrTop').onclick=()=>{abreAba('documentos');const s=$('#selDoc');if(s){const i=[...s.options].findIndex(o=>/contrato/i.test(o.text));if(i>=0)s.selectedIndex=i;s.focus()}};
   const ckr=$('#ckRep');if(ckr)ckr.onchange=()=>{dados();c.repr=ckr.checked;if(c.repr){c.rep=c.rep||{};c.cond=c.cond||'menor'}ed.add('dados');mod=true;painel()};
   P.querySelectorAll('[data-smat]').forEach(b=>b.onclick=()=>{matSel=b.dataset.smat;P.querySelectorAll('[data-smat]').forEach(x=>x.classList.toggle('on',x===b));$('#selBen').innerHTML=opcoesSrv(matSel);$('#outroBen').hidden=true;$('#outroBen').value=''});
   $('#selBen').onchange=e=>{$('#outroBen').hidden=e.target.value!=='__outro';if(!$('#outroBen').hidden)$('#outroBen').focus()};
-  $('#bMais').onclick=async()=>{let v=$('#selBen').value;if(v==='__outro')v=$('#outroBen').value.trim();if(!v)return toast('Escolha o serviço');dados();c.beneficios=c.beneficios||[];if(c.beneficios.includes(v))return toast('Já está na lista');c.beneficios.push(v);(c.bmat=c.bmat||{})[v]=matSel;await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()};
-  const mkSalva=async f=>{dados();c.marcas=c.marcas||[];f();await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()};
+  $('#bMais').onclick=async()=>{let v=$('#selBen').value;if(v==='__outro')v=$('#outroBen').value.trim();if(!v)return toast('Escolha o serviço');dados();c.beneficios=c.beneficios||[];if(c.beneficios.includes(v))return toast('Já está na lista');c.beneficios.push(v);(c.bmat=c.bmat||{})[v]=matSel;await COFRE.salvar(c);clientes=await lerCli();lista();painel()};
+  const mkSalva=async f=>{dados();c.marcas=c.marcas||[];f();await COFRE.salvar(c);clientes=await lerCli();lista();painel()};
   if($('#bMkAbre')){$('#bMkAbre').onclick=e=>{e.stopPropagation();$('#mkMenu').hidden=!$('#mkMenu').hidden};document.addEventListener('click',()=>{const m=$('#mkMenu');if(m)m.hidden=true},{once:true});
     P.querySelectorAll('[data-marcaadd]').forEach(b=>b.onclick=()=>mkSalva(()=>{if(!c.marcas.includes(b.dataset.marcaadd))c.marcas.push(b.dataset.marcaadd)}))}
   P.querySelectorAll('[data-marcax]').forEach(b=>b.onclick=()=>mkSalva(()=>{c.marcas=c.marcas.filter(x=>x!==b.dataset.marcax)}));
-  P.querySelectorAll('[data-menos]').forEach(b=>b.onclick=async()=>{dados();const rm=c.beneficios.splice(+b.dataset.menos,1)[0];if(c.bmat)delete c.bmat[rm];await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()});
-  const salvaHon=async(f)=>{dados();c.honorarios=c.honorarios||{};f(c.honorarios);await COFRE.salvar(c);clientes=await COFRE.listar();painel()};
+  P.querySelectorAll('[data-menos]').forEach(b=>b.onclick=async()=>{dados();const rm=c.beneficios.splice(+b.dataset.menos,1)[0];if(c.bmat)delete c.bmat[rm];await COFRE.salvar(c);clientes=await lerCli();lista();painel()});
+  const salvaHon=async(f)=>{dados();c.honorarios=c.honorarios||{};f(c.honorarios);await COFRE.salvar(c);clientes=await lerCli();painel()};
   {const bp=$('#bPuxaCt');if(bp)bp.onclick=()=>{const t=COFRE.deContrato(c.contrato);if(!t)return;salvaHon(h=>{const D=h.doContrato=h.doContrato||{};if(t.valor>0&&!(Number(h.valor)>0)){h.valor=t.valor;D.valor=t.valor}if(t.obs&&!String(h.obs||'').trim()){h.obs=t.obs;D.obs=t.obs}});toast('Puxado do contrato')}}
   $('#bPagMais').onclick=()=>{const v=numBR($('#pagVal').value);if(!(v>0))return toast('Informe o valor pago');const d=$('#pagData').value||hoje(),o=$('#pagObs').value.trim();salvaHon(h=>{(h.pagamentos=h.pagamentos||[]).push({id:COFRE.uid(),v,d,o})});toast(d>hoje()?'Lançado como a receber em '+brDia(d):'Pagamento registrado')};
   P.querySelectorAll('[data-pagx]').forEach(b=>b.onclick=()=>{if(!confirm('Remover este pagamento?'))return;salvaHon(h=>{h.pagamentos.splice(+b.dataset.pagx,1)})});
-  const addAnd=async(n,txt)=>{const pd=padronizaAnd(n);if(!pd.e)return toast('Escreva o andamento ou escolha a etapa');if(ehJuntada(n)||ehJuntada(txt))return toast('Juntada de documento não entra como andamento');dados();const it={e:pd.e,t:Date.now()};if(txt&&semAc(txt)!==semAc(pd.e))it.x=txt;(c.andamento=c.andamento||[]).push(it);await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel();toast(pd.mapped&&semAc(n)!==semAc(pd.e)?'Padronizado como: '+pd.e:'Andamento: '+pd.e)};
+  const addAnd=async(n,txt)=>{const pd=padronizaAnd(n);if(!pd.e)return toast('Escreva o andamento ou escolha a etapa');if(ehJuntada(n)||ehJuntada(txt))return toast('Juntada de documento não entra como andamento');dados();const it={e:pd.e,t:Date.now()};if(txt&&semAc(txt)!==semAc(pd.e))it.x=txt;(c.andamento=c.andamento||[]).push(it);await COFRE.salvar(c);clientes=await lerCli();lista();painel();toast(pd.mapped&&semAc(n)!==semAc(pd.e)?'Padronizado como: '+pd.e:'Andamento: '+pd.e)};
   $('#detAnd').ontoggle=e=>{andAberto=e.target.open};
   P.querySelectorAll('[data-andadd]').forEach(b=>b.onclick=()=>addAnd(b.dataset.andadd));
   const sug=()=>{const v=$('#outroAnd').value,pd=padronizaAnd(v);$('#andSug').innerHTML=!v.trim()?'A etapa padronizada é sugerida conforme o texto.':pd.mapped?`Etapa sugerida: <b style="color:var(--tx)">${esc(pd.e)}</b>`:'Sem etapa correspondente — será registrado como digitado (ou escolha a etapa abaixo).'};
   $('#outroAnd').oninput=sug;
   const regAnd=()=>{const t=$('#outroAnd').value.trim(),et=$('#andEtapa').value;addAnd(et||t,t)};
   $('#bOutroAnd').onclick=regAnd;$('#outroAnd').onkeydown=e=>{if(e.key==='Enter')regAnd()};
-  P.querySelectorAll('[data-andx]').forEach(b=>b.onclick=async()=>{dados();c.andamento.splice(+b.dataset.andx,1);await COFRE.salvar(c);clientes=await COFRE.listar();lista();painel()});
+  P.querySelectorAll('[data-andx]').forEach(b=>b.onclick=async()=>{dados();c.andamento.splice(+b.dataset.andx,1);await COFRE.salvar(c);clientes=await lerCli();lista();painel()});
   $('#bGovAbre').onclick=()=>{const cpf=String(c.cpf).replace(/\D/g,'');if(document.documentElement.dataset.locGovbr==='1'&&c.govSenha){window.postMessage({loc:'govbr-entrar',cpf,senha:c.govSenha,alvo:'inss'},location.origin);toast('Abrindo o Meu INSS e preenchendo…')}else{window.open('https://meu.inss.gov.br/','_blank','noopener');copia(cpf,'CPF (cole no login; a senha está no botão Copiar)')}};
-  const salvaCl=async()=>{await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel()};
+  const salvaCl=async()=>{await COFRE.salvar(c,{semHistorico:true});clientes=await lerCli();lista();painel()};
   $('#bTlAdd').onclick=async()=>{const t=$('#tlTxt').value.trim();if(!t)return toast('Escreva a anotação');dados();const dN=$('#tlData').value||hoje();(c.tlNotas=c.tlNotas||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),t,d:dN,...(dN>hoje()?{ag:1}:{})});await salvaCl()};
   $('#tlTxt').onkeydown=e=>{if(e.key==='Enter')$('#bTlAdd').click()};
   P.querySelectorAll('[data-tlx]').forEach(b=>b.onclick=async()=>{dados();c.tlNotas=(c.tlNotas||[]).filter(n=>n.id!==b.dataset.tlx);await salvaCl()});
@@ -836,26 +844,50 @@ async function painel(){
       }};
     bEnv.onclick=envia;tx.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();envia()}};
    }}
-  $('#bLemAdd').onclick=async()=>{const t=$('#lemTxt').value.trim(),d=$('#lemData').value;if(!t)return toast('Escreva o lembrete');if(!d)return toast('Escolha a data');dados();(c.lembretes=c.lembretes||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,d});await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel();toast('Lembrete agendado')};
+  $('#bLemAdd').onclick=async()=>{const t=$('#lemTxt').value.trim(),d=$('#lemData').value;if(!t)return toast('Escreva o lembrete');if(!d)return toast('Escolha a data');dados();(c.lembretes=c.lembretes||[]).push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t,d});await COFRE.salvar(c,{semHistorico:true});clientes=await lerCli();lista();painel();toast('Lembrete agendado')};
   $('#lemTxt').onkeydown=e=>{if(e.key==='Enter')$('#bLemAdd').click()};
   ligaResp(P,(c2,est,box)=>{lista();if(box&&box.dataset.rre)painel();toast(est==='sim'?'Marcado como feito':est==='nao'?'Marcado: ainda não':'Desfeito')},dados);
-  P.querySelectorAll('[data-lemx]').forEach(b=>b.onclick=async()=>{if(!confirm('Remover este lembrete?'))return;dados();c.lembretes=(c.lembretes||[]).filter(z=>z.id!==b.dataset.lemx);await COFRE.salvar(c,{semHistorico:true});clientes=await COFRE.listar();lista();painel()});
+  P.querySelectorAll('[data-lemx]').forEach(b=>b.onclick=async()=>{if(!confirm('Remover este lembrete?'))return;dados();c.lembretes=(c.lembretes||[]).filter(z=>z.id!==b.dataset.lemx);await COFRE.salvar(c,{semHistorico:true});clientes=await lerCli();lista();painel()});
   $('#bCopLogin').onclick=()=>copia(String(c.cpf).replace(/\D/g,''),'Login');
   if($('#bVer'))$('#bVer').onclick=()=>{mostraSenha=!mostraSenha;painel()};
   if($('#bCopSenha'))$('#bCopSenha').onclick=()=>copia(c.govSenha,'Senha');
-  $('#bSenha').onclick=async()=>{const v=$('#novaSenha').value;if(!v)return toast('Digite a senha primeiro');dados();c.govSenha=v;await COFRE.salvar(c);clientes=await COFRE.listar();mostraSenha=false;painel();toast('Senha guardada')};
-  if($('#bApagaSenha'))$('#bApagaSenha').onclick=async()=>{if(!confirm('Apagar a senha do gov.br deste cliente?'))return;dados();delete c.govSenha;await COFRE.salvar(c);clientes=await COFRE.listar();painel();toast('Senha apagada')};
-  $('#fAdd').onchange=async e=>{for(const f of e.target.files)await COFRE.addArquivo(c.id,{nome:f.name,tipo:f.type,origem:'Adicionado',blob:f});painel();toast('Arquivo(s) guardado(s)')};
+  $('#bSenha').onclick=async()=>{const v=$('#novaSenha').value;if(!v)return toast('Digite a senha primeiro');dados();c.govSenha=v;await COFRE.salvar(c);clientes=await lerCli();mostraSenha=false;painel();toast('Senha guardada')};
+  if($('#bApagaSenha'))$('#bApagaSenha').onclick=async()=>{if(!confirm('Apagar a senha do gov.br deste cliente?'))return;dados();delete c.govSenha;await COFRE.salvar(c);clientes=await lerCli();painel();toast('Senha apagada')};
+  $('#fAdd').onchange=async e=>{const fs=[...e.target.files];for(const f of fs)await COFRE.addArquivo(c.id,{nome:f.name,tipo:f.type,origem:'Adicionado',blob:f});painel();toast('Arquivo(s) guardado(s)');leArquivos(c.id,fs)};
+  desLido(c);
   P.querySelectorAll('[data-baixar]').forEach(b=>b.onclick=async()=>{const a=arqs.find(x=>x.id===b.dataset.baixar),bl=await COFRE.lerArquivo(a.id),u=document.createElement('a');u.href=URL.createObjectURL(bl);u.download=a.nome;document.body.appendChild(u);u.click();setTimeout(()=>{URL.revokeObjectURL(u.href);u.remove()},4000)});
   P.querySelectorAll('[data-ver]').forEach(b=>b.onclick=async()=>{const a=arqs.find(x=>x.id===b.dataset.ver);let bl=await COFRE.lerArquivo(a.id);const pdf=/\.pdf$/i.test(a.nome);bl=new Blob([bl],{type:pdf?'application/pdf':(bl.type&&bl.type.startsWith('image/')?bl.type:'image/'+(a.nome.split('.').pop().toLowerCase().replace('jpg','jpeg')))});const url=URL.createObjectURL(bl),m=document.createElement('div');m.style.cssText='position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.75);display:flex;flex-direction:column;padding:12px;gap:8px';m.innerHTML=`<div style="display:flex;gap:10px;align-items:center;color:#fff"><b style="flex:1;overflow-wrap:anywhere">${esc(a.nome)}</b><button id="mFecha">Fechar ✕</button></div>`+(pdf?`<iframe src="${url}" style="flex:1;border:0;background:#fff;border-radius:6px"></iframe>`:`<div style="flex:1;overflow:auto;text-align:center"><img src="${url}" style="max-width:100%;border-radius:6px"></div>`);document.body.appendChild(m);const f=()=>{m.remove();URL.revokeObjectURL(url)};m.querySelector('#mFecha').onclick=f;m.onclick=e=>{if(e.target===m)f()}});
   P.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(!confirm('Excluir este arquivo? Ele fica registrado no histórico e pode ser restaurado.'))return;await COFRE.arquivoParaLixeira(b.dataset.del);histAberto=true;painel()});
   $('#detHist').ontoggle=e=>{histAberto=e.target.open};
-  P.querySelectorAll('[data-rest]').forEach(b=>b.onclick=async()=>{if(!confirm('Restaurar? O cadastro volta ao estado de antes dessa alteração, desfazendo também o que foi alterado depois dela. A restauração fica registrada no histórico, então dá para desfazer.'))return;try{const r=await COFRE.restaurar(b.dataset.rest);clientes=await COFRE.listar();histAberto=true;lista();painel();toast(r==='arquivo'?'Arquivo restaurado':'Versão restaurada')}catch(e){alert(e.message)}});
-  if($('#bApagaCli'))$('#bApagaCli').onclick=async()=>{if(!confirm('APAGAR DEFINITIVAMENTE '+(c.nome||'este cliente')+'?\n\nOs dados, os arquivos e o histórico dele serão destruídos, aqui e na nuvem. Isso NÃO pode ser desfeito.'))return;await COFRE.apagarDefinitivo(c.id);clientes=await COFRE.listar();sel=null;if(!clientes.some(x=>x.excluido))verExcl=false;lista();painel();toast('Cliente apagado definitivamente')};
-  if($('#bRestCli'))$('#bRestCli').onclick=async()=>{delete c.excluido;await COFRE.salvar(c);clientes=await COFRE.listar();verExcl=false;lista();painel();toast('Cliente restaurado')};
+  P.querySelectorAll('[data-rest]').forEach(b=>b.onclick=async()=>{if(!confirm('Restaurar? O cadastro volta ao estado de antes dessa alteração, desfazendo também o que foi alterado depois dela. A restauração fica registrada no histórico, então dá para desfazer.'))return;try{const r=await COFRE.restaurar(b.dataset.rest);clientes=await lerCli();histAberto=true;lista();painel();toast(r==='arquivo'?'Arquivo restaurado':'Versão restaurada')}catch(e){alert(e.message)}});
+  if($('#bApagaCli'))$('#bApagaCli').onclick=async()=>{if(!confirm('APAGAR DEFINITIVAMENTE '+(c.nome||'este cliente')+'?\n\nOs dados, os arquivos e o histórico dele serão destruídos, aqui e na nuvem. Isso NÃO pode ser desfeito.'))return;await COFRE.apagarDefinitivo(c.id);clientes=await lerCli();sel=null;if(!clientes.some(x=>x.excluido))verExcl=false;lista();painel();toast('Cliente apagado definitivamente')};
+  if($('#bRestCli'))$('#bRestCli').onclick=async()=>{delete c.excluido;await COFRE.salvar(c);clientes=await lerCli();verExcl=false;lista();painel();toast('Cliente restaurado')};
   $('#bGerar').onclick=()=>{dados();try{sessionStorage.setItem('prefill',JSON.stringify(paraGerador(c)))}catch(e){}const u='gerador.html?doc='+$('#selDoc').value+'&cliente='+c.id;if(window.SHELLAPI&&SHELLAPI.gerador)SHELLAPI.gerador(u);else location.href=u};
-  $('#bExcluir').onclick=async()=>{if(!confirm('Excluir '+(c.nome||'este cliente')+'? Ele vai para “Excluídos” e pode ser restaurado.'))return;dados();c.excluido=Date.now();await COFRE.salvar(c);clientes=await COFRE.listar();sel=visiveis()[0]?visiveis()[0].id:null;lista();painel();toast('Cliente excluído (pode ser restaurado em “Ver excluídos”)')};
+  $('#bExcluir').onclick=async()=>{if(!confirm('Excluir '+(c.nome||'este cliente')+'? Ele vai para “Excluídos” e pode ser restaurado.'))return;dados();c.excluido=Date.now();await COFRE.salvar(c);clientes=await lerCli();sel=visiveis()[0]?visiveis()[0].id:null;lista();painel();toast('Cliente excluído (pode ser restaurado em “Ver excluídos”)')};
 }
+/* ---------- arquivos adicionados na ficha: a IA lê e oferece preencher só o que está vazio ---------- */
+const LIDO=new Map();   /* cliente → {lendo, itens:[{arq,titulo,resumo,campos:{k:v},dif:{k:v}}]} */
+const CN={nome:'Nome',cpf:'CPF',rg:'RG',nasc:'Nascimento',end:'Endereço',cep:'CEP',cid:'Cidade'};
+async function leArquivos(cid,fs){
+  fs=fs.filter(f=>/^image\//.test(f.type)||f.type==='application/pdf');
+  if(!fs.length||!window.OCR_AUTO||!(window.IA_LEITURA&&await IA_LEITURA()))return;
+  const L=LIDO.get(cid)||{lendo:0,itens:[]};LIDO.set(cid,L);L.lendo+=fs.length;const mostra=()=>{const c=clientes.find(x=>x.id===cid);if(c&&sel===cid)desLido(c)};mostra();
+  const naFila=fn=>{const p=fila.then(fn);fila=p.catch(()=>{});return p};
+  await Promise.all(fs.map(async f=>{try{const r=await OCR_AUTO(f,()=>{},naFila),o=r.o,d=r.tipo==='benef'?{nome:o.fnome,cpf:o.fcpf,nasc:o.fnasc}:{...o,nasc:r.extra&&r.extra.nasc};
+    const v={};for(const k in CN)if(d[k])v[k]=d[k];L.itens.push({arq:f.name,tipo:r.tipo,titulo:r.titulo,resumo:r.resumo,v,duv:Object.keys(o._duv||{}).map(k=>({fnome:'nome',fcpf:'cpf',fnasc:'nasc'}[k]||k))})}catch(e){console.warn(e)}L.lendo--;mostra()}))}
+function desLido(c){const el=$('#cLido');if(!el)return;const L=LIDO.get(c.id);if(!L||(!L.lendo&&!L.itens.length)){el.innerHTML='';return}
+  const lim=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9]/g,'').toLowerCase();
+  /* representado: o documento pode ser dele ou do representante. Decide pelo CPF ou nome; sem certeza, não oferece preencher */
+  const alvo=it=>{if(!c.repr)return[c,''];if(it.tipo==='benef')return[c,''];const r=c.rep||{},b=(p)=>it.v.cpf&&lim(p.cpf)===lim(it.v.cpf)||it.v.nome&&lim(p.nome)===lim(it.v.nome);return b(r)?[r,'rep.']:b(c)?[c,'']:it.tipo==='end'?[r,'rep.']:null};
+  const de=(p,it)=>it.tipo!=='end'&&it.v.cpf&&p.cpf&&lim(p.cpf)!==lim(it.v.cpf);
+  let algum=false;
+  el.innerHTML='<div class="nLido"><b>🤖 '+(L.lendo?'Lendo '+(L.lendo===1?'o documento':L.lendo+' documentos')+'…':'O que eu li')+'</b>'+L.itens.map((it,i)=>{const A=alvo(it),p=A&&A[0],outro=p&&de(p,it),vaz=p&&!outro?Object.keys(it.v).filter(k=>!String(p[k]||'').trim()):[],dif=p&&!outro&&it.tipo!=='outro'?Object.keys(it.v).filter(k=>String(p[k]||'').trim()&&lim(p[k])!==lim(it.v[k])&&k!=='end'):[];if(vaz.length)algum=true;it._v=vaz;it._a=A;
+    const mv=(k,v)=>k==='nasc'?String(v).split('-').reverse().join('/'):v;
+    return `<div class="nLi"><b>${esc(it.titulo)}</b> <small>${esc(it.arq)}</small>${it.resumo?`<div class="nRs">${esc(it.resumo)}</div>`:''}${outro?'<div class="nAv">⚠ O CPF deste documento é de outra pessoa.</div>':!A?'<div class="nAv">Não sei se é do(a) cliente ou do(a) representante. Confira.</div>':''}${vaz.map(k=>`<div>${CN[k]}: <b>${esc(mv(k,it.v[k]))}</b>${it.duv.includes(k)?' <span class="nAv">confira com o documento</span>':''}</div>`).join('')}${dif.map(k=>`<div class="nAv">⚠ ${CN[k]} diferente da ficha: no documento está <b>${esc(mv(k,it.v[k]))}</b></div>`).join('')}</div>`}).join('')+
+    (L.lendo?'':`<div class="linha" style="margin-top:8px">${algum?'<button type="button" class="mini" id="ldP">Preencher o que está vazio na ficha</button>':''}<button type="button" class="sec mini" id="ldX">Fechar</button></div>`)+'</div>';
+  if($('#ldX'))$('#ldX').onclick=()=>{LIDO.delete(c.id);desLido(c)};
+  if($('#ldP'))$('#ldP').onclick=async()=>{let n=0;for(const it of L.itens){const A=it._a;if(!A)continue;const p=A[1]?(c.rep=c.rep||{}):c;for(const k of it._v)if(!String(p[k]||'').trim()){p[k]=k==='cpf'?fmtCpf(it.v[k]):it.v[k];n++}}
+    await COFRE.salvar(c);clientes=await lerCli();LIDO.delete(c.id);lista();painel();toast(n+(n===1?' campo preenchido':' campos preenchidos'))}}
 /* ---------- novo cliente: documentos (lidos por OCR) ou digitação manual ---------- */
 let fila=Promise.resolve(),ocupado=0;
 function novoFluxo(){
@@ -864,22 +896,47 @@ function novoFluxo(){
   const P=$('#painel');
   const slot=(id,tit,sub,mult)=>`<label class="up" style="display:block;border:2px dashed var(--ouro);background:var(--up);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer"><b id="t_${id}">${tit}</b><div style="font-size:12px;color:var(--mut)">${sub}</div><input type="file" id="${id}" accept="image/*,application/pdf" ${mult?'multiple':''} hidden><div class="st" id="st_${id}" style="font-size:12px;margin-top:6px"></div></label>`;
   P.innerHTML=`<div class="card"><h2>Novo cliente <span class="esp"></span><button class="sec mini" id="nCancela">Cancelar</button></h2>
-    <p style="margin:0 0 10px;color:var(--mut)">Envie os documentos e eu leio os dados. Pode enviar só o que tiver.</p>
+    <label class="up nTudo" id="nTudoL"><b>Enviar todos os documentos</b><div style="font-size:12.5px;color:var(--mut)">Identidade ou CNH, comprovante de endereço, certidão, laudo… Escolha tudo de uma vez: eu separo e leio cada um.</div><input type="file" id="nTudo" accept="image/*,application/pdf" multiple hidden></label>
+    <div id="nIaSt" class="nIaSt"></div>
+    <div id="nRes" aria-live="polite"></div>
+    ${COFRE.demo?'<button type="button" class="sec mini" id="nEx" style="margin-bottom:10px">Ver com documentos de exemplo (leitura simulada)</button>':''}
+    <details class="nSep"><summary>Prefiro enviar um por um</summary>
     ${slot('nIdent','Identidade / CNH / documento com foto','foto, PDF ou imagem — frente (e verso, se precisar)',true)}
     ${slot('nEnd','Comprovante de endereço','conta de luz/água/telefone etc.')}
     ${slot('nCert','Certidão de nascimento, identidade ou CNH do(a) beneficiário(a)','da filha/do filho/incapaz representado(a). Ao enviar, o cadastro fica no nome do(a) representado(a), e a identidade e o comprovante acima passam a ser do(a) representante. Sem esse documento, o cliente é o próprio beneficiário.')}
-    <label class="up" style="display:block;border:2px dashed var(--bd);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer"><b>Outros documentos</b><div style="font-size:12px;color:var(--mut)">um por vez — só vai para os arquivos do cliente (não é lido)</div><input type="file" id="nOut" hidden><div id="nOutLista" style="margin-top:6px"></div></label>
+    <label class="up" style="display:block;border:2px dashed var(--bd);border-radius:10px;padding:12px;margin-bottom:10px;cursor:pointer"><b>Outros documentos</b><div style="font-size:12px;color:var(--mut)">um por vez — só vai para os arquivos do cliente (não é lido)</div><input type="file" id="nOut" hidden><div id="nOutLista" style="margin-top:6px"></div></label></details>
     <div class="linha" style="margin-top:6px"><button id="nVai" disabled>Continuar →</button><button class="sec" id="nManual">Digitar manualmente</button><button class="sec" id="nManualRep">Digitar manualmente — cliente representado(a)</button></div>
   </div>`;
   const status=(id,t)=>{$('#st_'+id).innerHTML=t};
-  const atualiza=()=>{const rp=nd.arq.some(a=>ehBenef(a.rot));$('#t_nIdent').textContent=rp?'Identidade / CNH do representante':'Identidade / CNH / documento com foto';$('#t_nEnd').textContent=rp?'Comprovante de endereço do representante':'Comprovante de endereço';$('#nVai').disabled=ocupado>0||!nd.arq.length;$('#nOutLista').innerHTML=nd.arq.filter(a=>a.rot==='Outro').map(a=>`<div style="font-size:13px">${esc(a.f.name)} <a href="#" data-x="${nd.arq.indexOf(a)}" style="color:var(--red)">remover</a></div>`).join('');
+  /* ---- envio de tudo de uma vez ---- */
+  const NMS={nome:'Nome',cpf:'CPF',rg:'RG',end:'Endereço',cep:'CEP',cid:'Cidade',fnome:'Nome',fcpf:'CPF',fnasc:'Nascimento',fsexo:'Sexo'};
+  const naFila=fn=>{const p=fila.then(fn);fila=p.catch(()=>{});return p};
+  const vmost=(k,v)=>k==='fnasc'?String(v).split('-').reverse().join('/'):k==='fsexo'?(v==='F'?'Feminino':'Masculino'):v;
+  const desRes=()=>{const L=nd.arq.filter(a=>a.auto);$('#nRes').innerHTML=L.map(a=>{const i=nd.arq.indexOf(a),r=a.r,o=r&&r.o||{},dv=o._duv||{};
+    return `<div class="nDoc${r?'':' lendo'}"><div class="nDt"><b>${esc(r?r.titulo:a.f.name)}</b>${r?`<small>${esc(a.f.name)}</small>`:''}<button type="button" class="nDx" data-nx="${i}" aria-label="Tirar ${esc(a.f.name)}">×</button></div>${!r?`<small class="nSt">${esc(a.st||'Na fila…')}</small>`:a.erro?`<small class="nSt">⚠ ${esc(a.erro)}. O arquivo vai para a pasta do cliente do mesmo jeito.</small>`:
+     (r.resumo?`<div class="nRs">${esc(r.resumo)}</div>`:'')+(r.keys.length?`<dl>${r.keys.filter(k=>o[k]).map(k=>`<div${k in dv?' class="dv"':''}><dt>${NMS[k]}</dt><dd>${esc(vmost(k,o[k]))}${(o._conf||[]).includes(k)?' <i title="As duas leituras deram igual">✔ conferido</i>':(o._ia||[]).includes(k)?' <i class="ia" title="Só a IA leu este campo">🤖 lido pela IA</i>':''}${k in dv?`<span class="nDv">${dv[k]?`As leituras discordaram. Qual está no documento?<span><button type="button" class="mini" data-nk="${i}|${k}|a">${esc(vmost(k,o[k]))}</button><button type="button" class="sec mini" data-nk="${i}|${k}|b">${esc(vmost(k,dv[k]))}</button></span>`:'Leitura incerta: confira com o documento.'}</span>`:''}</dd></div>`).join('')}</dl>${r.keys.some(k=>!o[k])?`<small class="nSt">Não achei: ${r.keys.filter(k=>!o[k]).map(k=>NMS[k]).join(', ')}</small>`:''}`:(r.resumo?'':'<small class="nSt">Vai para os arquivos do cliente.</small>'))+(o._iaErro?`<small class="nSt">IA indisponível agora: ${esc(o._iaErro)}. Usei só o leitor do aparelho.</small>`:'')}</div>`}).join('');
+    $('#nRes').querySelectorAll('[data-nx]').forEach(b=>b.onclick=()=>{nd.arq.splice(+b.dataset.nx,1);atualiza()});
+    $('#nRes').querySelectorAll('[data-nk]').forEach(b=>b.onclick=()=>{const [i,k,q]=b.dataset.nk.split('|'),o=nd.arq[+i].r.o;if(q==='b')o[k]=o._duv[k];delete o._duv[k];desRes()})};
+  const recebe=(fs,ler)=>{for(const f of fs){const a={f,rot:'Outro',origem:'Enviado',auto:true};nd.arq.push(a);ocupado++;
+    ler(f,t=>{a.st=t;const el=$('#nRes');if(el&&!a.r)desRes()}).then(r=>{a.r=r;a.rot=r.tipo==='ident'?'Identidade':r.tipo==='end'?'Comprovante de endereço':r.tipo==='benef'?(/certid/i.test(r.titulo)?'Certidão de nascimento':'Documento do(a) beneficiário(a)'):'Outro'})
+     .catch(e=>{console.warn(e);a.erro=e.message||'Não consegui ler';a.r={tipo:'outro',titulo:'Outro',o:{},keys:[]}}).then(()=>{ocupado--;if($('#nRes'))atualiza()})}atualiza()};
+  /* duas identidades de pessoas diferentes: a do menor de 18 é do(a) beneficiário(a) */
+  const separa=()=>{const I=nd.arq.filter(a=>a.auto&&a.r&&a.r.tipo==='ident'),id=x=>String(x.r.o.cpf||'').replace(/\D/g,'')||String(x.r.o.nome||'').toLowerCase();
+    if(nd.arq.some(a=>ehBenef(a.rot)))return;if(new Set(I.map(id).filter(Boolean)).size<2)return;
+    const lim=new Date();lim.setFullYear(lim.getFullYear()-18);const men=I.filter(a=>a.r.extra&&a.r.extra.nasc&&new Date(a.r.extra.nasc)>lim);if(!men.length||men.length===I.length)return;
+    men.forEach(a=>{a.rot='Documento do(a) beneficiário(a)';const o=a.r.o;a.r.o={fnome:o.nome,fcpf:o.cpf,fnasc:a.r.extra.nasc,fsexo:a.r.extra.sexo};a.r.tipo='benef';a.r.titulo='Documento do(a) beneficiário(a)';a.r.keys=['fnome','fcpf','fnasc','fsexo']})};
+  const junta=()=>{let pri='';for(const a of nd.arq){if(!a.auto||!a.r)continue;const o=a.r.o;
+    if(a.r.tipo==='ident'){const q=String(o.cpf||o.nome||'').replace(/[.\-]/g,'').toLowerCase();if(pri&&q&&q!==pri&&o.cpf)continue;if(!pri)pri=q}
+    a.r.keys.forEach(k=>{if(o[k]&&!nd.o[k])nd.o[k]=o[k]});if(a.r.extra){if(a.r.extra.nasc&&!nd.o.nasc)nd.o.nasc=a.r.extra.nasc;if(a.r.extra.sexo&&!nd.o.sexo)nd.o.sexo=a.r.extra.sexo}}};
+  const atualiza=()=>{separa();desRes();const rp=nd.arq.some(a=>ehBenef(a.rot));$('#t_nIdent').textContent=rp?'Identidade / CNH do representante':'Identidade / CNH / documento com foto';$('#t_nEnd').textContent=rp?'Comprovante de endereço do representante':'Comprovante de endereço';$('#nVai').disabled=ocupado>0||!nd.arq.length;$('#nOutLista').innerHTML=nd.arq.filter(a=>a.rot==='Outro'&&!a.auto).map(a=>`<div style="font-size:13px">${esc(a.f.name)} <a href="#" data-x="${nd.arq.indexOf(a)}" style="color:var(--red)">remover</a></div>`).join('');
     P.querySelectorAll('[data-x]').forEach(x=>x.onclick=e=>{e.preventDefault();nd.arq.splice(+x.dataset.x,1);atualiza()})};
   const ocr=(id,rot,ext,keys,NOMES)=>{$('#'+id).onchange=e=>{
     const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
     fs.forEach(f=>nd.arq.push({f,rot,origem:'Enviado'}));ocupado++;atualiza();status(id,'Na fila…');
+    const iaH=window.OCR_IA_INICIA?OCR_IA_INICIA(fs,ext):undefined;   /* a IA começa já, sem esperar a fila */
     fila=fila.then(async()=>{
       try{if(!window.Tesseract||!window.OCR_LER)throw new Error('motor de leitura não carregou — recarregue a página');
-        const o=await OCR_LER(fs,OCR_EXTRATORES[ext],keys,t=>status(id,t));
+        const o=await OCR_LER(fs,OCR_EXTRATORES[ext],keys,t=>status(id,t),iaH);
         keys.forEach(k=>{if(o[k]&&!nd.o[k])nd.o[k]=o[k]});
         if(o._tipo==='id')nd.arq.forEach(a=>{if(fs.includes(a.f)&&a.rot==='Certidão de nascimento')a.rot='Documento do(a) beneficiário(a)'});
         const ia=o._ia||[],achou=keys.filter(k=>o[k]&&!ia.includes(k)),falta=keys.filter(k=>!o[k]);
@@ -889,15 +946,26 @@ function novoFluxo(){
   ocr('nIdent','Identidade','ident',['nome','cpf','rg'],{nome:'nome',cpf:'CPF',rg:'RG'});
   ocr('nEnd','Comprovante de endereço','end',['end','cep','cid'],{end:'endereço',cep:'CEP',cid:'cidade/UF'});
   ocr('nCert','Certidão de nascimento','cert',['fnome','fcpf','fnasc','fsexo'],{fnome:'nome do(a) beneficiário(a)',fcpf:'CPF do(a) beneficiário(a)',fnasc:'data de nascimento',fsexo:'sexo'});
+  $('#nTudo').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;if(!window.OCR_AUTO||!window.Tesseract)return toast('O leitor não carregou. Recarregue a página.');recebe(fs,(f,st)=>OCR_AUTO(f,st,naFila))};
+  {const z=$('#nTudoL');['dragover','dragenter'].forEach(v=>z.addEventListener(v,e=>{e.preventDefault();z.classList.add('sobre')}));['dragleave','drop'].forEach(v=>z.addEventListener(v,()=>z.classList.remove('sobre')));z.addEventListener('drop',e=>{e.preventDefault();const fs=[...e.dataTransfer.files].filter(f=>/^image\/|pdf$/i.test(f.type)||/\.pdf$/i.test(f.name));if(fs.length)recebe(fs,(f,st)=>OCR_AUTO(f,st,naFila))})}
+  (async()=>{const on=window.IA_LEITURA&&await IA_LEITURA(),el=$('#nIaSt');if(!el)return;
+    el.innerHTML=COFRE.demo?'':on?'🤖 <b>Leitura com IA ligada.</b> Ela lê junto com o leitor do aparelho e um confere o outro.':'Leitura só pelo aparelho. <button type="button" class="sec mini" id="nIaLiga">Ligar a leitura com IA</button>';
+    if($('#nIaLiga'))$('#nIaLiga').onclick=()=>{try{if(localStorage.getItem('ia.on')==='0')localStorage.removeItem('ia.on')}catch(e){}IAX.abrir('docs');const m=$('#mIa');if(m){const ob=new MutationObserver(async()=>{if(!m.hidden)return;ob.disconnect();if($('#nIaSt')&&await IA_LEITURA())$('#nIaSt').innerHTML='🤖 <b>Leitura com IA ligada.</b> Ela lê junto com o leitor do aparelho e um confere o outro.'});ob.observe(m,{attributes:true,attributeFilter:['hidden']})}}})();
+  if($('#nEx'))$('#nEx').onclick=()=>{$('#nEx').hidden=true;
+    const E=[[1500,'IMG_2041.jpg',{tipo:'ident',titulo:'Carteira de identidade',keys:['nome','cpf','rg'],extra:{nasc:'1987-05-14',sexo:'M'},o:{nome:'ROGÉRIO VALÉRIO ANTÔNIO BRANDÃO',cpf:'731.286.450-35',rg:'4821937 SSP/GO',_conf:['cpf','rg'],_duv:{nome:'ROGÉRIO VALERO ANTONIO BRANDAO'}}}],
+     [2300,'conta-de-luz.pdf',{tipo:'end',titulo:'Conta de energia',keys:['end','cep','cid'],o:{end:'Rua das Acácias, Nr. 120, Qd. 8 Lt. 4, Setor Central',cep:'75640-000',cid:'Piracanjuba/GO',_conf:['cep','cid'],_ia:['end']}}],
+     [3000,'digitalizacao3.pdf',{tipo:'outro',titulo:'Laudo médico ortopédico',resumo:'Laudo de 10/12/2026: lesão no joelho direito, com indicação de 90 dias de afastamento do trabalho.',keys:[],o:{}}]];
+    let i=0;recebe(E.map(x=>new File(['exemplo'],x[1],{type:/pdf$/.test(x[1])?'application/pdf':'image/jpeg'})),(f,st)=>{const [ms,,r]=E[i++];setTimeout(()=>st('🤖 Lendo e conferindo…'),250);return new Promise(ok=>setTimeout(()=>ok(JSON.parse(JSON.stringify(r))),ms))})};
   $('#nOut').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;nd.arq.push({f,rot:'Outro',origem:'Adicionado'});atualiza()};
   $('#nCancela').onclick=()=>{sel=visiveis()[0]?visiveis()[0].id:null;lista();painel()};
-  $('#nManual').onclick=async()=>{const c=await COFRE.salvar({nome:'Novo cliente'});clientes=await COFRE.listar();sel=c.id;novoSel();dadosAb=true;ed.add('dados');mod=true;$('#busca').value='';lista();painel();setTimeout(()=>{const i=document.querySelector('[data-k=nome]');if(i){i.focus();i.select()}},50)};
-  $('#nManualRep').onclick=async()=>{const c=await COFRE.salvar({nome:'Novo cliente',repr:true,rep:{},cond:'menor'});clientes=await COFRE.listar();sel=c.id;novoSel();dadosAb=true;ed.add('dados');mod=true;$('#busca').value='';lista();painel();setTimeout(()=>{const i=document.querySelector('[data-k=nome]');if(i){i.focus();i.select()}},50)};
+  $('#nManual').onclick=async()=>{const c=await COFRE.salvar({nome:'Novo cliente'});clientes=await lerCli();sel=c.id;novoSel();dadosAb=true;ed.add('dados');mod=true;$('#busca').value='';lista();painel();setTimeout(()=>{const i=document.querySelector('[data-k=nome]');if(i){i.focus();i.select()}},50)};
+  $('#nManualRep').onclick=async()=>{const c=await COFRE.salvar({nome:'Novo cliente',repr:true,rep:{},cond:'menor'});clientes=await lerCli();sel=c.id;novoSel();dadosAb=true;ed.add('dados');mod=true;$('#busca').value='';lista();painel();setTimeout(()=>{const i=document.querySelector('[data-k=nome]');if(i){i.focus();i.select()}},50)};
   $('#nVai').onclick=async()=>{
-    $('#nVai').disabled=true;const o=nd.o,pes={};
+    $('#nVai').disabled=true;junta();const o=nd.o,pes={};
     ['nome','cpf','rg','end','cep','cid'].forEach(k=>{if(o[k])pes[k]=o[k]});
     if(pes.cpf)pes.cpf=fmtCpf(pes.cpf);
-    if(pes.nome&&window.SEXO){const r=SEXO.por(pes.nome);if(r&&r.sexo)pes.sexo=r.sexo}
+    if(o.nasc)pes.nasc=o.nasc;
+    if(o.sexo)pes.sexo=o.sexo;else if(pes.nome&&window.SEXO){const r=SEXO.por(pes.nome);if(r&&r.sexo)pes.sexo=r.sexo}
     const repr=nd.arq.some(a=>ehBenef(a.rot));   /* com certidão: o cadastro é do(a) representado(a) */
     let novo=pes;
     if(repr){novo={repr:true,rep:pes,cond:'menor'};if(o.fnome)novo.nome=o.fnome;if(o.fcpf)novo.cpf=fmtCpf(o.fcpf);if(o.fnasc)novo.nasc=o.fnasc;if(o.fsexo)novo.sexo=o.fsexo}
@@ -907,8 +975,8 @@ function novoFluxo(){
     if(ex){for(const k in novo){if(k==='rep'){ex.rep=Object.assign({},novo.rep,ex.rep)}else if(!ex[k])ex[k]=novo[k]}}
     if(!c.nome)c.nome='Novo cliente';
     const sv=await COFRE.salvar(c),ja=await COFRE.arquivos(sv.id);
-    for(const a of nd.arq){const nmA=a.rot==='Outro'?a.f.name:a.rot+(repr&&!ehBenef(a.rot)?' do representante':'')+' - '+a.f.name;if(!ja.some(x=>x.nome===nmA&&x.tamanho===a.f.size))await COFRE.addArquivo(sv.id,{nome:nmA,tipo:a.f.type,origem:a.origem,blob:a.f})}
-    clientes=await COFRE.listar();sel=sv.id;$('#busca').value='';lista();painel();
+    for(const a of nd.arq){const nmA=a.rot==='Outro'?(a.auto&&a.r&&a.r.titulo&&a.r.titulo!=='Outro'?a.r.titulo.replace(/[\\/:*?"<>|]/g,' ')+' - ':'')+a.f.name:a.rot+(repr&&!ehBenef(a.rot)?' do representante':'')+' - '+a.f.name;if(!ja.some(x=>x.nome===nmA&&x.tamanho===a.f.size))await COFRE.addArquivo(sv.id,{nome:nmA,tipo:a.f.type,origem:a.origem,blob:a.f})}
+    clientes=await lerCli();sel=sv.id;$('#busca').value='';lista();painel();
     toast(ex?'Cliente já existia — dados e arquivos acrescentados':'Cliente criado — confira os dados');
   };
 }
@@ -924,7 +992,7 @@ $('#bLock').onclick=()=>{COFRE.bloquear();if(window.SHELLAPI)SHELLAPI.sair();els
 function poeHon(id){hnAberta=id;const k=$('#cHonR'),b=$('#hnAbre'),q=$('#hnCorpo');if(!k||!b||!q)return;k.classList.toggle('fch',!id);b.setAttribute('aria-expanded',String(!!id));q.hidden=!id}
 function poeChat(id,foco){chAberta=id;const k=$('#cChat'),b=$('#chAbre'),q=$('#chCorpo');if(!k||!b||!q)return;k.classList.toggle('fch',!id);b.setAttribute('aria-expanded',String(!!id));q.hidden=!id;if(id){const m=$('#chMsgs');if(m)m.scrollTop=m.scrollHeight;if(foco){const t=$('#chTxt');if(t&&!matchMedia('(pointer:coarse)').matches)t.focus({preventScroll:true})}}}
 const irCli=()=>{try{window.SHELLAPI&&SHELLAPI.abreFicha()}catch(e){}};
-window.CLI={histAvisos,fechaIA:()=>{poeChat(null);poeHon(null)},atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,parcelasDe,base:()=>({V:visiveis(),sel,zapDe,mkDe,matsDe,matDe,MAT_NOME,atualDe,honTotal,procAgenda,procSug,procParados,procCli,lembAtivos,notasAg,dppLista,agendaPassada,avisosDpp,estLemb,ehEvento,diasAte,somaDias,FINAIS,fmtCpf,primeiroNome,zapAgenda,brDia,isoD,isoDe,inad:inadimplentes(visiveis())}),lembResp,dppResp,novo:()=>novoFluxo(),entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await COFRE.listar();lista();painel();calendario()},avisos:()=>popupDpp(true)};
+window.CLI={histAvisos,fechaIA:()=>{poeChat(null);poeHon(null)},atualizaChat:()=>{try{if(sel)painel()}catch(e){}},agendaPassada,aviso:d=>{try{if(d&&d.sd)AVS=d;avisoHoje()}catch(e){}},cal:()=>{try{calendario()}catch(e){}},honExtra,honTotal,parcelasDe,aReceber,pv:poePV,base:()=>({V:visiveis(),sel,zapDe,mkDe,matsDe,matDe,MAT_NOME,atualDe,honTotal,aReceber,procAgenda,procSug,procParados,procCli,lembAtivos,notasAg,dppLista,agendaPassada,avisosDpp,estLemb,ehEvento,diasAte,somaDias,FINAIS,fmtCpf,primeiroNome,zapAgenda,brDia,isoD,isoDe,inad:inadimplentes(visiveis())}),lembResp,dppResp,novo:()=>novoFluxo(),entra,inicia,abre:id=>{sel=id;mostraSenha=false;novoSel();lista();painel();irCli()},recarrega:async()=>{clientes=await lerCli();lista();painel();calendario()},avisos:()=>popupDpp(true)};
 window.addEventListener('message',e=>{if(e.data&&e.data.loc==='recarregar')window.CLI.recarrega()});
 if(!window.SHELL)inicia();
 })();
