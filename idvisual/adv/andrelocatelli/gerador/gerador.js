@@ -35,6 +35,7 @@ const TIPOS={
     {k:'dpp',r:'Data provável do parto (DPP)',t:'date'},
     {k:'nasc',r:'Data do nascimento da criança',t:'date'},
     {k:'pct',r:'Percentual dos honorários (%)',v:'30'},
+    {k:'msmv',r:'Valor mensal do benefício (R$)',v:''},
     {k:'foro',r:'Foro (comarca)',v:'Piracanjuba'}]}
 };
 const tipo=(new URLSearchParams(location.search).get('doc'))||'procuracao';
@@ -62,7 +63,8 @@ $('#campos').innerHTML=BASE.map(f=>{
   const ctl=f.sel?`<select id="${f.k}">${f.sel.map(o=>Array.isArray(o)?`<option value="${o[0]}">${o[1]}</option>`:`<option>${o}</option>`).join('')}</select>`
    :`<input type="${f.t||'text'}" id="${f.k}" value="${f.v||''}" placeholder="${f.ph||''}">`;
   return `<div class="fld" data-k="${f.k}"><label>${f.r}</label>${ctl}${f.k==='sexo'?'<div class="st" id="dicaSexo" style="color:var(--mut)"></div>':''}</div>`}).join('');
-if(tipo==='previdenciario-generico'){const ajusta=()=>{const o=$('#obj').value;document.querySelector('.fld[data-k=dpp]').hidden=o!=='smr-gest';document.querySelector('.fld[data-k=nasc]').hidden=o!=='smr-nasc'};$('#obj').addEventListener('change',ajusta);ajusta()}
+if(tipo==='previdenciario-generico'){const ajusta=()=>{const o=$('#obj').value;document.querySelector('.fld[data-k=dpp]').hidden=o!=='smr-gest';document.querySelector('.fld[data-k=nasc]').hidden=o!=='smr-nasc';document.querySelector('.fld[data-k=msmv]').hidden=!/^smr-/.test(o);const m=$('#msmv'); /* salário mínimo da data do parto, a não ser que o valor tenha sido digitado */
+  if(!m.dataset.mao){const a=+String((o==='smr-nasc'?$('#nasc'):$('#dpp')).value||'').slice(0,4)||new Date().getFullYear();m.value=a>=2027?'1.743,00':a===2026?'1.621,00':a===2025?'1.518,00':''}};$('#obj').addEventListener('change',ajusta);['dpp','nasc'].forEach(k=>$('#'+k).addEventListener('change',ajusta));$('#msmv').addEventListener('input',e=>{e.target.dataset.mao=e.target.value?'1':''});ajusta()}
 if(T.cert){$('#u3').hidden=false;$('#fnasc').addEventListener('change',()=>{const v=$('#fnasc').value;if(!v)return;const[y,m,d]=v.split('-').map(Number),n=new Date();let i=n.getFullYear()-y;if(n.getMonth()+1<m||(n.getMonth()+1===m&&n.getDate()<d))i--;$('#fcond').value=i<18?'menor':'incapaz';render()})}
 const IDS=BASE.map(f=>f.k),PRECISA=BASE.filter(f=>f.need).map(f=>f.k);
 const vazio=k=>!$('#'+k).value.trim();

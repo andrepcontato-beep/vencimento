@@ -220,7 +220,22 @@ async function contratoFC(v,data,generico,incapaz){
   let p26=sub(ps[26],'50% (cinquenta por cento)',`${String(pct).replace('.',',')}% (${extenso(Math.floor(pct))} por cento)`);
   if(generico)p26=sub(p26,', sendo o valor mínimo de R$ 5.000,00 (cinco mil reais) em caso dos seguintes benefícios: APOSENTADORIA POR INVALIDEZ, APOSENTADORIA POR IDADE, APOSENTADORIA POR TEMPO DE CONTRIBUIÇÃO OU POR IDADE PCD, PENSÃO POR MORTE, AUXÍLIO-ACIDENTE, BPC LOAS DEFICIENTE OU IDOSO, em ocorrendo êxito da Ação pleiteada','');
   else p26=sub(p26,'R$ 5.000,00 (cinco mil reais)',reais(min));
-  subst(26,p26);
+  /* salário-maternidade: o percentual alcança também o que o INSS paga direto à cliente */
+  const mat=generico&&/^smr-/.test(v.obj||'');
+  /* com as cláusulas novas, a 4ª fica com a mesma letra e entrelinha das outras: o contrato continua em 3 páginas */
+  const miudo=p=>p.replace(/<w:szC?s? [^>]*\/>/g,'').replace(/<\/w:rPr>/g,'<w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr>').replace(/w:line="360"/g,'w:line="336"').replace(/<w:ind [^>]*\/>/g,'<w:ind w:hanging="0" w:left="0" w:right="155"/>');
+  const num=(n,p)=>miudo(p).replace(/<w:numPr>[\s\S]*?<\/w:numPr>/,'').replace(/<w:t(?: [^>]*)?>/,'<w:t xml:space="preserve">'+n+' ');
+  if(mat)p26=sub(p26,'no valor a ser expedido RPV ou PRECATÓRIO e pagamentos em PAB (Pagamento Alternativo de Benefício), incluindo os retroativos da implantação de benefício judicial','do benefício, qualquer que seja a forma de pagamento, inclusive os valores pagos administrativamente pelo INSS diretamente a(o) CONTRATANTE, em parcela única ou em parcelas mensais, por crédito em conta, cartão magnético ou PAB (Pagamento Alternativo de Benefício), bem como os expedidos por RPV ou PRECATÓRIO, incluindo os retroativos da implantação do benefício, administrativa ou judicial');
+  subst(26,mat?num('4.1.',p26):p26);
+  if(mat){[9,11,15].forEach(i=>subst(i,'')); /* linhas em branco a menos: a assinatura não fica sozinha numa página */
+    subst(27,num('4.2.',ps[27]));subst(28,num('4.3.',ps[28])); /* pedido feito pela própria cliente ou por terceiro com o mandato em vigor: o mesmo percentual sobre as 4 parcelas do benefício, já escrito em reais para ficar líquido */
+    const sm=numBR(v.msmv);
+    if(!(sm>0))throw new Error('Informe o valor mensal do benefício.');
+    const vm=Math.round(sm*4*pct)/100,pp=ps[29].match(/<w:pPr>[\s\S]*?<\/w:pPr>/)[0],rp=rPrDe(ps[29].match(/<w:r[ >][\s\S]*?<\/w:r>/)[0]),par=t=>`<w:p>${pp}${run(rp,t)}</w:p>`;
+    subst(29,miudo(ps[29]
+      +par(`4.5. Os honorários também serão devidos se, durante a vigência do mandato, o benefício objeto deste contrato for requerido pela própria CONTRATANTE ou por terceiro em seu nome, sem a participação do CONTRATADO, e vier a ser concedido. Nessa hipótese, os honorários correspondem a ${String(pct).replace('.',',')}% (${extenso(Math.floor(pct))} por cento) do benefício, fixados desde já em ${reais(vm)}, considerando 4 (quatro) parcelas mensais de ${reais(sm)}, exigíveis em 5 (cinco) dias contados do primeiro pagamento do benefício.`)
+      +par('4.6. O valor do item 4.5 tem natureza de honorários contratuais, e não de multa, e não se soma ao percentual do item 4.1. A data do requerimento e a concessão serão comprovadas por carta de concessão, extrato de pagamento ou outro documento do INSS, que a CONTRATANTE entregará ao CONTRATADO em 5 (cinco) dias do recebimento, constituindo este contrato, com esse documento, título executivo extrajudicial, nos termos do art. 24 da Lei nº 8.906/1994 e do art. 784, XII, do Código de Processo Civil.')));
+  }
   // um único contratado (o advogado): singular em todo o contrato
   const ed=(i,pares)=>{let p=ps[i];pares.forEach(([a,b])=>{p=sub(p,a,b)});subst(i,p)};
   ed(10,[['CONTRATADOS','CONTRATADO']]);
@@ -234,8 +249,8 @@ async function contratoFC(v,data,generico,incapaz){
   ed(19,[['estes ficam, desde já, obrigados','este fica, desde já, obrigado']]);
   ed(21,[['DOS CONTRATADOS','DO CONTRATADO']]);
   ed(24,[['Envidarem','Envidar']]);
-  ed(33,[['utilizarem','utilizar']]);
-  ed(35,[['A CONTRATADA se responsabiliza por manterem','O CONTRATADO se responsabiliza por manter'],['protegerem','proteger']]);
+  ed(33,[['utilizarem','utilizar'],['relacionados no item “6.3”','relacionadas na Cláusula Primeira']]);
+  ed(35,[['A CONTRATADA se responsabiliza por manterem','O CONTRATADO se responsabiliza por manter'],['protegerem','proteger'],['13.709/2020','13.709/2018']]);
   subst(38,sub(ps[38],'Comarca de Piracanjuba','Comarca de '+ou(v,'foro','Piracanjuba')));
   const dt=`${ou(v,'local','Piracanjuba/GO')}, ${dataExt(data)}.`;
   const kn=p=>incapaz?p.replace(/<w:pPr>(<w:pStyle [^>]*\/>)?/,m=>m+'<w:keepNext/>'):p; /* qualificação mais longa: fecho, data e assinaturas ficam juntos na última página */
